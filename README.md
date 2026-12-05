@@ -6,7 +6,7 @@
 
 | 項目 | バージョン |
 |---|---|
-| Flutter | 3.50.0 (stable) |
+| Flutter | 3.50.2 (stable) |
 | Dart | 3.14.0 |
 
 ## 対応OS
