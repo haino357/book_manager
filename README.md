@@ -47,3 +47,4 @@ fvm flutter run
 ## ドキュメント
 
 - [FVMガイド](docs/fvm-guide.md) - FVMの詳細な使い方
+- [アプリ紹介ページ](https://haino357.github.io/book_manager/) / [プライバシーポリシー](https://haino357.github.io/book_manager/privacy.html) - GitHub Pages（ソースは `pages/`）
