@@ -2,14 +2,16 @@ import 'package:book_manager/main.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/package_info_provider.dart';
+import 'package:book_manager/providers/url_launcher_provider.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
+import 'package:book_manager/utils/app_urls.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 
 /// テスト用のProviderScope（実DBやプラットフォームAPIに依存しない）
-ProviderScope createTestApp() {
+ProviderScope createTestApp({UrlLauncher? urlLauncher}) {
   return ProviderScope(
     overrides: [
       booksProvider.overrideWith(() => _FakeBooksNotifier()),
@@ -21,6 +23,9 @@ ProviderScope createTestApp() {
           buildNumber: '1',
         );
       }),
+      urlLauncherProvider.overrideWithValue(
+        urlLauncher ?? (uri) async => true,
+      ),
     ],
     child: const BookManagerApp(),
   );
@@ -119,5 +124,54 @@ void main() {
     final textField =
         tester.widget<TextField>(find.byType(TextField).first);
     expect(textField.controller?.text, 'テスト検索');
+  });
+
+  testWidgets('Tapping privacy policy opens its URL',
+      (WidgetTester tester) async {
+    final openedUris = <Uri>[];
+    await tester.pumpWidget(
+      createTestApp(
+        urlLauncher: (uri) async {
+          openedUris.add(uri);
+          return true;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('設定'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('プライバシーポリシー'));
+    await tester.pumpAndSettle();
+
+    expect(openedUris, [AppUrls.privacyPolicy]);
+  });
+
+  testWidgets('Shows a message when the URL cannot be opened',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(
+      createTestApp(urlLauncher: (uri) async => false),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('設定'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('お問い合わせ'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('お問い合わせを開けませんでした'), findsOneWidget);
+  });
+
+  testWidgets('Tapping license opens the license page',
+      (WidgetTester tester) async {
+    await tester.pumpWidget(createTestApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('設定'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('ライセンス'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LicensePage), findsOneWidget);
   });
 }
