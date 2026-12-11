@@ -39,6 +39,13 @@ class _FakeBooksNotifier extends BooksNotifier {
   }
 }
 
+/// 設定画面の全項目が収まるよう、テスト画面を縦長にする
+void useTallSurface(WidgetTester tester) {
+  tester.view.physicalSize = const Size(800, 1200);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.reset);
+}
+
 void main() {
   testWidgets('App loads with home screen', (WidgetTester tester) async {
     await tester.pumpWidget(createTestApp());
@@ -128,6 +135,7 @@ void main() {
 
   testWidgets('Tapping privacy policy opens its URL',
       (WidgetTester tester) async {
+    useTallSurface(tester);
     final openedUris = <Uri>[];
     await tester.pumpWidget(
       createTestApp(
@@ -147,8 +155,31 @@ void main() {
     expect(openedUris, [AppUrls.privacyPolicy]);
   });
 
+  testWidgets('Tapping terms of service opens its URL',
+      (WidgetTester tester) async {
+    useTallSurface(tester);
+    final openedUris = <Uri>[];
+    await tester.pumpWidget(
+      createTestApp(
+        urlLauncher: (uri) async {
+          openedUris.add(uri);
+          return true;
+        },
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('設定'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('利用規約'));
+    await tester.pumpAndSettle();
+
+    expect(openedUris, [AppUrls.termsOfService]);
+  });
+
   testWidgets('Shows a message when the URL cannot be opened',
       (WidgetTester tester) async {
+    useTallSurface(tester);
     await tester.pumpWidget(
       createTestApp(urlLauncher: (uri) async => false),
     );

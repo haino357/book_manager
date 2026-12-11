@@ -57,6 +57,11 @@ class SettingsScreen extends ConsumerWidget {
             uri: AppUrls.privacyPolicy,
           ),
           _LinkTile(
+            icon: Icons.gavel_outlined,
+            title: '利用規約',
+            uri: AppUrls.termsOfService,
+          ),
+          _LinkTile(
             icon: Icons.public,
             title: 'アプリ紹介ページ',
             uri: AppUrls.website,
