@@ -1,3 +1,4 @@
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/utils/date_formatter.dart';
@@ -40,13 +41,13 @@ class BookFormScreen extends HookConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditing ? '本を編集' : '本を追加'),
+        title: Text(isEditing ? AppStrings.editBook : AppStrings.addBook),
         centerTitle: true,
         actions: [
           if (!isEditing)
             IconButton(
               icon: const Icon(Icons.search),
-              tooltip: '書籍を検索',
+              tooltip: AppStrings.searchBooks,
               onPressed: () async {
                 final result = await showBookSearchDialog(context);
                 if (result != null) {
@@ -75,13 +76,13 @@ class BookFormScreen extends HookConsumerWidget {
             TextFormField(
               controller: titleController,
               decoration: const InputDecoration(
-                labelText: 'タイトル *',
-                hintText: '本のタイトルを入力',
+                labelText: AppStrings.titleLabel,
+                hintText: AppStrings.titleHint,
                 border: OutlineInputBorder(),
               ),
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
-                  return 'タイトルを入力してください';
+                  return AppStrings.titleRequired;
                 }
                 return null;
               },
@@ -93,8 +94,8 @@ class BookFormScreen extends HookConsumerWidget {
             TextFormField(
               controller: authorController,
               decoration: const InputDecoration(
-                labelText: '著者',
-                hintText: '著者名を入力',
+                labelText: AppStrings.authorLabel,
+                hintText: AppStrings.authorHint,
                 border: OutlineInputBorder(),
               ),
               textInputAction: TextInputAction.next,
@@ -105,8 +106,8 @@ class BookFormScreen extends HookConsumerWidget {
             TextFormField(
               controller: isbnController,
               decoration: const InputDecoration(
-                labelText: 'ISBN',
-                hintText: 'ISBN番号を入力',
+                labelText: AppStrings.isbn,
+                hintText: AppStrings.isbnHint,
                 border: OutlineInputBorder(),
               ),
               keyboardType: TextInputType.text,
@@ -118,8 +119,8 @@ class BookFormScreen extends HookConsumerWidget {
             TextFormField(
               controller: coverUrlController,
               decoration: const InputDecoration(
-                labelText: '表紙画像URL',
-                hintText: '画像のURLを入力',
+                labelText: AppStrings.coverUrlLabel,
+                hintText: AppStrings.coverUrlHint,
                 border: OutlineInputBorder(),
               ),
               keyboardType: TextInputType.url,
@@ -131,9 +132,9 @@ class BookFormScreen extends HookConsumerWidget {
             TextFormField(
               controller: priceController,
               decoration: const InputDecoration(
-                labelText: '価格',
-                hintText: '例: 1980',
-                prefixText: '¥ ',
+                labelText: AppStrings.price,
+                hintText: AppStrings.priceHint,
+                prefixText: AppStrings.pricePrefix,
                 border: OutlineInputBorder(),
               ),
               keyboardType: TextInputType.number,
@@ -143,7 +144,7 @@ class BookFormScreen extends HookConsumerWidget {
                   return null;
                 }
                 if (int.tryParse(value) == null) {
-                  return '価格が大きすぎます';
+                  return AppStrings.priceTooLarge;
                 }
                 return null;
               },
@@ -152,7 +153,10 @@ class BookFormScreen extends HookConsumerWidget {
             const SizedBox(height: 24),
 
             // ステータス選択
-            Text('読書ステータス', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              AppStrings.readingStatus,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             SegmentedButton<ReadingStatus>(
               segments: ReadingStatus.values
@@ -193,20 +197,23 @@ class BookFormScreen extends HookConsumerWidget {
             if (selectedStatus.value == ReadingStatus.reading ||
                 selectedStatus.value == ReadingStatus.completed)
               _DatePickerField(
-                label: '読書開始日',
+                label: AppStrings.startedDate,
                 date: startedAt.value,
                 onDateChanged: (date) => startedAt.value = date,
               ),
             if (selectedStatus.value == ReadingStatus.completed)
               _DatePickerField(
-                label: '読了日',
+                label: AppStrings.completedDate,
                 date: completedAt.value,
                 onDateChanged: (date) => completedAt.value = date,
               ),
 
             // 星評価（読了時のみ）
             if (selectedStatus.value == ReadingStatus.completed) ...[
-              Text('評価', style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                AppStrings.rating,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const SizedBox(height: 8),
               StarRating(
                 rating: rating.value,
@@ -218,7 +225,10 @@ class BookFormScreen extends HookConsumerWidget {
 
             // 表紙プレビュー
             if (coverUrlController.text.isNotEmpty) ...[
-              Text('表紙プレビュー', style: Theme.of(context).textTheme.titleMedium),
+              Text(
+                AppStrings.coverPreview,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
               const SizedBox(height: 8),
               _CoverPreview(url: coverUrlController.text),
               const SizedBox(height: 24),
@@ -250,7 +260,7 @@ class BookFormScreen extends HookConsumerWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.save),
-              label: Text(isEditing ? '更新' : '保存'),
+              label: Text(isEditing ? AppStrings.update : AppStrings.save),
             ),
           ],
         ),
@@ -313,14 +323,18 @@ class BookFormScreen extends HookConsumerWidget {
       if (context.mounted) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(isEditing ? '本を更新しました' : '本を追加しました')),
+          SnackBar(
+            content: Text(
+              isEditing ? AppStrings.bookUpdated : AppStrings.bookAdded,
+            ),
+          ),
         );
       }
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('エラーが発生しました: $e'),
+            content: Text(AppStrings.errorOccurredWithDetail(e)),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );
@@ -343,7 +357,7 @@ class _DatePickerField extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    final displayText = date != null ? formatDate(date!) : '未設定';
+    final displayText = date != null ? formatDate(date!) : AppStrings.notSet;
 
     return Padding(
       padding: const EdgeInsets.only(bottom: 16),
@@ -393,7 +407,10 @@ class _CoverPreview extends HookWidget {
                 children: [
                   Icon(Icons.broken_image, color: Colors.grey[400], size: 48),
                   const SizedBox(height: 8),
-                  Text('画像を読み込めません', style: TextStyle(color: Colors.grey[500])),
+                  Text(
+                    AppStrings.coverLoadError,
+                    style: TextStyle(color: Colors.grey[500]),
+                  ),
                 ],
               ),
             )

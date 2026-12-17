@@ -1,7 +1,5 @@
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// 曜日の表示名（月曜始まり。DateTime.weekday の 1=月曜 〜 7=日曜 に対応）
-const _weekdayLabels = ['月', '火', '水', '木', '金', '土', '日'];
 
 /// 1日に表示するマーカーの最大数
 const _maxMarkers = 3;
@@ -49,20 +47,20 @@ class ReadingCalendar extends StatelessWidget {
           children: [
             IconButton(
               icon: const Icon(Icons.chevron_left),
-              tooltip: '前の月',
+              tooltip: AppStrings.previousMonth,
               onPressed: () =>
                   onMonthChanged(DateTime(month.year, month.month - 1)),
             ),
             Expanded(
               child: Text(
-                '${month.year}年${month.month}月',
+                AppStrings.yearMonth(month),
                 textAlign: TextAlign.center,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
             ),
             IconButton(
               icon: const Icon(Icons.chevron_right),
-              tooltip: '次の月',
+              tooltip: AppStrings.nextMonth,
               onPressed: canGoNext
                   ? () => onMonthChanged(DateTime(month.year, month.month + 1))
                   : null,
@@ -76,7 +74,7 @@ class ReadingCalendar extends StatelessWidget {
             for (var i = 0; i < 7; i++)
               Expanded(
                 child: Text(
-                  _weekdayLabels[i],
+                  AppStrings.weekdayLabels[i],
                   textAlign: TextAlign.center,
                   style: Theme.of(context).textTheme.bodySmall
                       ?.copyWith(color: _weekdayColor(i + 1)),
@@ -173,7 +171,7 @@ class _DayCell extends StatelessWidget {
     }
 
     return Semantics(
-      label: '${day.month}月${day.day}日${logCount > 0 ? '、記録$logCount件' : ''}',
+      label: AppStrings.calendarDaySemantics(day, logCount),
       selected: isSelected,
       button: isEnabled,
       excludeSemantics: true,

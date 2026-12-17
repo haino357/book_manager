@@ -1,3 +1,4 @@
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/statistics_provider.dart';
@@ -17,7 +18,10 @@ class StatisticsScreen extends ConsumerWidget {
     final booksAsync = ref.watch(booksProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('統計'), centerTitle: true),
+      appBar: AppBar(
+        title: const Text(AppStrings.navStatistics),
+        centerTitle: true,
+      ),
       body: booksAsync.when(
         data: (books) {
           if (books.isEmpty) {
@@ -37,7 +41,7 @@ class StatisticsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
               Text(
-                'エラーが発生しました',
+                AppStrings.errorOccurred,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
@@ -61,7 +65,7 @@ class StatisticsScreen extends ConsumerWidget {
           Icon(Icons.bar_chart, size: 80, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
-            '本を登録すると統計が表示されます',
+            AppStrings.statisticsEmpty,
             style: Theme.of(context).textTheme.titleMedium
                 ?.copyWith(color: Colors.grey[600]),
           ),
@@ -86,10 +90,13 @@ class StatisticsScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                Text('登録冊数', style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  AppStrings.totalBooks,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const SizedBox(height: 8),
                 Text(
-                  '$total冊',
+                  AppStrings.bookCount(total),
                   style: Theme.of(context).textTheme.headlineLarge?.copyWith(
                     fontWeight: FontWeight.bold,
                     color: Theme.of(context).colorScheme.primary,
@@ -108,7 +115,7 @@ class StatisticsScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'ステータス別内訳',
+                  AppStrings.statusBreakdown,
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 16),
@@ -164,7 +171,7 @@ class _StatusRow extends StatelessWidget {
                   ?.copyWith(color: color, fontWeight: FontWeight.bold),
             ),
             Text(
-              '$count冊',
+              AppStrings.bookCount(count),
               style: Theme.of(context).textTheme.bodyLarge
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
@@ -222,7 +229,10 @@ class _StatusPieChart extends StatelessWidget {
                 style: Theme.of(context).textTheme.headlineSmall
                     ?.copyWith(fontWeight: FontWeight.bold),
               ),
-              Text('冊', style: Theme.of(context).textTheme.bodySmall),
+              Text(
+                AppStrings.bookUnit,
+                style: Theme.of(context).textTheme.bodySmall,
+              ),
             ],
           ),
         ],
@@ -252,12 +262,21 @@ class _CompletionChartCard extends HookConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('読了冊数の推移', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              AppStrings.completionTrend,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 16),
             SegmentedButton<_ChartPeriod>(
               segments: const [
-                ButtonSegment(value: _ChartPeriod.monthly, label: Text('月別')),
-                ButtonSegment(value: _ChartPeriod.yearly, label: Text('年別')),
+                ButtonSegment(
+                  value: _ChartPeriod.monthly,
+                  label: Text(AppStrings.monthly),
+                ),
+                ButtonSegment(
+                  value: _ChartPeriod.yearly,
+                  label: Text(AppStrings.yearly),
+                ),
               ],
               selected: {period.value},
               onSelectionChanged: (selection) => period.value = selection.first,
@@ -282,13 +301,13 @@ class _CompletionChartCard extends HookConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '読了データを読み込めませんでした',
+                    AppStrings.completionLoadError,
                     style: Theme.of(context).textTheme.bodyMedium
                         ?.copyWith(color: Theme.of(context).colorScheme.error),
                   ),
                   TextButton(
                     onPressed: () => ref.invalidate(completionDatesProvider),
-                    child: const Text('再試行'),
+                    child: const Text(AppStrings.retry),
                   ),
                 ],
               ),
@@ -307,13 +326,15 @@ class _CompletionBarChart extends StatelessWidget {
   final _ChartPeriod period;
 
   String _axisLabel(DateTime date) {
-    return period == _ChartPeriod.monthly ? '${date.month}月' : '${date.year}';
+    return period == _ChartPeriod.monthly
+        ? AppStrings.monthLabel(date.month)
+        : '${date.year}';
   }
 
   String _tooltipLabel(DateTime date) {
     return period == _ChartPeriod.monthly
-        ? '${date.year}年${date.month}月'
-        : '${date.year}年';
+        ? AppStrings.yearMonth(date)
+        : AppStrings.yearLabel(date.year);
   }
 
   @override
@@ -329,8 +350,12 @@ class _CompletionBarChart extends StatelessWidget {
     final maxY = interval * 4;
 
     final summary = period == _ChartPeriod.monthly
-        ? '直近${counts.length}か月で$total冊'
-        : '${counts.first.period.year}〜${counts.last.period.year}年で$total冊';
+        ? AppStrings.recentMonthsSummary(counts.length, total)
+        : AppStrings.yearRangeSummary(
+            counts.first.period.year,
+            counts.last.period.year,
+            total,
+          );
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -382,7 +407,7 @@ class _CompletionBarChart extends StatelessWidget {
                   getTooltipItem: (group, groupIndex, rod, rodIndex) =>
                       BarTooltipItem(
                         '${_tooltipLabel(counts[groupIndex].period)}\n'
-                        '${rod.toY.toInt()}冊',
+                        '${AppStrings.bookCount(rod.toY.toInt())}',
                         TextStyle(color: colorScheme.onInverseSurface),
                       ),
                 ),

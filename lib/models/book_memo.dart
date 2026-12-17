@@ -1,3 +1,5 @@
+import 'package:book_manager/constants/app_strings.dart';
+
 /// copyWithでnullableフィールドをnullにクリアするためのsentinel値
 const _sentinel = Object();
 
@@ -16,17 +18,17 @@ extension MemoTypeExtension on MemoType {
   String get displayName {
     switch (this) {
       case MemoType.note:
-        return '読書メモ';
+        return AppStrings.memoTypeNote;
       case MemoType.quote:
-        return 'フレーズ';
+        return AppStrings.memoTypeQuote;
       case MemoType.summary:
-        return '要約';
+        return AppStrings.memoTypeSummary;
       case MemoType.review:
-        return '感想';
+        return AppStrings.memoTypeReview;
       case MemoType.vocabulary:
-        return '語彙・用語';
+        return AppStrings.memoTypeVocabulary;
       case MemoType.action:
-        return 'TODO';
+        return AppStrings.memoTypeAction;
     }
   }
 

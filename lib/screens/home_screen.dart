@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
@@ -25,12 +26,12 @@ class HomeScreen extends HookConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('読書管理'),
+        title: const Text(AppStrings.appTitle),
         centerTitle: true,
         actions: [
           IconButton(
             icon: const Icon(Icons.calendar_month),
-            tooltip: '読書カレンダー',
+            tooltip: AppStrings.readingCalendar,
             onPressed: () => unawaited(
               Navigator.of(context).push(
                 MaterialPageRoute<void>(
@@ -49,7 +50,7 @@ class HomeScreen extends HookConsumerWidget {
             child: TextField(
               controller: searchController,
               decoration: InputDecoration(
-                hintText: 'タイトル・著者名で検索',
+                hintText: AppStrings.searchHint,
                 prefixIcon: const Icon(Icons.search),
                 suffixIcon: ValueListenableBuilder<TextEditingValue>(
                   valueListenable: searchController,
@@ -117,7 +118,7 @@ class HomeScreen extends HookConsumerWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'エラーが発生しました',
+                      AppStrings.errorOccurred,
                       style: Theme.of(context).textTheme.titleMedium,
                     ),
                     const SizedBox(height: 8),
@@ -144,13 +145,13 @@ class HomeScreen extends HookConsumerWidget {
           Icon(Icons.library_books_outlined, size: 80, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
-            '本がまだありません',
+            AppStrings.emptyBookshelf,
             style: Theme.of(context).textTheme.titleLarge
                 ?.copyWith(color: Colors.grey[600]),
           ),
           const SizedBox(height: 8),
           Text(
-            '下の＋ボタンから本を追加してください',
+            AppStrings.emptyBookshelfGuide,
             style: Theme.of(context).textTheme.bodyMedium
                 ?.copyWith(color: Colors.grey[500]),
           ),
@@ -167,7 +168,7 @@ class HomeScreen extends HookConsumerWidget {
           Icon(Icons.search_off, size: 80, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
-            '該当する本が見つかりません',
+            AppStrings.noSearchResults,
             style: Theme.of(context).textTheme.titleLarge
                 ?.copyWith(color: Colors.grey[600]),
           ),
@@ -237,7 +238,11 @@ class StatusPriceSummary extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '${status.displayName}: ${books.length}冊 / 合計 ${formatYen(total)}',
+              AppStrings.statusPriceSummary(
+                status.displayName,
+                books.length,
+                formatYen(total),
+              ),
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: colorScheme.onSecondaryContainer,
@@ -245,7 +250,7 @@ class StatusPriceSummary extends StatelessWidget {
             ),
             if (unpricedCount > 0)
               Text(
-                '価格未入力の$unpricedCount冊は合計に含みません',
+                AppStrings.unpricedBooksNote(unpricedCount),
                 style: Theme.of(context).textTheme.bodySmall
                     ?.copyWith(color: colorScheme.onSecondaryContainer),
               ),

@@ -1,3 +1,4 @@
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -24,7 +25,7 @@ class StatusFilter extends ConsumerWidget {
               size: 18,
               color: Colors.pinkAccent,
             ),
-            label: const Text('お気に入り'),
+            label: const Text(AppStrings.favorite),
             selected: favoriteOnly,
             showCheckmark: false,
             onSelected: (selected) {
@@ -35,7 +36,7 @@ class StatusFilter extends ConsumerWidget {
           const SizedBox(height: 24, child: VerticalDivider(width: 1)),
           const SizedBox(width: 8),
           _FilterChip(
-            label: '全て',
+            label: AppStrings.statusAll,
             isSelected: selectedStatus == null,
             onTap: () {
               ref.read(selectedStatusFilterProvider.notifier).state = null;

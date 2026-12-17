@@ -1,0 +1,252 @@
+/// アプリ内で表示する文字列
+///
+/// 画面に表示する文言はここに集約し、各画面からは定数・関数として参照する。
+/// 値を埋め込む文言は関数にしている。
+/// 開発者向けのログ（debugPrint）や assert のメッセージは対象外。
+class AppStrings {
+  AppStrings._();
+
+  // ---------------------------------------------------------------------------
+  // アプリ情報
+  // ---------------------------------------------------------------------------
+  static const appTitle = '読書管理';
+
+  // ---------------------------------------------------------------------------
+  // 共通
+  // ---------------------------------------------------------------------------
+  static const cancel = 'キャンセル';
+  static const delete = '削除';
+  static const edit = '編集';
+  static const retry = '再試行';
+  static const save = '保存';
+  static const update = '更新';
+  static const notSet = '未設定';
+  static const unknown = '不明';
+  static const currencySymbol = '¥';
+  static const errorOccurred = 'エラーが発生しました';
+  static String errorOccurredWithDetail(Object error) => 'エラーが発生しました: $error';
+  static String errorWithDetail(Object error) => 'エラー: $error';
+
+  // ---------------------------------------------------------------------------
+  // ナビゲーション
+  // ---------------------------------------------------------------------------
+  static const navBookshelf = '本棚';
+  static const navStatistics = '統計';
+  static const navAdd = '追加';
+  static const navSettings = '設定';
+
+  // ---------------------------------------------------------------------------
+  // 読書ステータス
+  // ---------------------------------------------------------------------------
+  static const statusAll = '全て';
+  static const statusWishlist = '未購入';
+  static const statusTsundoku = '積読';
+  static const statusReading = '読書中';
+  static const statusCompleted = '読了';
+
+  // ---------------------------------------------------------------------------
+  // お気に入り
+  // ---------------------------------------------------------------------------
+  static const favorite = 'お気に入り';
+  static const addToFavorites = 'お気に入りに追加';
+  static const removeFromFavorites = 'お気に入りから外す';
+
+  // ---------------------------------------------------------------------------
+  // ホーム画面
+  // ---------------------------------------------------------------------------
+  static const searchHint = 'タイトル・著者名で検索';
+  static const emptyBookshelf = '本がまだありません';
+  static const emptyBookshelfGuide = '下の＋ボタンから本を追加してください';
+  static const noSearchResults = '該当する本が見つかりません';
+
+  /// 例: 「積読: 3冊 / 合計 ¥2,860」
+  static String statusPriceSummary(String status, int count, String total) =>
+      '$status: $count冊 / 合計 $total';
+  static String unpricedBooksNote(int count) => '価格未入力の$count冊は合計に含みません';
+
+  // ---------------------------------------------------------------------------
+  // 本の詳細
+  // ---------------------------------------------------------------------------
+  static const bookDetail = '本の詳細';
+  static const bookNotFound = '本が見つかりません';
+  static const rating = '評価';
+  static const readingStatus = '読書ステータス';
+  static const markAsPurchased = '購入した';
+  static const movedToTsundoku = '積読に移しました';
+  static const reRead = 'もう一度読む';
+  static const detailInfo = '詳細情報';
+  static const isbn = 'ISBN';
+  static const price = '価格';
+  static const registeredDate = '登録日';
+  static const startedDate = '読書開始日';
+  static const completedDate = '読了日';
+  static String editItem(String label) => '$labelを編集';
+  static const readingHistory = '読書履歴';
+  static const readingHistoryLoadError = '読書履歴を読み込めませんでした';
+  static String readingHistoryRow(int count, String start, String end) =>
+      '$count回目: $start 〜 $end';
+  static const deleteBookTitle = '本を削除';
+  static String deleteBookConfirm(String title) =>
+      '「$title」を削除しますか？\nこの操作は取り消せません。';
+  static const bookDeleted = '本を削除しました';
+  static String reReadConfirm(String title) =>
+      '「$title」をもう一度読みますか？\n現在の読書記録は履歴に保存されます。';
+
+  // ---------------------------------------------------------------------------
+  // 本の登録・編集
+  // ---------------------------------------------------------------------------
+  static const addBook = '本を追加';
+  static const editBook = '本を編集';
+  static const titleLabel = 'タイトル *';
+  static const titleHint = '本のタイトルを入力';
+  static const titleRequired = 'タイトルを入力してください';
+  static const authorLabel = '著者';
+  static const authorHint = '著者名を入力';
+  static const isbnHint = 'ISBN番号を入力';
+  static const coverUrlLabel = '表紙画像URL';
+  static const coverUrlHint = '画像のURLを入力';
+  static const priceHint = '例: 1980';
+  static const pricePrefix = '¥ ';
+  static const priceTooLarge = '価格が大きすぎます';
+  static const coverPreview = '表紙プレビュー';
+  static const coverLoadError = '画像を読み込めません';
+  static const bookAdded = '本を追加しました';
+  static const bookUpdated = '本を更新しました';
+
+  // ---------------------------------------------------------------------------
+  // メモ
+  // ---------------------------------------------------------------------------
+  /// 例: 「メモ (3)」。0件なら「メモ」
+  static String memosTitle(int count) => count > 0 ? 'メモ ($count)' : 'メモ';
+  static const addMemo = 'メモを追加';
+  static const editMemo = 'メモを編集';
+  static const noMemos = 'メモはまだありません';
+  static const memoLoadError = 'メモを読み込めませんでした';
+  static const deleteMemo = 'メモを削除';
+  static const deleteMemoConfirm = 'このメモを削除しますか？';
+  static const memoDeleteError = 'メモの削除中にエラーが発生しました。もう一度お試しください。';
+  static const memoUpdateError = 'メモの更新に失敗しました';
+  static const memoSaveError = 'メモの保存に失敗しました。もう一度お試しください。';
+  static const memoAdded = 'メモを追加しました';
+  static const memoUpdated = 'メモを更新しました';
+  static const memoTypeLabel = 'メモの種類';
+  static const pageLabel = 'ページ番号';
+  static const pageHint = 'ページ番号を入力（任意）';
+  static const sectionLabel = '章・セクション名';
+  static const sectionHint = '章やセクション名を入力（任意）';
+  static const contentRequired = '内容を入力してください';
+  static const memoCompleted = '完了済み';
+
+  // メモの種類
+  static const memoTypeNote = '読書メモ';
+  static const memoTypeQuote = 'フレーズ';
+  static const memoTypeSummary = '要約';
+  static const memoTypeReview = '感想';
+  static const memoTypeVocabulary = '語彙・用語';
+  static const memoTypeAction = 'TODO';
+
+  // メモの種類ごとの入力欄のラベル
+  static const memoContentLabelNote = 'メモ *';
+  static const memoContentLabelQuote = 'フレーズ・引用 *';
+  static const memoContentLabelSummary = '要約 *';
+  static const memoContentLabelReview = '感想 *';
+  static const memoContentLabelVocabulary = '用語・意味 *';
+  static const memoContentLabelAction = 'アクション内容 *';
+
+  // メモの種類ごとの入力欄のヒント
+  static const memoContentHintNote = '気になった箇所や気づきを入力';
+  static const memoContentHintQuote = '心に残った文章やセリフを入力';
+  static const memoContentHintSummary = '内容の要約を入力';
+  static const memoContentHintReview = '感想やおすすめポイントを入力';
+  static const memoContentHintVocabulary = '用語とその意味を入力';
+  static const memoContentHintAction = 'やってみたいことを入力';
+
+  // ---------------------------------------------------------------------------
+  // 書籍検索
+  // ---------------------------------------------------------------------------
+  static const searchBooks = '書籍を検索';
+  static const searchBooksHint = 'ISBN・タイトル・著者名で検索';
+  static const searchBooksGuide = 'ISBN・タイトル・著者名を入力して検索';
+  static const searchNoResults = '検索結果がありません';
+  static String searchError(Object error) => '検索エラー: $error';
+  static const searchUnexpectedError = '検索エラー: 予期しないエラーが発生しました';
+  static const searchNetworkError = '通信に失敗しました。ネットワークの接続を確認してください';
+  static const searchRateLimited = '検索の回数が上限に達しました。しばらくしてから再度お試しください';
+  static const searchServiceUnavailable = '書籍検索サービスを利用できませんでした';
+  static const searchFailed = '書籍の検索に失敗しました';
+
+  // ---------------------------------------------------------------------------
+  // 統計
+  // ---------------------------------------------------------------------------
+  static const statisticsEmpty = '本を登録すると統計が表示されます';
+  static const totalBooks = '登録冊数';
+  static const statusBreakdown = 'ステータス別内訳';
+  static const bookUnit = '冊';
+  static String bookCount(int count) => '$count冊';
+  static const completionTrend = '読了冊数の推移';
+  static const monthly = '月別';
+  static const yearly = '年別';
+  static const completionLoadError = '読了データを読み込めませんでした';
+  static String monthLabel(int month) => '$month月';
+  static String yearLabel(int year) => '$year年';
+  static String recentMonthsSummary(int months, int total) =>
+      '直近$monthsか月で$total冊';
+  static String yearRangeSummary(int fromYear, int toYear, int total) =>
+      '$fromYear〜$toYear年で$total冊';
+
+  // ---------------------------------------------------------------------------
+  // 読書カレンダー
+  // ---------------------------------------------------------------------------
+  static const readingCalendar = '読書カレンダー';
+  static const recordReading = '記録する';
+  static const record = '記録';
+  static const recordFailed = '記録に失敗しました';
+  static String readingRecorded(DateTime day) =>
+      '${day.month}/${day.day}の読書を記録しました';
+  static String recordReadingTitle(DateTime day) =>
+      '${day.month}/${day.day}の読書を記録';
+  static String dayLogsTitle(DateTime day) => '${day.month}/${day.day}の記録';
+  static String monthlyReadingDays(int month) => '$month月の読書';
+  static String dayCount(int days) => '$days日';
+  static const readingStreak = '連続読書';
+  static const noLogsForDay = 'この日の記録はありません';
+  static const logLoadError = '記録を読み込めませんでした';
+  static const noBookSpecified = '本の指定なし';
+  static const deletedBook = '削除された本';
+  static const deleteLog = '記録を削除';
+  static const deleteLogConfirm = 'この読書記録を削除しますか？';
+  static const logDeleteError = '記録の削除に失敗しました';
+  static const bookReadOptional = '読んだ本（任意）';
+  static const doNotSpecify = '指定しない';
+  static const previousMonth = '前の月';
+  static const nextMonth = '次の月';
+  static String yearMonth(DateTime date) => '${date.year}年${date.month}月';
+
+  /// 曜日（月曜始まり。DateTime.weekday の 1=月曜 〜 7=日曜 に対応）
+  static const weekdayLabels = ['月', '火', '水', '木', '金', '土', '日'];
+
+  /// カレンダーの日付の読み上げ用ラベル
+  static String calendarDaySemantics(DateTime day, int logCount) =>
+      '${day.month}月${day.day}日${logCount > 0 ? '、記録$logCount件' : ''}';
+
+  // ---------------------------------------------------------------------------
+  // 星評価
+  // ---------------------------------------------------------------------------
+  static String ratingSemantics(int rating, int max) => '評価 $rating / $max';
+  static const unrated = '未評価';
+
+  // ---------------------------------------------------------------------------
+  // 設定
+  // ---------------------------------------------------------------------------
+  static const appInfo = 'アプリ情報';
+  static const appName = 'アプリ名';
+  static const version = 'バージョン';
+  static const versionFetchFailed = '取得失敗';
+  static const license = 'ライセンス';
+  static const support = 'サポート';
+  static const privacyPolicy = 'プライバシーポリシー';
+  static const termsOfService = '利用規約';
+  static const appIntroPage = 'アプリ紹介ページ';
+  static const contact = 'お問い合わせ';
+  static String cannotOpen(String title) => '$titleを開けませんでした';
+}

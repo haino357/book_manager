@@ -1,3 +1,4 @@
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:book_manager/utils/reading_status_color.dart';
@@ -209,7 +210,10 @@ class _WishlistBadge extends StatelessWidget {
         children: [
           Icon(Icons.shopping_cart_outlined, size: 12, color: Colors.white),
           SizedBox(width: 2),
-          Text('未購入', style: TextStyle(fontSize: 10, color: Colors.white)),
+          Text(
+            AppStrings.statusWishlist,
+            style: TextStyle(fontSize: 10, color: Colors.white),
+          ),
         ],
       ),
     );
@@ -227,7 +231,9 @@ class _FavoriteButton extends StatelessWidget {
   Widget build(BuildContext context) {
     return IconButton(
       onPressed: onPressed,
-      tooltip: isFavorite ? 'お気に入りから外す' : 'お気に入りに追加',
+      tooltip: isFavorite
+          ? AppStrings.removeFromFavorites
+          : AppStrings.addToFavorites,
       icon: Container(
         padding: const EdgeInsets.all(4),
         decoration: BoxDecoration(

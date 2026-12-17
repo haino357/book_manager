@@ -1,3 +1,5 @@
+import 'package:book_manager/constants/app_strings.dart';
+
 /// copyWithでnullableフィールドをnullにクリアするためのsentinel値
 const _sentinel = Object();
 
@@ -19,13 +21,13 @@ extension ReadingStatusExtension on ReadingStatus {
   String get displayName {
     switch (this) {
       case ReadingStatus.wishlist:
-        return '未購入';
+        return AppStrings.statusWishlist;
       case ReadingStatus.tsundoku:
-        return '積読';
+        return AppStrings.statusTsundoku;
       case ReadingStatus.reading:
-        return '読書中';
+        return AppStrings.statusReading;
       case ReadingStatus.completed:
-        return '読了';
+        return AppStrings.statusCompleted;
     }
   }
 

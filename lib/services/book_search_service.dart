@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book_search_result.dart';
 import 'package:http/http.dart' as http;
 
@@ -66,7 +67,7 @@ class BookSearchService {
     try {
       response = await _client.get(uri);
     } on Exception {
-      throw const BookSearchException('通信に失敗しました。ネットワークの接続を確認してください');
+      throw const BookSearchException(AppStrings.searchNetworkError);
     }
 
     if (response.statusCode != 200) {
@@ -106,12 +107,12 @@ class BookSearchService {
   static String _messageForStatus(int statusCode) {
     switch (statusCode) {
       case 429:
-        return '検索の回数が上限に達しました。しばらくしてから再度お試しください';
+        return AppStrings.searchRateLimited;
       case 400:
       case 403:
-        return '書籍検索サービスを利用できませんでした';
+        return AppStrings.searchServiceUnavailable;
       default:
-        return '書籍の検索に失敗しました';
+        return AppStrings.searchFailed;
     }
   }
 }

@@ -1,3 +1,4 @@
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book_search_result.dart';
 import 'package:book_manager/providers/book_search_provider.dart';
 import 'package:book_manager/services/book_search_service.dart';
@@ -53,7 +54,10 @@ class _BookSearchSheet extends HookConsumerWidget {
         // タイトル
         Padding(
           padding: const EdgeInsets.all(16),
-          child: Text('書籍を検索', style: Theme.of(context).textTheme.titleLarge),
+          child: Text(
+            AppStrings.searchBooks,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
         ),
 
         // 検索バー
@@ -62,7 +66,7 @@ class _BookSearchSheet extends HookConsumerWidget {
           child: TextField(
             controller: searchController,
             decoration: InputDecoration(
-              hintText: 'ISBN・タイトル・著者名で検索',
+              hintText: AppStrings.searchBooksHint,
               prefixIcon: const Icon(Icons.search),
               suffixIcon: IconButton(
                 icon: const Icon(Icons.clear),
@@ -91,8 +95,8 @@ class _BookSearchSheet extends HookConsumerWidget {
                 return Center(
                   child: Text(
                     searchController.text.isEmpty
-                        ? 'ISBN・タイトル・著者名を入力して検索'
-                        : '検索結果がありません',
+                        ? AppStrings.searchBooksGuide
+                        : AppStrings.searchNoResults,
                     style: TextStyle(color: Colors.grey[600]),
                   ),
                 );
@@ -120,8 +124,8 @@ class _BookSearchSheet extends HookConsumerWidget {
                 padding: const EdgeInsets.all(16),
                 child: Text(
                   error is BookSearchException
-                      ? '検索エラー: $error'
-                      : '検索エラー: 予期しないエラーが発生しました',
+                      ? AppStrings.searchError(error)
+                      : AppStrings.searchUnexpectedError,
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                   textAlign: TextAlign.center,
                 ),

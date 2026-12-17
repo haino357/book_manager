@@ -1,3 +1,4 @@
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/reading_log.dart';
 import 'package:book_manager/providers/books_provider.dart';
@@ -27,11 +28,14 @@ class ReadingCalendarScreen extends HookConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('読書カレンダー'), centerTitle: true),
+      appBar: AppBar(
+        title: const Text(AppStrings.readingCalendar),
+        centerTitle: true,
+      ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _showAddDialog(context, ref, selectedDay.value),
         icon: const Icon(Icons.edit_calendar),
-        label: const Text('記録する'),
+        label: const Text(AppStrings.recordReading),
       ),
       body: ListView(
         // FABと最後の記録が重ならないよう下に余白を取る
@@ -81,13 +85,14 @@ class ReadingCalendarScreen extends HookConsumerWidget {
           .addLog(date: day, bookId: result.bookId);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${day.month}/${day.day}の読書を記録しました')),
+          SnackBar(content: Text(AppStrings.readingRecorded(day))),
         );
       }
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('記録に失敗しました')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text(AppStrings.recordFailed)));
       }
     }
   }
@@ -111,16 +116,16 @@ class _ReadingStatsSection extends ConsumerWidget {
           Expanded(
             child: _StatTile(
               icon: Icons.calendar_today,
-              label: '${month.month}月の読書',
-              value: '$readingDays日',
+              label: AppStrings.monthlyReadingDays(month.month),
+              value: AppStrings.dayCount(readingDays),
             ),
           ),
           const SizedBox(width: 8),
           Expanded(
             child: _StatTile(
               icon: Icons.local_fire_department,
-              label: '連続読書',
-              value: streak != null ? '$streak日' : '-',
+              label: AppStrings.readingStreak,
+              value: streak != null ? AppStrings.dayCount(streak) : '-',
             ),
           ),
         ],
@@ -188,7 +193,7 @@ class _DayLogsSection extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            '${day.month}/${day.day}の記録',
+            AppStrings.dayLogsTitle(day),
             style: Theme.of(context).textTheme.titleMedium
                 ?.copyWith(fontWeight: FontWeight.bold),
           ),
@@ -200,7 +205,7 @@ class _DayLogsSection extends ConsumerWidget {
                 return Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Text(
-                    'この日の記録はありません',
+                    AppStrings.noLogsForDay,
                     style: Theme.of(context).textTheme.bodyMedium
                         ?.copyWith(color: Colors.grey[500]),
                   ),
@@ -215,7 +220,7 @@ class _DayLogsSection extends ConsumerWidget {
                         title: Text(_bookLabel(log, titles)),
                         trailing: IconButton(
                           icon: const Icon(Icons.delete_outline),
-                          tooltip: '記録を削除',
+                          tooltip: AppStrings.deleteLog,
                           onPressed: () => _confirmDelete(context, ref, log),
                         ),
                       ),
@@ -225,7 +230,7 @@ class _DayLogsSection extends ConsumerWidget {
             },
             loading: () => const Center(child: CircularProgressIndicator()),
             error: (error, _) => Text(
-              '記録を読み込めませんでした',
+              AppStrings.logLoadError,
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: Theme.of(context).colorScheme.error),
             ),
@@ -237,11 +242,11 @@ class _DayLogsSection extends ConsumerWidget {
 
   String _bookLabel(ReadingLog log, Map<String, String> titles) {
     if (log.bookId == null) {
-      return '本の指定なし';
+      return AppStrings.noBookSpecified;
     }
     // 本の削除直後はキャッシュに bookId が残っている場合がある
     final title = titles[log.bookId];
-    return title != null ? '「$title」' : '削除された本';
+    return title != null ? '「$title」' : AppStrings.deletedBook;
   }
 
   Future<void> _confirmDelete(
@@ -252,19 +257,19 @@ class _DayLogsSection extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('記録を削除'),
-        content: const Text('この読書記録を削除しますか？'),
+        title: const Text(AppStrings.deleteLog),
+        content: const Text(AppStrings.deleteLogConfirm),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('キャンセル'),
+            child: const Text(AppStrings.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
-            child: const Text('削除'),
+            child: const Text(AppStrings.delete),
           ),
         ],
       ),
@@ -278,8 +283,9 @@ class _DayLogsSection extends ConsumerWidget {
           .deleteLog(log);
     } catch (e) {
       if (context.mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('記録の削除に失敗しました')));
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(AppStrings.logDeleteError)),
+        );
       }
     }
   }
@@ -308,13 +314,15 @@ class _AddReadingLogDialog extends HookConsumerWidget {
     ];
 
     return AlertDialog(
-      title: Text('${day.month}/${day.day}の読書を記録'),
+      title: Text(AppStrings.recordReadingTitle(day)),
       content: DropdownButtonFormField<String?>(
         initialValue: selectedBookId.value,
         isExpanded: true,
-        decoration: const InputDecoration(labelText: '読んだ本（任意）'),
+        decoration: const InputDecoration(
+          labelText: AppStrings.bookReadOptional,
+        ),
         items: [
-          const DropdownMenuItem<String?>(child: Text('指定しない')),
+          const DropdownMenuItem<String?>(child: Text(AppStrings.doNotSpecify)),
           for (final book in sortedBooks)
             DropdownMenuItem<String?>(
               value: book.id,
@@ -326,13 +334,13 @@ class _AddReadingLogDialog extends HookConsumerWidget {
       actions: [
         TextButton(
           onPressed: () => Navigator.of(context).pop(),
-          child: const Text('キャンセル'),
+          child: const Text(AppStrings.cancel),
         ),
         FilledButton(
           onPressed: () =>
               Navigator.of(context)
                   .pop(_AddLogResult(bookId: selectedBookId.value)),
-          child: const Text('記録'),
+          child: const Text(AppStrings.record),
         ),
       ],
     );
