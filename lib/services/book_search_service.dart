@@ -3,44 +3,115 @@ import 'dart:convert';
 import 'package:book_manager/models/book_search_result.dart';
 import 'package:http/http.dart' as http;
 
+/// 書籍検索の失敗を表す例外
+class BookSearchException implements Exception {
+  const BookSearchException(this.message, {this.statusCode});
+
+  /// 利用者に表示するメッセージ
+  final String message;
+
+  /// HTTPステータスコード（通信自体の失敗時は null）
+  final int? statusCode;
+
+  @override
+  String toString() {
+    return statusCode == null ? message : '$message ($statusCode)';
+  }
+}
+
 /// Google Books APIを使った書籍検索サービス
 class BookSearchService {
-  BookSearchService({http.Client? client}) : _client = client ?? http.Client();
+  BookSearchService({http.Client? client, String? apiKey})
+    : _client = client ?? http.Client(),
+      _apiKey = apiKey ?? _apiKeyFromEnvironment;
 
   final http.Client _client;
+  final String _apiKey;
 
   static const _baseUrl = 'https://www.googleapis.com/books/v1/volumes';
 
+  /// ビルド時に `--dart-define(-from-file)` で渡すAPIキー
+  ///
+  /// 未設定でも検索はできるが、キーなしの呼び出しは利用回数の上限に
+  /// すぐ達するため、HTTP 429 で失敗しやすい。
+  static const _apiKeyFromEnvironment = String.fromEnvironment(
+    'GOOGLE_BOOKS_API_KEY',
+  );
+
+  /// ISBNとみなす入力（ハイフン・空白を除いた後の値）
+  ///
+  /// ISBN-10 は末尾がチェックディジットの X になる場合がある。
+  static final _isbnPattern = RegExp(r'^(\d{9}[\dXx]|\d{13})$');
+
   /// クエリで書籍を検索
   ///
-  /// 数字のみ10桁または13桁の場合はISBN検索、それ以外はタイトル検索を行う。
+  /// ハイフン・空白を除いて10桁または13桁のISBNになる場合はISBN検索、
+  /// それ以外はキーワード検索を行う。
   Future<List<BookSearchResult>> search(String query) async {
     final trimmed = query.trim();
-    if (trimmed.isEmpty) return [];
+    if (trimmed.isEmpty) {
+      return [];
+    }
 
-    // 数字のみ10桁or13桁ならISBN検索
-    final isIsbn = RegExp(r'^\d{10}(\d{3})?$').hasMatch(trimmed);
-    final searchQuery = isIsbn ? 'isbn:$trimmed' : 'intitle:$trimmed';
+    final uri = Uri.parse(_baseUrl).replace(
+      queryParameters: {
+        'q': buildQuery(trimmed),
+        'maxResults': '20',
+        'printType': 'books',
+        if (_apiKey.isNotEmpty) 'key': _apiKey,
+      },
+    );
 
-    final uri = Uri.parse(_baseUrl).replace(queryParameters: {
-      'q': searchQuery,
-      'maxResults': '20',
-    });
-
-    final response = await _client.get(uri);
+    final http.Response response;
+    try {
+      response = await _client.get(uri);
+    } on Exception {
+      throw const BookSearchException('通信に失敗しました。ネットワークの接続を確認してください');
+    }
 
     if (response.statusCode != 200) {
-      throw Exception('書籍の検索に失敗しました (${response.statusCode})');
+      throw BookSearchException(
+        _messageForStatus(response.statusCode),
+        statusCode: response.statusCode,
+      );
     }
 
     final json = jsonDecode(response.body) as Map<String, dynamic>;
     final items = json['items'] as List<dynamic>?;
 
-    if (items == null) return [];
+    if (items == null) {
+      return [];
+    }
 
     return items
-        .map((item) => BookSearchResult.fromGoogleBooksJson(
-            item as Map<String, dynamic>))
+        .map(
+          (item) => BookSearchResult.fromGoogleBooksJson(
+            item as Map<String, dynamic>,
+          ),
+        )
         .toList();
+  }
+
+  /// 入力から Google Books API の検索クエリを作る
+  static String buildQuery(String input) {
+    final normalized = input.replaceAll(RegExp(r'[-\s]'), '');
+    if (_isbnPattern.hasMatch(normalized)) {
+      return 'isbn:${normalized.toUpperCase()}';
+    }
+    // intitle: はタイトルに語が含まれる本だけに絞られ、日本語では
+    // 見つからないことが多いため、キーワード全体で検索する
+    return input;
+  }
+
+  static String _messageForStatus(int statusCode) {
+    switch (statusCode) {
+      case 429:
+        return '検索の回数が上限に達しました。しばらくしてから再度お試しください';
+      case 400:
+      case 403:
+        return '書籍検索サービスを利用できませんでした';
+      default:
+        return '書籍の検索に失敗しました';
+    }
   }
 }
