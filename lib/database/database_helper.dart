@@ -201,6 +201,12 @@ class DatabaseHelper {
     );
   }
 
+  /// 全ての読書履歴を取得
+  Future<List<Map<String, dynamic>>> queryAllHistories() async {
+    final db = await database;
+    return await db.query(readingHistoriesTable, orderBy: 'id ASC');
+  }
+
   /// 本IDで読書履歴を削除
   Future<int> deleteHistoriesByBookId(String bookId) async {
     final db = await database;
