@@ -1,3 +1,4 @@
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/providers/package_info_provider.dart';
 import 'package:book_manager/providers/url_launcher_provider.dart';
 import 'package:book_manager/utils/app_urls.dart';
@@ -8,7 +9,7 @@ import 'package:material_ui/material_ui.dart';
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
-  static const String _appName = '読書管理';
+  static const String _appName = AppStrings.appTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -16,28 +17,31 @@ class SettingsScreen extends ConsumerWidget {
     final version = packageInfoAsync.when(
       data: (info) => info.version,
       loading: () => '',
-      error: (error, stackTrace) => '取得失敗',
+      error: (error, stackTrace) => AppStrings.versionFetchFailed,
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('設定'), centerTitle: true),
+      appBar: AppBar(
+        title: const Text(AppStrings.navSettings),
+        centerTitle: true,
+      ),
       body: ListView(
         children: [
           // アプリ情報セクション
-          const _SectionHeader(title: 'アプリ情報'),
+          const _SectionHeader(title: AppStrings.appInfo),
           const ListTile(
             leading: Icon(Icons.info_outline),
-            title: Text('アプリ名'),
+            title: Text(AppStrings.appName),
             subtitle: Text(_appName),
           ),
           ListTile(
             leading: const Icon(Icons.new_releases_outlined),
-            title: const Text('バージョン'),
+            title: const Text(AppStrings.version),
             subtitle: Text(version),
           ),
           ListTile(
             leading: const Icon(Icons.description_outlined),
-            title: const Text('ライセンス'),
+            title: const Text(AppStrings.license),
             trailing: const Icon(Icons.chevron_right),
             onTap: () => showLicensePage(
               context: context,
@@ -47,25 +51,25 @@ class SettingsScreen extends ConsumerWidget {
           ),
 
           // サポートセクション
-          const _SectionHeader(title: 'サポート'),
+          const _SectionHeader(title: AppStrings.support),
           _LinkTile(
             icon: Icons.privacy_tip_outlined,
-            title: 'プライバシーポリシー',
+            title: AppStrings.privacyPolicy,
             uri: AppUrls.privacyPolicy,
           ),
           _LinkTile(
             icon: Icons.gavel_outlined,
-            title: '利用規約',
+            title: AppStrings.termsOfService,
             uri: AppUrls.termsOfService,
           ),
           _LinkTile(
             icon: Icons.public,
-            title: 'アプリ紹介ページ',
+            title: AppStrings.appIntroPage,
             uri: AppUrls.website,
           ),
           _LinkTile(
             icon: Icons.mail_outline,
-            title: 'お問い合わせ',
+            title: AppStrings.contact,
             uri: AppUrls.contact,
           ),
         ],
@@ -122,7 +126,9 @@ class _LinkTile extends ConsumerWidget {
       opened = false;
     }
     if (!opened) {
-      messenger.showSnackBar(SnackBar(content: Text('$titleを開けませんでした')));
+      messenger.showSnackBar(
+        SnackBar(content: Text(AppStrings.cannotOpen(title))),
+      );
     }
   }
 }

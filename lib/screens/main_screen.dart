@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/screens/home_screen.dart';
 import 'package:book_manager/screens/settings_screen.dart';
@@ -47,22 +48,22 @@ class MainScreen extends HookConsumerWidget {
           NavigationDestination(
             icon: Icon(Icons.library_books_outlined),
             selectedIcon: Icon(Icons.library_books),
-            label: '本棚',
+            label: AppStrings.navBookshelf,
           ),
           NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined),
             selectedIcon: Icon(Icons.bar_chart),
-            label: '統計',
+            label: AppStrings.navStatistics,
           ),
           NavigationDestination(
             icon: Icon(Icons.add_circle_outline, size: 32),
             selectedIcon: Icon(Icons.add_circle_outline, size: 32),
-            label: '追加',
+            label: AppStrings.navAdd,
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),
             selectedIcon: Icon(Icons.settings),
-            label: '設定',
+            label: AppStrings.navSettings,
           ),
         ],
       ),

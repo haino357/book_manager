@@ -97,4 +97,23 @@ void main() {
     final books = await repository.getBooksByStatus(ReadingStatus.tsundoku);
     expect(books.map((b) => b.title), ['A']);
   });
+
+  test('お気に入りを保存し、ステータスや読書日は変わらない', () async {
+    final added = await repository.addBook(
+      title: 'こころ',
+      author: '夏目漱石',
+      status: ReadingStatus.reading,
+    );
+
+    await repository.updateBook(added.copyWith(isFavorite: true));
+
+    final saved = await repository.getBookById(added.id);
+    expect(saved?.isFavorite, isTrue);
+    expect(saved?.status, ReadingStatus.reading);
+    // DB にはミリ秒で保存されるため、ミリ秒どうしで比べる
+    expect(
+      saved?.startedAt?.millisecondsSinceEpoch,
+      added.startedAt?.millisecondsSinceEpoch,
+    );
+  });
 }

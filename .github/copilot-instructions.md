@@ -22,6 +22,7 @@ lib/
 ├── widgets/       # 再利用可能なウィジェット              ┐
 ├── services/      # 外部API連携                         │ 補助
 ├── database/      # SQLite（DatabaseHelper）            │
+├── constants/     # 表示文言（AppStrings）               │
 └── utils/         # ユーティリティ                       ┘
 ```
 
@@ -251,4 +252,5 @@ testWidgets('説明', (WidgetTester tester) async {
 
 - コード中の変数名・関数名・クラス名: **英語**
 - UIテキスト・コメント・ドキュメント: **日本語**
+- 画面に表示する文言は `lib/constants/app_strings.dart` の `AppStrings` に定義し、コードに直接書かない（値を埋め込む文言は関数にする。`debugPrint` / `assert` のメッセージは対象外）
 - **PRレビューコメント: 日本語** で記述すること

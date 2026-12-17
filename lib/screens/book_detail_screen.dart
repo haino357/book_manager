@@ -1,3 +1,4 @@
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/book_memo.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
@@ -21,9 +22,20 @@ class BookDetailScreen extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('本の詳細'),
+        title: const Text(AppStrings.bookDetail),
         centerTitle: true,
         actions: [
+          if (bookAsync.valueOrNull case final book?)
+            IconButton(
+              onPressed: () => _toggleFavorite(ref, book),
+              tooltip: book.isFavorite
+                  ? AppStrings.removeFromFavorites
+                  : AppStrings.addToFavorites,
+              icon: Icon(
+                book.isFavorite ? Icons.favorite : Icons.favorite_border,
+                color: book.isFavorite ? Colors.pinkAccent : null,
+              ),
+            ),
           bookAsync.whenOrNull(
                 data: (book) => book != null
                     ? PopupMenuButton<String>(
@@ -41,7 +53,7 @@ class BookDetailScreen extends ConsumerWidget {
                               children: [
                                 Icon(Icons.edit),
                                 SizedBox(width: 8),
-                                Text('編集'),
+                                Text(AppStrings.edit),
                               ],
                             ),
                           ),
@@ -55,7 +67,7 @@ class BookDetailScreen extends ConsumerWidget {
                                 ),
                                 const SizedBox(width: 8),
                                 Text(
-                                  '削除',
+                                  AppStrings.delete,
                                   style: TextStyle(
                                     color: Theme.of(context).colorScheme.error,
                                   ),
@@ -73,12 +85,13 @@ class BookDetailScreen extends ConsumerWidget {
       body: bookAsync.when(
         data: (book) {
           if (book == null) {
-            return const Center(child: Text('本が見つかりません'));
+            return const Center(child: Text(AppStrings.bookNotFound));
           }
           return _buildContent(context, ref, book);
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(child: Text('エラー: $error')),
+        error: (error, stackTrace) =>
+            Center(child: Text(AppStrings.errorWithDetail(error))),
       ),
     );
   }
@@ -114,7 +127,10 @@ class BookDetailScreen extends ConsumerWidget {
 
                 // 星評価（読了時のみ）
                 if (book.status == ReadingStatus.completed) ...[
-                  Text('評価', style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                    AppStrings.rating,
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
                   const SizedBox(height: 8),
                   StarRating(
                     rating: book.rating,
@@ -124,7 +140,10 @@ class BookDetailScreen extends ConsumerWidget {
                 ],
 
                 // ステータス変更
-                Text('読書ステータス', style: Theme.of(context).textTheme.titleMedium),
+                Text(
+                  AppStrings.readingStatus,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const SizedBox(height: 8),
                 SegmentedButton<ReadingStatus>(
                   segments: ReadingStatus.values
@@ -142,6 +161,17 @@ class BookDetailScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
 
+                // 購入したボタン（未購入のときのみ。積読に移す）
+                if (book.status == ReadingStatus.wishlist)
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _markAsPurchased(context, ref, book),
+                      icon: const Icon(Icons.shopping_bag_outlined),
+                      label: const Text(AppStrings.markAsPurchased),
+                    ),
+                  ),
+
                 // もう一度読むボタン（completedステータス時のみ）
                 if (book.status == ReadingStatus.completed)
                   SizedBox(
@@ -149,7 +179,7 @@ class BookDetailScreen extends ConsumerWidget {
                     child: OutlinedButton.icon(
                       onPressed: () => _showReReadDialog(context, ref, book),
                       icon: const Icon(Icons.replay),
-                      label: const Text('もう一度読む'),
+                      label: const Text(AppStrings.reRead),
                     ),
                   ),
                 const SizedBox(height: 24),
@@ -208,35 +238,53 @@ class BookDetailScreen extends ConsumerWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '詳細情報',
+              AppStrings.detailInfo,
               style: Theme.of(context).textTheme.titleMedium
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const Divider(),
-            _buildInfoRow(context, 'ISBN', book.isbn ?? '未設定'),
             _buildInfoRow(
               context,
-              '価格',
-              book.price != null ? formatYen(book.price!) : '未設定',
+              AppStrings.isbn,
+              book.isbn ?? AppStrings.notSet,
             ),
-            _buildInfoRow(context, '登録日', formatDate(book.createdAt)),
+            _buildInfoRow(
+              context,
+              AppStrings.price,
+              book.price != null ? formatYen(book.price!) : AppStrings.notSet,
+            ),
+            _buildInfoRow(
+              context,
+              AppStrings.registeredDate,
+              formatDate(book.createdAt),
+            ),
             if (book.status == ReadingStatus.reading ||
                 book.status == ReadingStatus.completed)
-              _buildEditableDateRow(context, '読書開始日', book.startedAt, (
-                date,
-              ) async {
-                final updatedBook = book.copyWith(startedAt: date);
-                await ref.read(booksProvider.notifier).updateBook(updatedBook);
-                ref.invalidate(bookByIdProvider(bookId));
-              }),
+              _buildEditableDateRow(
+                context,
+                AppStrings.startedDate,
+                book.startedAt,
+                (date) async {
+                  final updatedBook = book.copyWith(startedAt: date);
+                  await ref
+                      .read(booksProvider.notifier)
+                      .updateBook(updatedBook);
+                  ref.invalidate(bookByIdProvider(bookId));
+                },
+              ),
             if (book.status == ReadingStatus.completed)
-              _buildEditableDateRow(context, '読了日', book.completedAt, (
-                date,
-              ) async {
-                final updatedBook = book.copyWith(completedAt: date);
-                await ref.read(booksProvider.notifier).updateBook(updatedBook);
-                ref.invalidate(bookByIdProvider(bookId));
-              }),
+              _buildEditableDateRow(
+                context,
+                AppStrings.completedDate,
+                book.completedAt,
+                (date) async {
+                  final updatedBook = book.copyWith(completedAt: date);
+                  await ref
+                      .read(booksProvider.notifier)
+                      .updateBook(updatedBook);
+                  ref.invalidate(bookByIdProvider(bookId));
+                },
+              ),
           ],
         ),
       ),
@@ -264,14 +312,14 @@ class BookDetailScreen extends ConsumerWidget {
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Text(
-                      'メモ${memos.isNotEmpty ? ' (${memos.length})' : ''}',
+                      AppStrings.memosTitle(memos.length),
                       style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     IconButton(
                       onPressed: () => _navigateToMemoForm(context, ref),
                       icon: const Icon(Icons.add),
-                      tooltip: 'メモを追加',
+                      tooltip: AppStrings.addMemo,
                     ),
                   ],
                 ),
@@ -280,7 +328,7 @@ class BookDetailScreen extends ConsumerWidget {
                   Padding(
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
-                      'メモはまだありません',
+                      AppStrings.noMemos,
                       style: Theme.of(context).textTheme.bodyMedium
                           ?.copyWith(color: Colors.grey[500]),
                     ),
@@ -326,14 +374,14 @@ class BookDetailScreen extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'メモを読み込めませんでした',
+                AppStrings.memoLoadError,
                 style: Theme.of(context).textTheme.bodyMedium
                     ?.copyWith(color: Theme.of(context).colorScheme.error),
               ),
               const SizedBox(height: 8),
               TextButton(
                 onPressed: () => ref.invalidate(bookMemosProvider(bookId)),
-                child: const Text('再試行'),
+                child: const Text(AppStrings.retry),
               ),
             ],
           ),
@@ -365,19 +413,19 @@ class BookDetailScreen extends ConsumerWidget {
         return await showDialog<bool>(
           context: context,
           builder: (context) => AlertDialog(
-            title: const Text('メモを削除'),
-            content: const Text('このメモを削除しますか？'),
+            title: const Text(AppStrings.deleteMemo),
+            content: const Text(AppStrings.deleteMemoConfirm),
             actions: [
               TextButton(
                 onPressed: () => Navigator.of(context).pop(false),
-                child: const Text('キャンセル'),
+                child: const Text(AppStrings.cancel),
               ),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(true),
                 style: FilledButton.styleFrom(
                   backgroundColor: Theme.of(context).colorScheme.error,
                 ),
-                child: const Text('削除'),
+                child: const Text(AppStrings.delete),
               ),
             ],
           ),
@@ -390,7 +438,7 @@ class BookDetailScreen extends ConsumerWidget {
         } catch (e) {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('メモの削除中にエラーが発生しました。もう一度お試しください。')),
+              const SnackBar(content: Text(AppStrings.memoDeleteError)),
             );
           }
         } finally {
@@ -418,7 +466,9 @@ class BookDetailScreen extends ConsumerWidget {
                     } catch (e) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('メモの更新に失敗しました')),
+                          const SnackBar(
+                            content: Text(AppStrings.memoUpdateError),
+                          ),
                         );
                       }
                     }
@@ -502,7 +552,7 @@ class BookDetailScreen extends ConsumerWidget {
           ),
           Expanded(
             child: Text(
-              date != null ? formatDate(date) : '未設定',
+              date != null ? formatDate(date) : AppStrings.notSet,
               style: Theme.of(context).textTheme.bodyMedium
                   ?.copyWith(color: date == null ? Colors.grey : null),
             ),
@@ -524,7 +574,7 @@ class BookDetailScreen extends ConsumerWidget {
               size: 20,
               color: Theme.of(context).colorScheme.primary,
             ),
-            tooltip: '$labelを編集',
+            tooltip: AppStrings.editItem(label),
             constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
           ),
         ],
@@ -549,7 +599,7 @@ class BookDetailScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '読書履歴',
+                  AppStrings.readingHistory,
                   style: Theme.of(context).textTheme.titleMedium
                       ?.copyWith(fontWeight: FontWeight.bold),
                 ),
@@ -588,7 +638,7 @@ class BookDetailScreen extends ConsumerWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '読書履歴を読み込めませんでした',
+                  AppStrings.readingHistoryLoadError,
                   style: Theme.of(context).textTheme.bodyMedium
                       ?.copyWith(color: Theme.of(context).colorScheme.error),
                 ),
@@ -599,7 +649,7 @@ class BookDetailScreen extends ConsumerWidget {
                     onPressed: () {
                       ref.invalidate(readingHistoriesProvider(bookId));
                     },
-                    child: const Text('再試行'),
+                    child: const Text(AppStrings.retry),
                   ),
                 ),
               ],
@@ -617,12 +667,16 @@ class BookDetailScreen extends ConsumerWidget {
     required DateTime? completedAt,
     bool isCurrent = false,
   }) {
-    final startStr = startedAt != null ? formatDate(startedAt) : '不明';
-    final endStr = completedAt != null ? formatDate(completedAt) : '読書中';
+    final startStr = startedAt != null
+        ? formatDate(startedAt)
+        : AppStrings.unknown;
+    final endStr = completedAt != null
+        ? formatDate(completedAt)
+        : AppStrings.statusReading;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Text(
-        '$readCount回目: $startStr 〜 $endStr',
+        AppStrings.readingHistoryRow(readCount, startStr, endStr),
         style: Theme.of(context).textTheme.bodyMedium
             ?.copyWith(fontWeight: isCurrent ? FontWeight.bold : null),
       ),
@@ -636,6 +690,25 @@ class BookDetailScreen extends ConsumerWidget {
   ) async {
     await ref.read(booksProvider.notifier).updateBookStatus(bookId, status);
     ref.invalidate(bookByIdProvider(bookId));
+  }
+
+  Future<void> _toggleFavorite(WidgetRef ref, Book book) async {
+    await ref.read(booksProvider.notifier).toggleFavorite(book);
+    ref.invalidate(bookByIdProvider(bookId));
+  }
+
+  /// 未購入の本を購入済み（積読）にする
+  Future<void> _markAsPurchased(
+    BuildContext context,
+    WidgetRef ref,
+    Book book,
+  ) async {
+    await _updateStatus(ref, book.id, ReadingStatus.tsundoku);
+    if (context.mounted) {
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text(AppStrings.movedToTsundoku)));
+    }
   }
 
   Future<void> _updateRating(WidgetRef ref, Book book, int? rating) async {
@@ -677,19 +750,19 @@ class BookDetailScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('本を削除'),
-        content: Text('「${book.title}」を削除しますか？\nこの操作は取り消せません。'),
+        title: const Text(AppStrings.deleteBookTitle),
+        content: Text(AppStrings.deleteBookConfirm(book.title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('キャンセル'),
+            child: const Text(AppStrings.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
             style: FilledButton.styleFrom(
               backgroundColor: Theme.of(context).colorScheme.error,
             ),
-            child: const Text('削除'),
+            child: const Text(AppStrings.delete),
           ),
         ],
       ),
@@ -699,8 +772,9 @@ class BookDetailScreen extends ConsumerWidget {
       await ref.read(booksProvider.notifier).deleteBook(book.id);
       if (context.mounted) {
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context)
-            .showSnackBar(const SnackBar(content: Text('本を削除しました')));
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text(AppStrings.bookDeleted)));
       }
     }
   }
@@ -713,19 +787,16 @@ class BookDetailScreen extends ConsumerWidget {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('もう一度読む'),
-        content: Text(
-          '「${book.title}」をもう一度読みますか？\n'
-          '現在の読書記録は履歴に保存されます。',
-        ),
+        title: const Text(AppStrings.reRead),
+        content: Text(AppStrings.reReadConfirm(book.title)),
         actions: [
           TextButton(
             onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('キャンセル'),
+            child: const Text(AppStrings.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('もう一度読む'),
+            child: const Text(AppStrings.reRead),
           ),
         ],
       ),

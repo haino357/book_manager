@@ -1,3 +1,5 @@
+import 'package:book_manager/constants/app_strings.dart';
+
 /// copyWithでnullableフィールドをnullにクリアするためのsentinel値
 const _sentinel = Object();
 
@@ -19,13 +21,13 @@ extension ReadingStatusExtension on ReadingStatus {
   String get displayName {
     switch (this) {
       case ReadingStatus.wishlist:
-        return '未購入';
+        return AppStrings.statusWishlist;
       case ReadingStatus.tsundoku:
-        return '積読';
+        return AppStrings.statusTsundoku;
       case ReadingStatus.reading:
-        return '読書中';
+        return AppStrings.statusReading;
       case ReadingStatus.completed:
-        return '読了';
+        return AppStrings.statusCompleted;
     }
   }
 
@@ -77,6 +79,7 @@ class Book {
     this.completedAt,
     this.rating,
     this.price,
+    this.isFavorite = false,
   }) : assert(
          rating == null || (rating >= minRating && rating <= maxRating),
          'rating must be between $minRating and $maxRating',
@@ -102,6 +105,7 @@ class Book {
           : null,
       rating: map['rating'] as int?,
       price: map['price'] as int?,
+      isFavorite: (map['is_favorite'] as int? ?? 0) == 1,
     );
   }
 
@@ -128,6 +132,9 @@ class Book {
   /// 価格（円。未入力はnull）
   final int? price;
 
+  /// お気に入りかどうか
+  final bool isFavorite;
+
   /// データベース用のMapに変換
   Map<String, dynamic> toMap() {
     return {
@@ -143,6 +150,7 @@ class Book {
       'completed_at': completedAt?.millisecondsSinceEpoch,
       'rating': rating,
       'price': price,
+      'is_favorite': isFavorite ? 1 : 0,
     };
   }
 
@@ -163,6 +171,7 @@ class Book {
     Object? completedAt = _sentinel,
     Object? rating = _sentinel,
     Object? price = _sentinel,
+    bool? isFavorite,
   }) {
     return Book(
       id: id ?? this.id,
@@ -181,6 +190,7 @@ class Book {
           : completedAt as DateTime?,
       rating: rating == _sentinel ? this.rating : rating as int?,
       price: price == _sentinel ? this.price : price as int?,
+      isFavorite: isFavorite ?? this.isFavorite,
     );
   }
 

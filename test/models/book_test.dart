@@ -95,4 +95,28 @@ void main() {
       expect(ReadingStatus.completed.isNotStarted, isFalse);
     });
   });
+
+  group('Book.isFavorite', () {
+    test('既定はお気に入りでない', () {
+      expect(buildBook().isFavorite, isFalse);
+      expect(buildBook().toMap()['is_favorite'], 0);
+    });
+
+    test('toMap / fromMap でお気に入りが往復する', () {
+      final book = buildBook().copyWith(isFavorite: true);
+      expect(book.toMap()['is_favorite'], 1);
+      expect(Book.fromMap(book.toMap()).isFavorite, isTrue);
+    });
+
+    test('is_favorite カラムが無い場合はお気に入りでない', () {
+      final map = buildBook().toMap()..remove('is_favorite');
+      expect(Book.fromMap(map).isFavorite, isFalse);
+    });
+
+    test('copyWith で切り替え・維持できる', () {
+      final book = buildBook().copyWith(isFavorite: true);
+      expect(book.copyWith(isFavorite: false).isFavorite, isFalse);
+      expect(book.copyWith(title: '別タイトル').isFavorite, isTrue);
+    });
+  });
 }

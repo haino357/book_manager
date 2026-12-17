@@ -1,3 +1,4 @@
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -10,14 +11,32 @@ class StatusFilter extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedStatus = ref.watch(selectedStatusFilterProvider);
+    final favoriteOnly = ref.watch(favoriteOnlyFilterProvider);
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       child: Row(
         children: [
+          // お気に入り（ステータスと組み合わせて絞り込める）
+          FilterChip(
+            avatar: Icon(
+              favoriteOnly ? Icons.favorite : Icons.favorite_border,
+              size: 18,
+              color: Colors.pinkAccent,
+            ),
+            label: const Text(AppStrings.favorite),
+            selected: favoriteOnly,
+            showCheckmark: false,
+            onSelected: (selected) {
+              ref.read(favoriteOnlyFilterProvider.notifier).state = selected;
+            },
+          ),
+          const SizedBox(width: 8),
+          const SizedBox(height: 24, child: VerticalDivider(width: 1)),
+          const SizedBox(width: 8),
           _FilterChip(
-            label: '全て',
+            label: AppStrings.statusAll,
             isSelected: selectedStatus == null,
             onTap: () {
               ref.read(selectedStatusFilterProvider.notifier).state = null;

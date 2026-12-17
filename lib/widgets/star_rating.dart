@@ -1,3 +1,4 @@
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -26,7 +27,9 @@ class StarRating extends StatelessWidget {
     final current = rating ?? 0;
 
     return Semantics(
-      label: rating != null ? '評価 $rating / ${Book.maxRating}' : '未評価',
+      label: rating != null
+          ? AppStrings.ratingSemantics(rating!, Book.maxRating)
+          : AppStrings.unrated,
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: List.generate(Book.maxRating, (index) {

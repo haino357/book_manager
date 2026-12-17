@@ -1,3 +1,4 @@
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book_memo.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:flutter/services.dart';
@@ -34,7 +35,7 @@ class MemoFormScreen extends HookConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(isEditing ? 'メモを編集' : 'メモを追加'),
+        title: Text(isEditing ? AppStrings.editMemo : AppStrings.addMemo),
         centerTitle: true,
       ),
       body: Form(
@@ -43,7 +44,10 @@ class MemoFormScreen extends HookConsumerWidget {
           padding: const EdgeInsets.all(16),
           children: [
             // メモタイプ選択
-            Text('メモの種類', style: Theme.of(context).textTheme.titleMedium),
+            Text(
+              AppStrings.memoTypeLabel,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -68,8 +72,8 @@ class MemoFormScreen extends HookConsumerWidget {
               TextFormField(
                 controller: pageController,
                 decoration: const InputDecoration(
-                  labelText: 'ページ番号',
-                  hintText: 'ページ番号を入力（任意）',
+                  labelText: AppStrings.pageLabel,
+                  hintText: AppStrings.pageHint,
                   border: OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.number,
@@ -84,8 +88,8 @@ class MemoFormScreen extends HookConsumerWidget {
               TextFormField(
                 controller: sectionController,
                 decoration: const InputDecoration(
-                  labelText: '章・セクション名',
-                  hintText: '章やセクション名を入力（任意）',
+                  labelText: AppStrings.sectionLabel,
+                  hintText: AppStrings.sectionHint,
                   border: OutlineInputBorder(),
                 ),
                 textInputAction: TextInputAction.next,
@@ -105,7 +109,7 @@ class MemoFormScreen extends HookConsumerWidget {
               textInputAction: TextInputAction.newline,
               validator: (value) {
                 if (value == null || value.trim().isEmpty) {
-                  return '内容を入力してください';
+                  return AppStrings.contentRequired;
                 }
                 return null;
               },
@@ -115,7 +119,7 @@ class MemoFormScreen extends HookConsumerWidget {
             if (selectedType.value == MemoType.action) ...[
               const SizedBox(height: 16),
               CheckboxListTile(
-                title: const Text('完了済み'),
+                title: const Text(AppStrings.memoCompleted),
                 value: isCompleted.value,
                 onChanged: (value) {
                   isCompleted.value = value ?? false;
@@ -148,7 +152,7 @@ class MemoFormScreen extends HookConsumerWidget {
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.save),
-              label: Text(isEditing ? '更新' : '保存'),
+              label: Text(isEditing ? AppStrings.update : AppStrings.save),
             ),
           ],
         ),
@@ -159,34 +163,34 @@ class MemoFormScreen extends HookConsumerWidget {
   String _contentLabel(MemoType type) {
     switch (type) {
       case MemoType.note:
-        return 'メモ *';
+        return AppStrings.memoContentLabelNote;
       case MemoType.quote:
-        return 'フレーズ・引用 *';
+        return AppStrings.memoContentLabelQuote;
       case MemoType.summary:
-        return '要約 *';
+        return AppStrings.memoContentLabelSummary;
       case MemoType.review:
-        return '感想 *';
+        return AppStrings.memoContentLabelReview;
       case MemoType.vocabulary:
-        return '用語・意味 *';
+        return AppStrings.memoContentLabelVocabulary;
       case MemoType.action:
-        return 'アクション内容 *';
+        return AppStrings.memoContentLabelAction;
     }
   }
 
   String _contentHint(MemoType type) {
     switch (type) {
       case MemoType.note:
-        return '気になった箇所や気づきを入力';
+        return AppStrings.memoContentHintNote;
       case MemoType.quote:
-        return '心に残った文章やセリフを入力';
+        return AppStrings.memoContentHintQuote;
       case MemoType.summary:
-        return '内容の要約を入力';
+        return AppStrings.memoContentHintSummary;
       case MemoType.review:
-        return '感想やおすすめポイントを入力';
+        return AppStrings.memoContentHintReview;
       case MemoType.vocabulary:
-        return '用語とその意味を入力';
+        return AppStrings.memoContentHintVocabulary;
       case MemoType.action:
-        return 'やってみたいことを入力';
+        return AppStrings.memoContentHintAction;
     }
   }
 
@@ -244,7 +248,11 @@ class MemoFormScreen extends HookConsumerWidget {
       if (context.mounted) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(isEditing ? 'メモを更新しました' : 'メモを追加しました')),
+          SnackBar(
+            content: Text(
+              isEditing ? AppStrings.memoUpdated : AppStrings.memoAdded,
+            ),
+          ),
         );
       }
     } catch (e) {
@@ -252,7 +260,7 @@ class MemoFormScreen extends HookConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: const Text('メモの保存に失敗しました。もう一度お試しください。'),
+            content: const Text(AppStrings.memoSaveError),
             backgroundColor: Theme.of(context).colorScheme.error,
           ),
         );

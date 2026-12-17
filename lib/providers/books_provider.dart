@@ -21,6 +21,9 @@ final selectedStatusFilterProvider = StateProvider<ReadingStatus?>((ref) {
   return null;
 });
 
+/// お気に入りのみ表示するか
+final favoriteOnlyFilterProvider = StateProvider<bool>((ref) => false);
+
 /// テキスト検索クエリ
 final searchQueryProvider = StateProvider<String>((ref) => '');
 
@@ -80,6 +83,13 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     }
   }
 
+  /// お気に入りを切り替える
+  Future<void> toggleFavorite(Book book) async {
+    final repository = ref.read(bookRepositoryProvider);
+    await repository.updateBook(book.copyWith(isFavorite: !book.isFavorite));
+    ref.invalidateSelf();
+  }
+
   /// もう一度読む（再読）
   Future<void> reReadBook(String bookId) async {
     final repository = ref.read(bookRepositoryProvider);
@@ -122,12 +132,16 @@ final booksProvider = AsyncNotifierProvider<BooksNotifier, List<Book>>(() {
 final filteredBooksProvider = Provider<AsyncValue<List<Book>>>((ref) {
   final booksAsync = ref.watch(booksProvider);
   final selectedStatus = ref.watch(selectedStatusFilterProvider);
+  final favoriteOnly = ref.watch(favoriteOnlyFilterProvider);
   final query = ref.watch(searchQueryProvider).trim().toLowerCase();
 
   return booksAsync.whenData((books) {
     var filtered = books;
     if (selectedStatus != null) {
       filtered = filtered.where((b) => b.status == selectedStatus).toList();
+    }
+    if (favoriteOnly) {
+      filtered = filtered.where((b) => b.isFavorite).toList();
     }
     if (query.isNotEmpty) {
       filtered = filtered
