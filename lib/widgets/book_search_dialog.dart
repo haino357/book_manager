@@ -45,7 +45,7 @@ class _BookSearchSheet extends HookConsumerWidget {
             width: 40,
             height: 4,
             decoration: BoxDecoration(
-              color: Colors.grey[400],
+              color: Theme.of(context).colorScheme.outlineVariant,
               borderRadius: BorderRadius.circular(2),
             ),
           ),
@@ -97,7 +97,9 @@ class _BookSearchSheet extends HookConsumerWidget {
                     searchController.text.isEmpty
                         ? AppStrings.searchBooksGuide
                         : AppStrings.searchNoResults,
-                    style: TextStyle(color: Colors.grey[600]),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 );
               }
@@ -154,10 +156,17 @@ class _SearchResultTile extends StatelessWidget {
             ? Image.network(
                 result.coverUrl!,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) =>
-                    const Icon(Icons.book, size: 32, color: Colors.grey),
+                errorBuilder: (context, error, stackTrace) => Icon(
+                  Icons.book,
+                  size: 32,
+                  color: Theme.of(context).colorScheme.outline,
+                ),
               )
-            : const Icon(Icons.book, size: 32, color: Colors.grey),
+            : Icon(
+                Icons.book,
+                size: 32,
+                color: Theme.of(context).colorScheme.outline,
+              ),
       ),
       title: Text(result.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Column(
@@ -168,12 +177,17 @@ class _SearchResultTile extends StatelessWidget {
               result.authors,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: TextStyle(color: Colors.grey[700]),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           if (result.isbn != null)
             Text(
               'ISBN: ${result.isbn}',
-              style: TextStyle(color: Colors.grey[500], fontSize: 12),
+              style: TextStyle(
+                color: Theme.of(context).colorScheme.outline,
+                fontSize: 12,
+              ),
             ),
         ],
       ),

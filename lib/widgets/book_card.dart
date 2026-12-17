@@ -39,7 +39,7 @@ class BookCard extends StatelessWidget {
                   // 未購入の本は表紙を薄くして、手元にある本と区別する
                   Opacity(
                     opacity: _isWishlist ? 0.45 : 1,
-                    child: _buildCoverImage(),
+                    child: _buildCoverImage(context),
                   ),
                   if (_isWishlist)
                     const Positioned(left: 4, top: 4, child: _WishlistBadge()),
@@ -94,8 +94,9 @@ class BookCard extends StatelessWidget {
                     if (book.author.isNotEmpty)
                       Text(
                         book.author,
-                        style: Theme.of(context).textTheme.bodySmall
-                            ?.copyWith(color: Colors.grey[600]),
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -147,23 +148,25 @@ class BookCard extends StatelessWidget {
     );
   }
 
-  Widget _buildCoverImage() {
+  Widget _buildCoverImage(BuildContext context) {
     if (book.coverUrl != null && book.coverUrl!.isNotEmpty) {
       return Image.network(
         book.coverUrl!,
         fit: BoxFit.cover,
         width: double.infinity,
-        errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
+        errorBuilder: (context, error, stackTrace) =>
+            _buildPlaceholder(context),
       );
     }
-    return _buildPlaceholder();
+    return _buildPlaceholder(context);
   }
 
-  Widget _buildPlaceholder() {
-    return Container(
-      color: Colors.grey[200],
+  Widget _buildPlaceholder(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: colorScheme.surfaceContainerHighest,
       child: Center(
-        child: Icon(Icons.menu_book, size: 48, color: Colors.grey[400]),
+        child: Icon(Icons.menu_book, size: 48, color: colorScheme.outline),
       ),
     );
   }

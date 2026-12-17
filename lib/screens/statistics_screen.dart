@@ -62,12 +62,17 @@ class StatisticsScreen extends ConsumerWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.bar_chart, size: 80, color: Colors.grey[400]),
+          Icon(
+            Icons.bar_chart,
+            size: 80,
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
           const SizedBox(height: 16),
           Text(
             AppStrings.statisticsEmpty,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(color: Colors.grey[600]),
+            style: Theme.of(context).textTheme.titleMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
         ],
       ),
@@ -340,8 +345,10 @@ class _CompletionBarChart extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
-    final labelStyle = Theme.of(context).textTheme.bodySmall
-        ?.copyWith(fontSize: 10, color: Colors.grey[600]);
+    final labelStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+      fontSize: 10,
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
 
     final total = counts.fold(0, (sum, c) => sum + c.count);
     final maxCount = counts.fold(0, (m, c) => c.count > m ? c.count : m);

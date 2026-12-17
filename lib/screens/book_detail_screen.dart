@@ -107,7 +107,7 @@ class BookDetailScreen extends ConsumerWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           // 表紙画像
-          _buildCoverImage(book),
+          _buildCoverImage(context, book),
           Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -125,8 +125,9 @@ class BookDetailScreen extends ConsumerWidget {
                 if (book.author.isNotEmpty)
                   Text(
                     book.author,
-                    style: Theme.of(context).textTheme.titleMedium
-                        ?.copyWith(color: Colors.grey[600]),
+                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
                 const SizedBox(height: 16),
 
@@ -214,7 +215,7 @@ class BookDetailScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildCoverImage(Book book) {
+  Widget _buildCoverImage(BuildContext context, Book book) {
     if (book.coverUrl != null && book.coverUrl!.isNotEmpty) {
       return SizedBox(
         width: double.infinity,
@@ -222,20 +223,25 @@ class BookDetailScreen extends ConsumerWidget {
         child: Image.network(
           book.coverUrl!,
           fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) => _buildPlaceholder(),
+          errorBuilder: (context, error, stackTrace) =>
+              _buildPlaceholder(context),
         ),
       );
     }
-    return _buildPlaceholder();
+    return _buildPlaceholder(context);
   }
 
-  Widget _buildPlaceholder() {
+  Widget _buildPlaceholder(BuildContext context) {
     return Container(
       width: double.infinity,
       height: 200,
-      color: Colors.grey[200],
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Center(
-        child: Icon(Icons.menu_book, size: 80, color: Colors.grey[400]),
+        child: Icon(
+          Icons.menu_book,
+          size: 80,
+          color: Theme.of(context).colorScheme.outline,
+        ),
       ),
     );
   }
@@ -341,8 +347,9 @@ class BookDetailScreen extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                       AppStrings.noMemos,
-                      style: Theme.of(context).textTheme.bodyMedium
-                          ?.copyWith(color: Colors.grey[500]),
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.outline,
+                      ),
                     ),
                   ),
                 // タイプ別にメモを表示
@@ -364,7 +371,7 @@ class BookDetailScreen extends ConsumerWidget {
                         typeLabel,
                         style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                           fontWeight: FontWeight.bold,
-                          color: Colors.grey[700],
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -419,7 +426,7 @@ class BookDetailScreen extends ConsumerWidget {
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: 16),
         color: Theme.of(context).colorScheme.error,
-        child: const Icon(Icons.delete, color: Colors.white),
+        child: Icon(Icons.delete, color: Theme.of(context).colorScheme.onError),
       ),
       confirmDismiss: (direction) async {
         return await showDialog<bool>(
@@ -508,7 +515,7 @@ class BookDetailScreen extends ConsumerWidget {
                         : null,
                     color:
                         memo.type == MemoType.action && memo.isCompleted == true
-                        ? Colors.grey
+                        ? Theme.of(context).colorScheme.outline
                         : null,
                   ),
                   maxLines: 2,
@@ -532,8 +539,9 @@ class BookDetailScreen extends ConsumerWidget {
             width: 100,
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: Colors.grey[600]),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Expanded(
@@ -559,15 +567,19 @@ class BookDetailScreen extends ConsumerWidget {
             width: 100,
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: Colors.grey[600]),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Expanded(
             child: Text(
               value ?? AppStrings.notSet,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: value == null ? Colors.grey : null),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: value == null
+                    ? Theme.of(context).colorScheme.outline
+                    : null,
+              ),
             ),
           ),
           IconButton(
@@ -645,15 +657,19 @@ class BookDetailScreen extends ConsumerWidget {
             width: 100,
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: Colors.grey[600]),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           Expanded(
             child: Text(
               date != null ? formatDate(date) : AppStrings.notSet,
-              style: Theme.of(context).textTheme.bodyMedium
-                  ?.copyWith(color: date == null ? Colors.grey : null),
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: date == null
+                    ? Theme.of(context).colorScheme.outline
+                    : null,
+              ),
             ),
           ),
           IconButton(

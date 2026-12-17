@@ -413,7 +413,7 @@ class _CoverPreview extends HookWidget {
     return Container(
       height: 200,
       decoration: BoxDecoration(
-        border: Border.all(color: Colors.grey[300]!),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
         borderRadius: BorderRadius.circular(8),
       ),
       child: hasError.value
@@ -421,11 +421,17 @@ class _CoverPreview extends HookWidget {
               child: Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Icon(Icons.broken_image, color: Colors.grey[400], size: 48),
+                  Icon(
+                    Icons.broken_image,
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                    size: 48,
+                  ),
                   const SizedBox(height: 8),
                   Text(
                     AppStrings.coverLoadError,
-                    style: TextStyle(color: Colors.grey[500]),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.outline,
+                    ),
                   ),
                 ],
               ),

@@ -50,7 +50,7 @@ class PurchaseInfoSection extends ConsumerWidget {
                     child: Text(
                       AppStrings.noPurchaseInfo,
                       style: textTheme.bodyMedium?.copyWith(
-                        color: Colors.grey[500],
+                        color: Theme.of(context).colorScheme.outline,
                       ),
                     ),
                   );
@@ -167,7 +167,9 @@ class _PurchaseInfoTile extends ConsumerWidget {
                             child: Text(
                               label,
                               style: textTheme.bodySmall?.copyWith(
-                                color: Colors.grey[600],
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                           ),

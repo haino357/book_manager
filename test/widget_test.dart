@@ -2,6 +2,7 @@ import 'package:book_manager/main.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/package_info_provider.dart';
+import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/providers/url_launcher_provider.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/utils/app_urls.dart';
@@ -9,11 +10,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+/// テスト用の設定の保存先（setUp で空の状態から作り直す）
+late SharedPreferences _preferences;
 
 /// テスト用のProviderScope（実DBやプラットフォームAPIに依存しない）
 ProviderScope createTestApp({UrlLauncher? urlLauncher}) {
   return ProviderScope(
     overrides: [
+      sharedPreferencesProvider.overrideWithValue(_preferences),
       booksProvider.overrideWith(() => _FakeBooksNotifier()),
       packageInfoProvider.overrideWith((ref) async {
         return PackageInfo(
@@ -39,12 +45,22 @@ class _FakeBooksNotifier extends BooksNotifier {
 
 /// 設定画面の全項目が収まるよう、テスト画面を縦長にする
 void useTallSurface(WidgetTester tester) {
-  tester.view.physicalSize = const Size(800, 1200);
+  tester.view.physicalSize = const Size(800, 1400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }
 
+/// アプリ全体の MaterialApp
+MaterialApp _materialApp(WidgetTester tester) {
+  return tester.widget<MaterialApp>(find.byType(MaterialApp).first);
+}
+
 void main() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    _preferences = await SharedPreferences.getInstance();
+  });
+
   testWidgets('App loads with home screen', (WidgetTester tester) async {
     await tester.pumpWidget(createTestApp());
     await tester.pumpAndSettle();
@@ -208,5 +224,74 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(LicensePage), findsOneWidget);
+  });
+
+  group('ダークモード', () {
+    testWidgets('初期状態はシステム設定に合わせる', (WidgetTester tester) async {
+      await tester.pumpWidget(createTestApp());
+      await tester.pumpAndSettle();
+
+      expect(_materialApp(tester).themeMode, ThemeMode.system);
+      expect(_materialApp(tester).darkTheme?.brightness, Brightness.dark);
+    });
+
+    testWidgets('設定画面でダークを選ぶと切り替わり、保存される', (WidgetTester tester) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(createTestApp());
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('設定'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('ダーク'));
+      await tester.pumpAndSettle();
+
+      expect(_materialApp(tester).themeMode, ThemeMode.dark);
+      expect(_preferences.getString('theme_mode'), 'dark');
+
+      await tester.tap(find.text('ライト'));
+      await tester.pumpAndSettle();
+
+      expect(_materialApp(tester).themeMode, ThemeMode.light);
+      expect(_preferences.getString('theme_mode'), 'light');
+    });
+
+    testWidgets('保存したテーマで起動する', (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({'theme_mode': 'dark'});
+      _preferences = await SharedPreferences.getInstance();
+
+      await tester.pumpWidget(createTestApp());
+      await tester.pumpAndSettle();
+
+      expect(_materialApp(tester).themeMode, ThemeMode.dark);
+    });
+
+    testWidgets('保存値が不正ならシステム設定に合わせる', (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({'theme_mode': 'unknown'});
+      _preferences = await SharedPreferences.getInstance();
+
+      await tester.pumpWidget(createTestApp());
+      await tester.pumpAndSettle();
+
+      expect(_materialApp(tester).themeMode, ThemeMode.system);
+    });
+
+    testWidgets('ダークでも各タブがエラーなく表示できる', (WidgetTester tester) async {
+      useTallSurface(tester);
+      SharedPreferences.setMockInitialValues({'theme_mode': 'dark'});
+      _preferences = await SharedPreferences.getInstance();
+
+      await tester.pumpWidget(createTestApp());
+      await tester.pumpAndSettle();
+      expect(
+        Theme.of(tester.element(find.text('読書管理'))).brightness,
+        Brightness.dark,
+      );
+
+      for (final tab in ['統計', '設定', '本棚']) {
+        await tester.tap(find.text(tab).last);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+      }
+    });
   });
 }
