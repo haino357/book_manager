@@ -1,5 +1,6 @@
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/utils/date_formatter.dart';
+import 'package:book_manager/widgets/star_rating.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 本のカードウィジェット
@@ -18,7 +19,33 @@ class BookCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 表紙画像
-            Expanded(flex: 3, child: _buildCoverImage()),
+            Expanded(
+              flex: 3,
+              child: Stack(
+                fit: StackFit.expand,
+                children: [
+                  _buildCoverImage(),
+                  // 星評価（読了かつ評価済みの場合）
+                  if (book.status == ReadingStatus.completed &&
+                      book.rating != null)
+                    Positioned(
+                      left: 4,
+                      bottom: 4,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 2,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: 0.6),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: StarRating(rating: book.rating, size: 14),
+                      ),
+                    ),
+                ],
+              ),
+            ),
             // 本の情報
             Expanded(
               flex: 2,

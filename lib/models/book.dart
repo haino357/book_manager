@@ -59,7 +59,11 @@ class Book {
     required this.createdAt,
     this.startedAt,
     this.completedAt,
-  });
+    this.rating,
+  }) : assert(
+         rating == null || (rating >= minRating && rating <= maxRating),
+         'rating must be between $minRating and $maxRating',
+       );
 
   /// Mapから本を作成
   factory Book.fromMap(Map<String, dynamic> map) {
@@ -78,8 +82,16 @@ class Book {
       completedAt: map['completed_at'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['completed_at'] as int)
           : null,
+      rating: map['rating'] as int?,
     );
   }
+
+  /// 評価の最小値
+  static const minRating = 1;
+
+  /// 評価の最大値
+  static const maxRating = 5;
+
   final String id;
   final String title;
   final String author;
@@ -90,6 +102,9 @@ class Book {
   final DateTime createdAt;
   final DateTime? startedAt;
   final DateTime? completedAt;
+
+  /// 星評価（1〜5、未評価はnull）
+  final int? rating;
 
   /// データベース用のMapに変換
   Map<String, dynamic> toMap() {
@@ -104,12 +119,13 @@ class Book {
       'created_at': createdAt.millisecondsSinceEpoch,
       'started_at': startedAt?.millisecondsSinceEpoch,
       'completed_at': completedAt?.millisecondsSinceEpoch,
+      'rating': rating,
     };
   }
 
   /// コピーを作成（一部のフィールドを変更）
   ///
-  /// nullableフィールド（isbn, coverUrl, memo, completedAt）は明示的にnullを渡すことで
+  /// nullableフィールド（isbn, coverUrl, memo, startedAt, completedAt, rating）は明示的にnullを渡すことで
   /// 値をクリアできます。引数を省略した場合は既存の値が維持されます。
   Book copyWith({
     String? id,
@@ -122,6 +138,7 @@ class Book {
     DateTime? createdAt,
     Object? startedAt = _sentinel,
     Object? completedAt = _sentinel,
+    Object? rating = _sentinel,
   }) {
     return Book(
       id: id ?? this.id,
@@ -138,6 +155,7 @@ class Book {
       completedAt: completedAt == _sentinel
           ? this.completedAt
           : completedAt as DateTime?,
+      rating: rating == _sentinel ? this.rating : rating as int?,
     );
   }
 
