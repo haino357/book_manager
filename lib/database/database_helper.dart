@@ -11,7 +11,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 9;
+  static const _databaseVersion = 10;
 
   /// 現在のスキーマバージョン（テストでマイグレーション後のバージョンを確認する用）
   @visibleForTesting
@@ -22,6 +22,8 @@ class DatabaseHelper {
   static const bookMemosTable = 'book_memos';
   static const readingLogsTable = 'reading_logs';
   static const purchaseInfoTable = 'purchase_info';
+  static const tagsTable = 'tags';
+  static const bookTagsTable = 'book_tags';
 
   // シングルトンインスタンス
   static DatabaseHelper? _instance;
@@ -90,6 +92,33 @@ class DatabaseHelper {
     ''');
     await _createReadingLogsTable(db);
     await _createPurchaseInfoTable(db);
+    await _createTagTables(db);
+  }
+
+  /// タグテーブルと、本とタグを結ぶ中間テーブルを作成（v10で追加）
+  ///
+  /// タグ名は大文字・小文字を区別せずに重複を許さない。
+  /// 本またはタグを削除したら、中間テーブルの行も削除する。
+  Future<void> _createTagTables(Database db) async {
+    await db.execute('''
+      CREATE TABLE $tagsTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL UNIQUE COLLATE NOCASE,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    await db.execute('''
+      CREATE TABLE $bookTagsTable (
+        book_id TEXT NOT NULL,
+        tag_id INTEGER NOT NULL,
+        PRIMARY KEY (book_id, tag_id),
+        FOREIGN KEY (book_id) REFERENCES $tableName (id) ON DELETE CASCADE,
+        FOREIGN KEY (tag_id) REFERENCES $tagsTable (id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_${bookTagsTable}_tag_id ON $bookTagsTable (tag_id)',
+    );
   }
 
   /// 購入情報テーブルを作成（v9で追加）
@@ -211,6 +240,9 @@ class DatabaseHelper {
     }
     if (oldVersion < 9) {
       await _createPurchaseInfoTable(db);
+    }
+    if (oldVersion < 10) {
+      await _createTagTables(db);
     }
   }
 
@@ -409,6 +441,90 @@ class DatabaseHelper {
   Future<int> deletePurchaseInfo(int id) async {
     final db = await database;
     return await db.delete(purchaseInfoTable, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// タグを挿入
+  Future<int> insertTag(Map<String, dynamic> row) async {
+    final db = await database;
+    return await db.insert(tagsTable, row);
+  }
+
+  /// 全てのタグを名前順で取得（各タグが付いた本の冊数 `book_count` 付き）
+  Future<List<Map<String, dynamic>>> queryAllTagsWithBookCount() async {
+    final db = await database;
+    return await db.rawQuery('''
+      SELECT t.id, t.name, t.created_at, COUNT(bt.book_id) AS book_count
+      FROM $tagsTable t
+      LEFT JOIN $bookTagsTable bt ON bt.tag_id = t.id
+      GROUP BY t.id
+      ORDER BY t.name COLLATE NOCASE ASC, t.id ASC
+    ''');
+  }
+
+  /// 名前でタグを取得（大文字・小文字を区別しない）
+  Future<Map<String, dynamic>?> queryTagByName(String name) async {
+    final db = await database;
+    final results = await db.query(
+      tagsTable,
+      where: 'name = ? COLLATE NOCASE',
+      whereArgs: [name],
+    );
+    return results.isNotEmpty ? results.first : null;
+  }
+
+  /// タグを更新
+  Future<int> updateTag(Map<String, dynamic> row) async {
+    final db = await database;
+    return await db.update(
+      tagsTable,
+      row,
+      where: 'id = ?',
+      whereArgs: [row['id']],
+    );
+  }
+
+  /// タグを削除（本との紐付けも削除される）
+  Future<int> deleteTag(int id) async {
+    final db = await database;
+    return await db.delete(tagsTable, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// 本IDでタグを名前順で取得
+  Future<List<Map<String, dynamic>>> queryTagsByBookId(String bookId) async {
+    final db = await database;
+    return await db.rawQuery(
+      '''
+      SELECT t.id, t.name, t.created_at
+      FROM $tagsTable t
+      INNER JOIN $bookTagsTable bt ON bt.tag_id = t.id
+      WHERE bt.book_id = ?
+      ORDER BY t.name COLLATE NOCASE ASC, t.id ASC
+    ''',
+      [bookId],
+    );
+  }
+
+  /// 本とタグの紐付けを全て取得
+  Future<List<Map<String, dynamic>>> queryAllBookTags() async {
+    final db = await database;
+    return await db.query(bookTagsTable);
+  }
+
+  /// 本に付けるタグを置き換える（1つのトランザクションで実行）
+  Future<void> replaceBookTags(String bookId, Iterable<int> tagIds) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete(
+        bookTagsTable,
+        where: 'book_id = ?',
+        whereArgs: [bookId],
+      );
+      final batch = txn.batch();
+      for (final tagId in tagIds.toSet()) {
+        batch.insert(bookTagsTable, {'book_id': bookId, 'tag_id': tagId});
+      }
+      await batch.commit(noResult: true);
+    });
   }
 
   /// テスト用: 開いているデータベースを閉じ、次回アクセス時に開き直させる

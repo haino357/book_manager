@@ -4,6 +4,7 @@ import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/providers/package_info_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/providers/url_launcher_provider.dart';
+import 'package:book_manager/screens/tag_management_screen.dart';
 import 'package:book_manager/utils/app_urls.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +34,21 @@ class SettingsScreen extends ConsumerWidget {
           // 表示セクション
           const _SectionHeader(title: AppStrings.display),
           const _ThemeModeTile(),
+
+          // 本の整理セクション
+          const _SectionHeader(title: AppStrings.organizeBooks),
+          ListTile(
+            leading: const Icon(Icons.sell_outlined),
+            title: const Text(AppStrings.tagManagement),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => unawaited(
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => const TagManagementScreen(),
+                ),
+              ),
+            ),
+          ),
 
           // アプリ情報セクション
           const _SectionHeader(title: AppStrings.appInfo),

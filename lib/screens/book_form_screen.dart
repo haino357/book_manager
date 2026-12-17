@@ -3,11 +3,13 @@ import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
+import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/widgets/book_search_dialog.dart';
 import 'package:book_manager/widgets/date_picker_field.dart';
 import 'package:book_manager/widgets/purchase_info_fields.dart';
 import 'package:book_manager/widgets/purchase_info_section.dart';
 import 'package:book_manager/widgets/star_rating.dart';
+import 'package:book_manager/widgets/tag_selector.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -42,6 +44,15 @@ class BookFormScreen extends HookConsumerWidget {
     // 登録時に購入情報も一緒に記録するか（編集時は詳細画面から管理する）
     final recordPurchase = useState(false);
     final purchaseDraft = useState(const PurchaseInfoDraft());
+    // 選んだタグ。null はまだ変えていない（編集時は今付いているタグを表示する）
+    final editedTagIds = useState<Set<int>?>(null);
+    final currentTags = isEditing
+        ? ref.watch(bookTagsProvider(book!.id)).valueOrNull
+        : null;
+    final selectedTagIds =
+        editedTagIds.value ??
+        currentTags?.map((tag) => tag.id).toSet() ??
+        const <int>{};
 
     // coverUrlControllerの変更を監視してリビルドをトリガー
     useListenable(coverUrlController);
@@ -156,6 +167,18 @@ class BookFormScreen extends HookConsumerWidget {
                 return null;
               },
               textInputAction: TextInputAction.done,
+            ),
+            const SizedBox(height: 24),
+
+            // タグ
+            Text(
+              AppStrings.tags,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            const SizedBox(height: 8),
+            TagSelector(
+              selectedTagIds: selectedTagIds,
+              onChanged: (value) => editedTagIds.value = value,
             ),
             const SizedBox(height: 24),
 
@@ -302,6 +325,7 @@ class BookFormScreen extends HookConsumerWidget {
                               selectedStatus.value != ReadingStatus.wishlist
                           ? purchaseDraft.value
                           : null,
+                      editedTagIds.value,
                       isLoading,
                     ),
               icon: isLoading.value
@@ -333,6 +357,7 @@ class BookFormScreen extends HookConsumerWidget {
     DateTime? completedAt,
     int? rating,
     PurchaseInfoDraft? purchase,
+    Set<int>? tagIds,
     ValueNotifier<bool> isLoading,
   ) async {
     if (!formKey.currentState!.validate()) {
@@ -343,8 +368,10 @@ class BookFormScreen extends HookConsumerWidget {
 
     try {
       final notifier = ref.read(booksProvider.notifier);
+      final String bookId;
 
       if (isEditing) {
+        bookId = book!.id;
         await notifier.updateBook(
           book!.copyWith(
             title: title.trim(),
@@ -370,11 +397,17 @@ class BookFormScreen extends HookConsumerWidget {
           completedAt: completedAt,
           rating: rating,
         );
+        bookId = added.id;
         if (purchase != null) {
           await ref
               .read(purchaseInfoRepositoryProvider)
               .addPurchaseInfo(bookId: added.id, draft: purchase);
         }
+      }
+
+      // タグを変えたときだけ保存する（tagIds が null なら変えていない）
+      if (tagIds != null) {
+        await ref.read(tagsProvider.notifier).setBookTags(bookId, tagIds);
       }
 
       if (context.mounted) {

@@ -9,6 +9,7 @@ import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/screens/memo_form_screen.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/date_formatter.dart';
+import 'package:book_manager/widgets/book_tags_section.dart';
 import 'package:book_manager/widgets/purchase_info_section.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:book_manager/widgets/text_edit_dialog.dart';
@@ -129,7 +130,11 @@ class BookDetailScreen extends ConsumerWidget {
                       color: Theme.of(context).colorScheme.onSurfaceVariant,
                     ),
                   ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
+
+                // タグ
+                BookTagsSection(bookId: book.id),
+                const SizedBox(height: 8),
 
                 // 星評価（読了時のみ）
                 if (book.status == ReadingStatus.completed) ...[

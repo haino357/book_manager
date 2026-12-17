@@ -229,6 +229,33 @@ void main() {
     expect(purchases.single['subscription'], 0);
   });
 
+  test('v9 から v10 へのマイグレーションでタグのテーブルが追加される', () async {
+    final v9 = await openDatabase(
+      dbPath,
+      version: 9,
+      onCreate: (db, version) async {
+        await _createV5Schema(db, version);
+        await db.execute('ALTER TABLE books ADD COLUMN price INTEGER');
+        await db.execute(
+          'ALTER TABLE books ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0',
+        );
+      },
+    );
+    await v9.insert('books', _bookRow('book-1'));
+    await v9.close();
+
+    final helper = DatabaseHelper();
+    final db = await helper.database;
+    expect(await db.getVersion(), DatabaseHelper.databaseVersion);
+    expect(await helper.queryById('book-1'), isNotNull);
+
+    final tagId = await helper.insertTag({'name': '小説', 'created_at': 0});
+    await helper.replaceBookTags('book-1', [tagId]);
+    final tags = await helper.queryAllTagsWithBookCount();
+    expect(tags.single['name'], '小説');
+    expect(tags.single['book_count'], 1);
+  });
+
   test('本を削除しても読書記録は残り、book_id が NULL になる', () async {
     final helper = DatabaseHelper();
     await helper.insert(_bookRow('book-1'));

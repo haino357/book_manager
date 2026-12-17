@@ -1,5 +1,6 @@
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/tag_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -28,13 +29,24 @@ void main() {
 
   setUp(() {
     container = ProviderContainer(
-      overrides: [booksProvider.overrideWith(_FakeBooksNotifier.new)],
+      overrides: [
+        booksProvider.overrideWith(_FakeBooksNotifier.new),
+        // タグ 1: お気に入りの積読・積読、タグ 2: お気に入りの読了
+        tagIdsByBookProvider.overrideWith(
+          (ref) async => {
+            'お気に入りの積読': {1},
+            '積読': {1},
+            'お気に入りの読了': {2},
+          },
+        ),
+      ],
     );
     addTearDown(container.dispose);
   });
 
   Future<List<String>> filteredTitles() async {
     await container.read(booksProvider.future);
+    await container.read(tagIdsByBookProvider.future);
     return container
         .read(filteredBooksProvider)
         .requireValue
@@ -58,5 +70,24 @@ void main() {
 
   test('お気に入りの絞り込みが無効なら全て表示する', () async {
     expect(await filteredTitles(), hasLength(3));
+  });
+
+  test('タグで絞り込める', () async {
+    container.read(selectedTagFilterProvider.notifier).state = 1;
+
+    expect(await filteredTitles(), ['お気に入りの積読', '積読']);
+  });
+
+  test('タグとお気に入りを組み合わせて絞り込める', () async {
+    container.read(selectedTagFilterProvider.notifier).state = 1;
+    container.read(favoriteOnlyFilterProvider.notifier).state = true;
+
+    expect(await filteredTitles(), ['お気に入りの積読']);
+  });
+
+  test('どの本にも付いていないタグで絞り込むと0冊になる', () async {
+    container.read(selectedTagFilterProvider.notifier).state = 99;
+
+    expect(await filteredTitles(), isEmpty);
   });
 }

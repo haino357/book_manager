@@ -1,5 +1,6 @@
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/reading_history.dart';
+import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/repositories/book_repository.dart';
 import 'package:book_manager/repositories/reading_history_repository.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -121,6 +122,10 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     await historyRepository.deleteHistoriesByBookId(id);
     await repository.deleteBook(id);
     ref.invalidateSelf();
+    // 本とタグの紐付けも削除されるため、タグの冊数と絞り込みを取り直す
+    ref
+      ..invalidate(tagsProvider)
+      ..invalidate(tagIdsByBookProvider);
   }
 }
 
@@ -135,6 +140,18 @@ final filteredBooksProvider = Provider<AsyncValue<List<Book>>>((ref) {
   final selectedStatus = ref.watch(selectedStatusFilterProvider);
   final favoriteOnly = ref.watch(favoriteOnlyFilterProvider);
   final query = ref.watch(searchQueryProvider).trim().toLowerCase();
+  final selectedTagId = ref.watch(selectedTagFilterProvider);
+  // タグで絞り込むときだけ、本とタグの紐付けを読み込む
+  final tagIdsByBook = selectedTagId == null
+      ? const AsyncData<Map<String, Set<int>>>({})
+      : ref.watch(tagIdsByBookProvider);
+
+  if (tagIdsByBook is AsyncError<Map<String, Set<int>>>) {
+    return AsyncError(tagIdsByBook.error, tagIdsByBook.stackTrace);
+  }
+  if (!tagIdsByBook.hasValue) {
+    return const AsyncLoading();
+  }
 
   return booksAsync.whenData((books) {
     var filtered = books;
@@ -143,6 +160,12 @@ final filteredBooksProvider = Provider<AsyncValue<List<Book>>>((ref) {
     }
     if (favoriteOnly) {
       filtered = filtered.where((b) => b.isFavorite).toList();
+    }
+    if (selectedTagId != null) {
+      final links = tagIdsByBook.requireValue;
+      filtered = filtered
+          .where((b) => links[b.id]?.contains(selectedTagId) ?? false)
+          .toList();
     }
     if (query.isNotEmpty) {
       filtered = filtered

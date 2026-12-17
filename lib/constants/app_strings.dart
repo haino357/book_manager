@@ -306,8 +306,36 @@ class AppStrings {
   static const unrated = '未評価';
 
   // ---------------------------------------------------------------------------
+  // タグ
+  // ---------------------------------------------------------------------------
+  static const tags = 'タグ';
+  static const tagManagement = 'タグの管理';
+  static const tagManagementDescription = '本を分類するタグを作成・名前の変更・削除できます';
+  static const addTag = 'タグを追加';
+  static const newTag = '新しいタグ';
+  static const tagName = 'タグ名';
+  static const tagNameHint = '例: 技術書・小説・ビジネス';
+  static const tagNameRequired = 'タグ名を入力してください';
+  static String tagNameTooLong(int max) => 'タグ名は$max文字以内で入力してください';
+  static const tagNameDuplicate = '同じ名前のタグがあります';
+  static const renameTag = 'タグ名を変更';
+  static const deleteTag = 'タグを削除';
+  static String deleteTagConfirm(String name, int bookCount) => bookCount > 0
+      ? '「$name」を削除しますか？\n$bookCount冊の本からこのタグが外れます。本は削除されません。'
+      : '「$name」を削除しますか？';
+  static String tagDeleted(String name) => '「$name」を削除しました';
+  static String tagBookCount(int count) => '$count冊';
+  static const noTags = 'タグはまだありません';
+  static const noTagsGuide = '右下のボタンからタグを作成できます';
+  static const noTagsOnBook = 'タグは付いていません';
+  static const editTags = 'タグを編集';
+  static const tagsUpdated = 'タグを更新しました';
+  static String tagFilterSemantics(String name) => 'タグ「$name」で絞り込む';
+
+  // ---------------------------------------------------------------------------
   // 設定
   // ---------------------------------------------------------------------------
+  static const organizeBooks = '本の整理';
   static const display = '表示';
   static const theme = 'テーマ';
   static const themeSystem = 'システム';

@@ -3,11 +3,13 @@ import 'dart:async';
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
 import 'package:book_manager/screens/reading_calendar_screen.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/widgets/book_card.dart';
 import 'package:book_manager/widgets/status_filter.dart';
+import 'package:book_manager/widgets/tag_filter.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -77,6 +79,8 @@ class HomeScreen extends HookConsumerWidget {
           ),
           // ステータスフィルター
           const StatusFilter(),
+          // タグフィルター（タグがあるときのみ）
+          const TagFilter(),
           // 選択中のステータスの冊数と合計金額（ステータスで絞り込み中のみ）
           if (selectedStatus != null)
             filteredBooks.maybeWhen(
@@ -99,7 +103,12 @@ class HomeScreen extends HookConsumerWidget {
                   final hasFavoriteFilter = ref.read(
                     favoriteOnlyFilterProvider,
                   );
-                  if (hasQuery || hasStatusFilter || hasFavoriteFilter) {
+                  final hasTagFilter =
+                      ref.read(selectedTagFilterProvider) != null;
+                  if (hasQuery ||
+                      hasStatusFilter ||
+                      hasFavoriteFilter ||
+                      hasTagFilter) {
                     return _buildNoResultsState(context);
                   }
                   return _buildEmptyState(context);
