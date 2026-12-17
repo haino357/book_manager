@@ -3,6 +3,7 @@ import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:book_manager/widgets/book_search_dialog.dart';
 import 'package:book_manager/widgets/star_rating.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,6 +24,9 @@ class BookFormScreen extends HookConsumerWidget {
     final isbnController = useTextEditingController(text: book?.isbn ?? '');
     final coverUrlController = useTextEditingController(
       text: book?.coverUrl ?? '',
+    );
+    final priceController = useTextEditingController(
+      text: book?.price?.toString() ?? '',
     );
 
     final selectedStatus = useState(book?.status ?? ReadingStatus.unread);
@@ -53,6 +57,9 @@ class BookFormScreen extends HookConsumerWidget {
                   }
                   if (result.coverUrl != null) {
                     coverUrlController.text = result.coverUrl!;
+                  }
+                  if (result.price != null) {
+                    priceController.text = result.price.toString();
                   }
                 }
               },
@@ -116,6 +123,30 @@ class BookFormScreen extends HookConsumerWidget {
                 border: OutlineInputBorder(),
               ),
               keyboardType: TextInputType.url,
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 16),
+
+            // 価格
+            TextFormField(
+              controller: priceController,
+              decoration: const InputDecoration(
+                labelText: '価格',
+                hintText: '例: 1980',
+                prefixText: '¥ ',
+                border: OutlineInputBorder(),
+              ),
+              keyboardType: TextInputType.number,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              validator: (value) {
+                if (value == null || value.isEmpty) {
+                  return null;
+                }
+                if (int.tryParse(value) == null) {
+                  return '価格が大きすぎます';
+                }
+                return null;
+              },
               textInputAction: TextInputAction.done,
             ),
             const SizedBox(height: 24),
@@ -138,7 +169,7 @@ class BookFormScreen extends HookConsumerWidget {
                 selectedStatus.value = newStatus;
 
                 // ステータス変更時に日付をリセット
-                if (newStatus == ReadingStatus.unread) {
+                if (newStatus.isNotStarted) {
                   startedAt.value = null;
                   completedAt.value = null;
                 } else if (newStatus == ReadingStatus.reading) {
@@ -205,6 +236,7 @@ class BookFormScreen extends HookConsumerWidget {
                       authorController.text,
                       isbnController.text,
                       coverUrlController.text,
+                      priceController.text,
                       selectedStatus.value,
                       startedAt.value,
                       completedAt.value,
@@ -234,6 +266,7 @@ class BookFormScreen extends HookConsumerWidget {
     String author,
     String isbn,
     String coverUrl,
+    String price,
     ReadingStatus status,
     DateTime? startedAt,
     DateTime? completedAt,
@@ -256,6 +289,7 @@ class BookFormScreen extends HookConsumerWidget {
             author: author.trim(),
             isbn: isbn.trim().isEmpty ? null : isbn.trim(),
             coverUrl: coverUrl.trim().isEmpty ? null : coverUrl.trim(),
+            price: int.tryParse(price),
             status: status,
             startedAt: startedAt,
             completedAt: completedAt,
@@ -268,6 +302,7 @@ class BookFormScreen extends HookConsumerWidget {
           author: author.trim(),
           isbn: isbn.trim().isEmpty ? null : isbn.trim(),
           coverUrl: coverUrl.trim().isEmpty ? null : coverUrl.trim(),
+          price: int.tryParse(price),
           status: status,
           startedAt: startedAt,
           completedAt: completedAt,

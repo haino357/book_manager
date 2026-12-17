@@ -46,6 +46,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     DateTime? startedAt,
     DateTime? completedAt,
     int? rating,
+    int? price,
   }) async {
     final repository = ref.read(bookRepositoryProvider);
     await repository.addBook(
@@ -57,6 +58,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
       startedAt: startedAt,
       completedAt: completedAt,
       rating: rating,
+      price: price,
     );
     ref.invalidateSelf();
   }

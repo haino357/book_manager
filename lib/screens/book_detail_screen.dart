@@ -4,6 +4,7 @@ import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/screens/memo_form_screen.dart';
+import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -213,6 +214,11 @@ class BookDetailScreen extends ConsumerWidget {
             ),
             const Divider(),
             _buildInfoRow(context, 'ISBN', book.isbn ?? '未設定'),
+            _buildInfoRow(
+              context,
+              '価格',
+              book.price != null ? formatYen(book.price!) : '未設定',
+            ),
             _buildInfoRow(context, '登録日', formatDate(book.createdAt)),
             if (book.status == ReadingStatus.reading ||
                 book.status == ReadingStatus.completed)

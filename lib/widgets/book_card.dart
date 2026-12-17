@@ -1,5 +1,6 @@
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/utils/date_formatter.dart';
+import 'package:book_manager/utils/reading_status_color.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -151,28 +152,17 @@ class _StatusChip extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
       decoration: BoxDecoration(
-        color: _getStatusColor().withValues(alpha: 0.2),
+        color: status.color.withValues(alpha: 0.2),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Text(
         status.displayName,
         style: TextStyle(
           fontSize: 10,
-          color: _getStatusColor(),
+          color: status.color,
           fontWeight: FontWeight.bold,
         ),
       ),
     );
-  }
-
-  Color _getStatusColor() {
-    switch (status) {
-      case ReadingStatus.unread:
-        return Colors.grey;
-      case ReadingStatus.reading:
-        return Colors.blue;
-      case ReadingStatus.completed:
-        return Colors.green;
-    }
   }
 }

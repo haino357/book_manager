@@ -1,0 +1,93 @@
+import 'dart:io';
+
+import 'package:book_manager/database/database_helper.dart';
+import 'package:book_manager/models/book.dart';
+import 'package:book_manager/repositories/book_repository.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart';
+import 'package:sqflite_common_ffi/sqflite_ffi.dart';
+
+void main() {
+  late String dbPath;
+  late BookRepository repository;
+
+  setUpAll(() async {
+    sqfliteFfiInit();
+    databaseFactory = databaseFactoryFfi;
+    // テストファイルは並列実行されるため、ファイルごとに別のディレクトリを使う
+    final tempDir = await Directory.systemTemp.createTemp('book_manager_test');
+    await databaseFactory.setDatabasesPath(tempDir.path);
+  });
+
+  setUp(() async {
+    await DatabaseHelper.resetForTest();
+    dbPath = join(await getDatabasesPath(), 'book_manager.db');
+    await deleteDatabase(dbPath);
+    repository = BookRepository();
+  });
+
+  tearDown(() async {
+    await DatabaseHelper.resetForTest();
+    await deleteDatabase(dbPath);
+  });
+
+  test('積読で登録すると価格を保存し、読書日は設定しない', () async {
+    final added = await repository.addBook(
+      title: 'こころ',
+      author: '夏目漱石',
+      status: ReadingStatus.tsundoku,
+      price: 1980,
+    );
+
+    final saved = await repository.getBookById(added.id);
+    expect(saved?.status, ReadingStatus.tsundoku);
+    expect(saved?.price, 1980);
+    expect(saved?.startedAt, isNull);
+    expect(saved?.completedAt, isNull);
+  });
+
+  test('積読に戻すと読書開始日・読了日をクリアする', () async {
+    final added = await repository.addBook(
+      title: 'こころ',
+      author: '夏目漱石',
+      status: ReadingStatus.completed,
+    );
+
+    final updated = await repository.updateBook(
+      added.copyWith(status: ReadingStatus.tsundoku),
+    );
+
+    expect(updated.startedAt, isNull);
+    expect(updated.completedAt, isNull);
+    final saved = await repository.getBookById(added.id);
+    expect(saved?.status, ReadingStatus.tsundoku);
+    expect(saved?.startedAt, isNull);
+  });
+
+  test('積読から読書中にすると読書開始日を自動設定する', () async {
+    final added = await repository.addBook(
+      title: 'こころ',
+      author: '夏目漱石',
+      status: ReadingStatus.tsundoku,
+    );
+
+    final updated = await repository.updateBook(
+      added.copyWith(status: ReadingStatus.reading),
+    );
+
+    expect(updated.startedAt, isNotNull);
+    expect(updated.completedAt, isNull);
+  });
+
+  test('積読で絞り込める', () async {
+    await repository.addBook(
+      title: 'A',
+      author: '',
+      status: ReadingStatus.tsundoku,
+    );
+    await repository.addBook(title: 'B', author: '');
+
+    final books = await repository.getBooksByStatus(ReadingStatus.tsundoku);
+    expect(books.map((b) => b.title), ['A']);
+  });
+}

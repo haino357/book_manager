@@ -11,7 +11,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 6;
+  static const _databaseVersion = 7;
 
   static const tableName = 'books';
   static const readingHistoriesTable = 'reading_histories';
@@ -55,7 +55,8 @@ class DatabaseHelper {
         created_at INTEGER NOT NULL,
         started_at INTEGER,
         completed_at INTEGER,
-        rating INTEGER
+        rating INTEGER,
+        price INTEGER
       )
     ''');
     await db.execute('''
@@ -160,6 +161,10 @@ class DatabaseHelper {
     }
     if (oldVersion < 6) {
       await _createReadingLogsTable(db);
+    }
+    if (oldVersion < 7) {
+      // 積読ステータス（status = 3）はカラム追加不要。価格カラムのみ追加する
+      await db.execute('ALTER TABLE $tableName ADD COLUMN price INTEGER');
     }
   }
 

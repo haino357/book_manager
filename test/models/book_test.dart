@@ -40,4 +40,59 @@ void main() {
       expect(() => buildBook(rating: 6), throwsAssertionError);
     });
   });
+
+  group('Book.price', () {
+    test('toMap / fromMap で価格が往復する', () {
+      final book = buildBook().copyWith(price: 1980);
+      expect(book.toMap()['price'], 1980);
+      expect(Book.fromMap(book.toMap()).price, 1980);
+    });
+
+    test('price カラムが無い（null）場合は未入力になる', () {
+      final map = buildBook().toMap()..remove('price');
+      expect(Book.fromMap(map).price, isNull);
+    });
+
+    test('copyWith で価格を変更・維持・クリアできる', () {
+      final book = buildBook().copyWith(price: 1000);
+      expect(book.copyWith(price: 0).price, 0);
+      expect(book.copyWith(title: '別タイトル').price, 1000);
+      expect(book.copyWith(price: null).price, isNull);
+    });
+
+    test('負の価格は assert で弾かれる', () {
+      expect(() => buildBook().copyWith(price: -1), throwsAssertionError);
+    });
+  });
+
+  group('ReadingStatus', () {
+    test('既存ステータスのDB値は変えず、積読は 3 を使う', () {
+      expect(ReadingStatus.unread.value, 0);
+      expect(ReadingStatus.reading.value, 1);
+      expect(ReadingStatus.completed.value, 2);
+      expect(ReadingStatus.tsundoku.value, 3);
+    });
+
+    test('全てのステータスが DB 値から復元できる', () {
+      for (final status in ReadingStatus.values) {
+        expect(ReadingStatusExtension.fromValue(status.value), status);
+      }
+    });
+
+    test('積読は未読と読書中の間に並ぶ', () {
+      expect(ReadingStatus.values.map((s) => s.displayName), [
+        '未読',
+        '積読',
+        '読書中',
+        '読了',
+      ]);
+    });
+
+    test('未読・積読は読み始めていない扱い', () {
+      expect(ReadingStatus.unread.isNotStarted, isTrue);
+      expect(ReadingStatus.tsundoku.isNotStarted, isTrue);
+      expect(ReadingStatus.reading.isNotStarted, isFalse);
+      expect(ReadingStatus.completed.isNotStarted, isFalse);
+    });
+  });
 }

@@ -4,6 +4,7 @@ import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
 import 'package:book_manager/screens/reading_calendar_screen.dart';
+import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/widgets/book_card.dart';
 import 'package:book_manager/widgets/status_filter.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -20,6 +21,7 @@ class HomeScreen extends HookConsumerWidget {
       text: ref.read(searchQueryProvider),
     );
     final filteredBooks = ref.watch(filteredBooksProvider);
+    final selectedStatus = ref.watch(selectedStatusFilterProvider);
 
     return Scaffold(
       appBar: AppBar(
@@ -74,6 +76,14 @@ class HomeScreen extends HookConsumerWidget {
           ),
           // ステータスフィルター
           const StatusFilter(),
+          // 積読の冊数と合計金額（積読フィルター選択時）
+          if (selectedStatus == ReadingStatus.tsundoku)
+            filteredBooks.maybeWhen(
+              data: (books) => books.isEmpty
+                  ? const SizedBox.shrink()
+                  : TsundokuSummary(books: books),
+              orElse: () => const SizedBox.shrink(),
+            ),
           // 本の一覧
           Expanded(
             child: filteredBooks.when(
@@ -186,6 +196,52 @@ class HomeScreen extends HookConsumerWidget {
   Future<void> _navigateToDetail(BuildContext context, String bookId) async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => BookDetailScreen(bookId: bookId)),
+    );
+  }
+}
+
+/// 積読の冊数と合計金額のサマリー
+class TsundokuSummary extends StatelessWidget {
+  const TsundokuSummary({super.key, required this.books});
+
+  final List<Book> books;
+
+  @override
+  Widget build(BuildContext context) {
+    // 価格未入力の本は合計から除外する
+    final prices = books.map((b) => b.price).whereType<int>();
+    final total = prices.fold(0, (sum, price) => sum + price);
+    final unpricedCount = books.length - prices.length;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        decoration: BoxDecoration(
+          color: colorScheme.secondaryContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              '積読: ${books.length}冊 / 合計 ${formatYen(total)}',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.bold,
+                color: colorScheme.onSecondaryContainer,
+              ),
+            ),
+            if (unpricedCount > 0)
+              Text(
+                '価格未入力の$unpricedCount冊は合計に含みません',
+                style: Theme.of(context).textTheme.bodySmall
+                    ?.copyWith(color: colorScheme.onSecondaryContainer),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
