@@ -1,0 +1,63 @@
+import 'package:book_manager/models/reading_log.dart';
+import 'package:book_manager/repositories/reading_log_repository.dart';
+import 'package:hooks_riverpod/hooks_riverpod.dart';
+
+/// 読書記録リポジトリのプロバイダー
+final readingLogRepositoryProvider = Provider<ReadingLogRepository>((ref) {
+  return ReadingLogRepository();
+});
+
+/// 月の読書記録を管理するNotifier
+///
+/// 引数は対象月の月初（`DateTime(year, month)`）。同じ月は同じキーになるよう、
+/// [monthKey] で正規化してから渡すこと。
+class ReadingLogNotifier
+    extends FamilyAsyncNotifier<List<ReadingLog>, DateTime> {
+  @override
+  Future<List<ReadingLog>> build(DateTime arg) async {
+    final repository = ref.read(readingLogRepositoryProvider);
+    return await repository.getLogsByMonth(arg.year, arg.month);
+  }
+
+  /// 読書記録を追加
+  Future<void> addLog({required DateTime date, String? bookId}) async {
+    final repository = ref.read(readingLogRepositoryProvider);
+    await repository.addLog(date: date, bookId: bookId);
+    _invalidate(date);
+  }
+
+  /// 読書記録を削除
+  Future<void> deleteLog(ReadingLog log) async {
+    final repository = ref.read(readingLogRepositoryProvider);
+    await repository.deleteLog(log.id);
+    _invalidate(log.date);
+  }
+
+  void _invalidate(DateTime date) {
+    // 対象日がこの月以外でも正しく反映されるよう、対象日の月を再取得する
+    final targetMonth = monthKey(date);
+    if (targetMonth == arg) {
+      ref.invalidateSelf();
+    } else {
+      ref.invalidate(monthlyReadingLogsProvider(targetMonth));
+    }
+    ref.invalidate(readingStreakProvider);
+  }
+}
+
+/// 月の読書記録のプロバイダー（キーは [monthKey] で正規化した月初）
+final monthlyReadingLogsProvider =
+    AsyncNotifierProvider.family<
+      ReadingLogNotifier,
+      List<ReadingLog>,
+      DateTime
+    >(ReadingLogNotifier.new);
+
+/// 連続読書日数のプロバイダー
+final readingStreakProvider = FutureProvider<int>((ref) async {
+  final repository = ref.read(readingLogRepositoryProvider);
+  return await repository.getStreakDays();
+});
+
+/// 日付を [monthlyReadingLogsProvider] のキー（月初）に変換
+DateTime monthKey(DateTime date) => DateTime(date.year, date.month);

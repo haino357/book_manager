@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -10,11 +11,12 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 5;
+  static const _databaseVersion = 6;
 
   static const tableName = 'books';
   static const readingHistoriesTable = 'reading_histories';
   static const bookMemosTable = 'book_memos';
+  static const readingLogsTable = 'reading_logs';
 
   // シングルトンインスタンス
   static DatabaseHelper? _instance;
@@ -79,6 +81,25 @@ class DatabaseHelper {
         FOREIGN KEY (book_id) REFERENCES $tableName (id) ON DELETE CASCADE
       )
     ''');
+    await _createReadingLogsTable(db);
+  }
+
+  /// 読書記録テーブルを作成（v6で追加）
+  ///
+  /// 本を削除しても読書記録は残すため、book_id は ON DELETE SET NULL にする。
+  Future<void> _createReadingLogsTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE $readingLogsTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        date INTEGER NOT NULL,
+        book_id TEXT,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY (book_id) REFERENCES $tableName (id) ON DELETE SET NULL
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_${readingLogsTable}_date ON $readingLogsTable (date)',
+    );
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
@@ -136,6 +157,9 @@ class DatabaseHelper {
     }
     if (oldVersion < 5) {
       await db.execute('ALTER TABLE $tableName ADD COLUMN rating INTEGER');
+    }
+    if (oldVersion < 6) {
+      await _createReadingLogsTable(db);
     }
   }
 
@@ -254,5 +278,50 @@ class DatabaseHelper {
       where: 'book_id = ?',
       whereArgs: [bookId],
     );
+  }
+
+  /// 読書記録を挿入
+  Future<int> insertReadingLog(Map<String, dynamic> row) async {
+    final db = await database;
+    return await db.insert(readingLogsTable, row);
+  }
+
+  /// 日付範囲で読書記録を取得（start 以上 end 未満、ミリ秒）
+  Future<List<Map<String, dynamic>>> queryReadingLogsByDateRange(
+    int start,
+    int end,
+  ) async {
+    final db = await database;
+    return await db.query(
+      readingLogsTable,
+      where: 'date >= ? AND date < ?',
+      whereArgs: [start, end],
+      orderBy: 'date ASC, created_at ASC',
+    );
+  }
+
+  /// 読書した日付の一覧を新しい順に重複なしで取得（ミリ秒）
+  Future<List<int>> queryDistinctReadingLogDates() async {
+    final db = await database;
+    final rows = await db.query(
+      readingLogsTable,
+      columns: ['date'],
+      distinct: true,
+      orderBy: 'date DESC',
+    );
+    return rows.map((row) => row['date']! as int).toList();
+  }
+
+  /// 読書記録を削除
+  Future<int> deleteReadingLog(int id) async {
+    final db = await database;
+    return await db.delete(readingLogsTable, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// テスト用: 開いているデータベースを閉じ、次回アクセス時に開き直させる
+  @visibleForTesting
+  static Future<void> resetForTest() async {
+    await _database?.close();
+    _database = null;
   }
 }

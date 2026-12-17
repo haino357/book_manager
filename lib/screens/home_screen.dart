@@ -1,6 +1,9 @@
+import 'dart:async';
+
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
+import 'package:book_manager/screens/reading_calendar_screen.dart';
 import 'package:book_manager/widgets/book_card.dart';
 import 'package:book_manager/widgets/status_filter.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -19,7 +22,23 @@ class HomeScreen extends HookConsumerWidget {
     final filteredBooks = ref.watch(filteredBooksProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text('読書管理'), centerTitle: true),
+      appBar: AppBar(
+        title: const Text('読書管理'),
+        centerTitle: true,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.calendar_month),
+            tooltip: '読書カレンダー',
+            onPressed: () => unawaited(
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (context) => const ReadingCalendarScreen(),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
       body: Column(
         children: [
           // 検索バー
