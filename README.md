@@ -71,7 +71,7 @@ APIキーは Google Cloud コンソールだけで管理し、ほかの場所に
 fvm flutter run --dart-define-from-file=dart_defines.json
 ```
 
-Android Studio では、実行構成の「Additional run args」に `--dart-define-from-file=dart_defines.json` を設定します。
+Android Studio では、実行構成 **book_manager**（`.run/book_manager.run.xml`）を選んで実行ボタンを押すと、`dart_defines.json` が渡されます。
 
 ## ドキュメント
 
