@@ -53,13 +53,18 @@ Map<String, Object?> _bookRow(String id) {
 
 void main() {
   late String dbPath;
+  late Directory tempDir;
 
   setUpAll(() async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
     // テストファイルは並列実行されるため、ファイルごとに別のディレクトリを使う
-    final tempDir = await Directory.systemTemp.createTemp('book_manager_test');
+    tempDir = await Directory.systemTemp.createTemp('book_manager_test');
     await databaseFactory.setDatabasesPath(tempDir.path);
+  });
+
+  tearDownAll(() async {
+    await tempDir.delete(recursive: true);
   });
 
   setUp(() async {
