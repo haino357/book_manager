@@ -127,3 +127,4 @@ Book copyWith({Object? memo = _sentinel}) {
 - コード（変数名・関数名・クラス名）: **英語**
 - UIテキスト・コメント・ドキュメント・PRレビュー: **日本語**
 - 画面に表示する文言は `lib/constants/app_strings.dart` の `AppStrings` に定義し、コードに直接書かない（値を埋め込む文言は関数にする。`debugPrint` / `assert` のメッセージは対象外）
+- 色は `Theme.of(context).colorScheme` の役割の色（`onSurfaceVariant`・`outline` など）を使い、`Colors.grey` などを直接使わない（ダークモードで読めなくなるため。テーマは `lib/utils/app_theme.dart`。表紙の上に重ねる黒・白などテーマに関係なく同じ色にしたいものは除く）

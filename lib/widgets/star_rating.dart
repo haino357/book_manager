@@ -37,7 +37,9 @@ class StarRating extends StatelessWidget {
           final icon = Icon(
             value <= current ? Icons.star : Icons.star_border,
             size: size,
-            color: value <= current ? starColor : Colors.grey[400],
+            color: value <= current
+                ? starColor
+                : Theme.of(context).colorScheme.outlineVariant,
           );
           if (onChanged == null) {
             return icon;

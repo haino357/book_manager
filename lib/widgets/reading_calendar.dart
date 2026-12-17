@@ -167,7 +167,9 @@ class _DayCell extends StatelessWidget {
       textColor = null;
     } else {
       background = null;
-      textColor = isEnabled ? _weekdayColor(day.weekday) : Colors.grey[400];
+      textColor = isEnabled
+          ? _weekdayColor(day.weekday)
+          : colorScheme.onSurface.withValues(alpha: 0.38);
     }
 
     return Semantics(

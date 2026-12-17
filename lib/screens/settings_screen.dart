@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/providers/package_info_provider.dart';
+import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/providers/url_launcher_provider.dart';
 import 'package:book_manager/utils/app_urls.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -27,6 +30,10 @@ class SettingsScreen extends ConsumerWidget {
       ),
       body: ListView(
         children: [
+          // 表示セクション
+          const _SectionHeader(title: AppStrings.display),
+          const _ThemeModeTile(),
+
           // アプリ情報セクション
           const _SectionHeader(title: AppStrings.appInfo),
           const ListTile(
@@ -71,6 +78,67 @@ class SettingsScreen extends ConsumerWidget {
             icon: Icons.mail_outline,
             title: AppStrings.contact,
             uri: AppUrls.contact,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// テーマの切り替え（システム / ライト / ダーク）
+class _ThemeModeTile extends ConsumerWidget {
+  const _ThemeModeTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.palette_outlined,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 16),
+              Text(
+                AppStrings.theme,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(
+                  value: ThemeMode.system,
+                  icon: Icon(Icons.brightness_auto_outlined),
+                  label: Text(AppStrings.themeSystem),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.light,
+                  icon: Icon(Icons.light_mode_outlined),
+                  label: Text(AppStrings.themeLight),
+                ),
+                ButtonSegment(
+                  value: ThemeMode.dark,
+                  icon: Icon(Icons.dark_mode_outlined),
+                  label: Text(AppStrings.themeDark),
+                ),
+              ],
+              selected: {themeMode},
+              showSelectedIcon: false,
+              onSelectionChanged: (selection) => unawaited(
+                ref
+                    .read(themeModeProvider.notifier)
+                    .setThemeMode(selection.first),
+              ),
+            ),
           ),
         ],
       ),

@@ -304,6 +304,11 @@ class AppStrings {
   // ---------------------------------------------------------------------------
   // 設定
   // ---------------------------------------------------------------------------
+  static const display = '表示';
+  static const theme = 'テーマ';
+  static const themeSystem = 'システム';
+  static const themeLight = 'ライト';
+  static const themeDark = 'ダーク';
   static const appInfo = 'アプリ情報';
   static const appName = 'アプリ名';
   static const version = 'バージョン';
