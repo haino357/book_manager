@@ -23,7 +23,7 @@ ProviderScope createTestApp({UrlLauncher? urlLauncher}) {
       booksProvider.overrideWith(() => _FakeBooksNotifier()),
       packageInfoProvider.overrideWith((ref) async {
         return PackageInfo(
-          appName: '読書管理',
+          appName: 'Tsundoku',
           packageName: 'com.example.book_manager',
           version: '1.0.0',
           buildNumber: '1',
@@ -66,7 +66,7 @@ void main() {
     await tester.pumpAndSettle();
 
     // アプリタイトルが表示されることを確認
-    expect(find.text('読書管理'), findsOneWidget);
+    expect(find.text('Tsundoku'), findsOneWidget);
   });
 
   testWidgets('Navigation bar displays all tab labels', (
@@ -226,6 +226,20 @@ void main() {
     expect(find.byType(LicensePage), findsOneWidget);
   });
 
+  testWidgets('アプリ名はタイトルに短い名前、設定画面に正式名称を表示する', (WidgetTester tester) async {
+    useTallSurface(tester);
+    await tester.pumpWidget(createTestApp());
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tsundoku'), findsOneWidget);
+    expect(_materialApp(tester).title, 'Tsundoku');
+
+    await tester.tap(find.text('設定'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Tsundoku - 積読・読書記録'), findsOneWidget);
+  });
+
   group('ダークモード', () {
     testWidgets('初期状態はシステム設定に合わせる', (WidgetTester tester) async {
       await tester.pumpWidget(createTestApp());
@@ -283,7 +297,7 @@ void main() {
       await tester.pumpWidget(createTestApp());
       await tester.pumpAndSettle();
       expect(
-        Theme.of(tester.element(find.text('読書管理'))).brightness,
+        Theme.of(tester.element(find.text('Tsundoku'))).brightness,
         Brightness.dark,
       );
 

@@ -77,14 +77,26 @@ a:hover {
 }
 
 .brand-mark {
-  display: grid;
-  place-items: center;
+  display: block;
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: var(--primary);
-  color: #fff;
-  font-size: 18px;
+}
+
+.hero-icon {
+  display: block;
+  width: 96px;
+  height: 96px;
+  margin: 0 auto 16px;
+  border-radius: 22px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+}
+
+.hero .hero-name {
+  margin: 0 auto 12px;
+  color: var(--primary);
+  font-size: 1rem;
+  font-weight: 700;
 }
 
 .site-nav a {

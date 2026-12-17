@@ -3,16 +3,26 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Book Manager（読書管理）</title>
-  <meta name="description" content="Book Manager は、本の登録・読書ステータス管理・読書メモ・統計をひとつにまとめた読書管理アプリです。">
+  <title>Tsundoku - 積読・読書記録</title>
+  <meta name="description" content="積んだ本も、読んだ本も、ひとつの本棚に。本の登録・積読の管理・読書メモ・購入情報・読書カレンダー・統計をまとめた読書記録アプリ。データは端末の中だけに保存します。">
+  <link rel="icon" type="image/png" href="images/app-icon.png">
+  <link rel="apple-touch-icon" href="images/app-icon.png">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Tsundoku - 積読・読書記録">
+  <meta property="og:title" content="Tsundoku - 積読・読書記録">
+  <meta property="og:description" content="積んだ本も、読んだ本も、ひとつの本棚に。本の登録・積読の管理・読書メモ・購入情報・読書カレンダー・統計をまとめた読書記録アプリ。データは端末の中だけに保存します。">
+  <meta property="og:url" content="https://haino357.github.io/book_manager/">
+  <meta property="og:image" content="https://haino357.github.io/book_manager/images/app-icon.png">
+  <meta property="og:locale" content="ja_JP">
+  <meta name="twitter:card" content="summary">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <header class="site-header">
     <div class="container">
       <a class="brand" href="./">
-        <span class="brand-mark" aria-hidden="true">📚</span>
-        <span>Book Manager</span>
+        <img class="brand-mark" src="images/app-icon.png" alt="" width="32" height="32">
+        <span>Tsundoku</span>
       </a>
       <nav class="site-nav">
         <a href="./" aria-current="page">ホーム</a>
@@ -25,8 +35,10 @@
   <main>
     <div class="hero">
       <div class="container">
-        <h1>読んだ本も、これから読む本も、<br>ひとつの本棚に。</h1>
-        <p>Book Manager（読書管理）は、本の登録から読書の進み具合、気づきのメモ、読書の記録までをまとめて管理できるアプリです。</p>
+        <img class="hero-icon" src="images/app-icon.png" alt="Tsundoku のアプリアイコン" width="96" height="96">
+        <p class="hero-name">Tsundoku - 積読・読書記録</p>
+        <h1>積んだ本も、読んだ本も、<br>ひとつの本棚に。</h1>
+        <p>買ったまま積んである本、これから買いたい本、読み終えた本。本の登録から読書の進み具合、気づきのメモ、読書の記録までをまとめて管理できるアプリです。</p>
         <div class="badges">
           <span class="badge">iOS 15.0 以降</span>
           <span class="badge">Android 7.0 以降</span>
@@ -47,7 +59,12 @@
           <article class="feature">
             <div class="feature-icon" aria-hidden="true">📖</div>
             <h3>読書ステータス管理</h3>
-            <p>「未購入」「積読」「読書中」「読了」で本を管理できます。本棚はステータスで絞り込め、ステータスごとの冊数と合計金額も確認できます。</p>
+            <p>「未購入」「積読」「読書中」「読了」で本を管理できます。本棚はステータスで絞り込め、ステータスごとの冊数と合計金額も確認できます。買った本は「購入した」ボタンで積読に移せます。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true">❤️</div>
+            <h3>お気に入り・評価</h3>
+            <p>気に入った本にハートを付けて、お気に入りだけを絞り込めます。読み終えた本は星 1〜5 で評価できます。</p>
           </article>
           <article class="feature">
             <div class="feature-icon" aria-hidden="true">🔁</div>
@@ -67,7 +84,17 @@
           <article class="feature">
             <div class="feature-icon" aria-hidden="true">📊</div>
             <h3>統計</h3>
-            <p>登録した冊数とステータス別の内訳を確認できます。</p>
+            <p>登録した冊数、ステータス別の内訳（円グラフ）、月別・年別に読み終えた冊数（棒グラフ）を確認できます。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true">📅</div>
+            <h3>読書カレンダー</h3>
+            <p>本を読んだ日を記録して、月ごとの読書日数と連続読書日数を確認できます。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true">🌙</div>
+            <h3>ダークモード</h3>
+            <p>端末の設定に合わせて自動で切り替わります。アプリの設定でライト・ダークを固定することもできます。</p>
           </article>
           <article class="feature">
             <div class="feature-icon" aria-hidden="true">🔒</div>
@@ -79,6 +106,13 @@
     </section>
 
     <section class="alt">
+      <div class="container">
+        <h2>「Tsundoku」という名前について</h2>
+        <p class="lead">「積読（つんどく）」は、買った本を読まずに積んでおくことを表す日本語です。英語圏でも「tsundoku」のまま使われています。積読も、これから買いたい本も、読み終えた本も、まとめて記録できるアプリにしたいという思いから名付けました。</p>
+      </div>
+    </section>
+
+    <section>
       <div class="container">
         <h2>目的に合わせて使える 6 種類のメモ</h2>
         <p class="lead">メモの種類を選んで残せるので、あとから読み返したり整理したりしやすくなります。</p>
@@ -93,7 +127,7 @@
       </div>
     </section>
 
-    <section>
+    <section class="alt">
       <div class="container">
         <h2>動作環境</h2>
         <table class="spec">
@@ -122,7 +156,7 @@
 
   <footer class="site-footer">
     <div class="container">
-      <span>&copy; 2026 Book Manager</span>
+      <span>&copy; 2026 Tsundoku</span>
       <span>
         <a href="privacy.html">プライバシーポリシー</a>
         <a href="terms.html">利用規約</a>
