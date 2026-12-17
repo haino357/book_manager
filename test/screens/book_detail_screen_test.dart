@@ -27,6 +27,12 @@ class _FakeBooksNotifier extends BooksNotifier {
     current = current.copyWith(isFavorite: !book.isFavorite);
     state = AsyncData([current]);
   }
+
+  @override
+  Future<void> updateBook(Book book) async {
+    current = book;
+    state = AsyncData([current]);
+  }
 }
 
 Future<_FakeBooksNotifier> _pumpDetail(
@@ -180,5 +186,94 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.widgetWithText(SnackBarAction, '購入情報を記録'), findsOneWidget);
+  });
+
+  group('詳細情報のその場での修正', () {
+    testWidgets('価格を鉛筆ボタンから修正できる', (WidgetTester tester) async {
+      final notifier = await _pumpDetail(tester, _book(price: 1980));
+
+      await tester.tap(find.byTooltip('価格を編集'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextFormField),
+        ),
+        '1500',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, '保存'));
+      await tester.pumpAndSettle();
+
+      expect(notifier.current.price, 1500);
+      expect(_priceValue('¥1,500'), findsOneWidget);
+    });
+
+    testWidgets('価格を空にすると未設定になる', (WidgetTester tester) async {
+      final notifier = await _pumpDetail(tester, _book(price: 1980));
+
+      await tester.tap(find.byTooltip('価格を編集'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextFormField),
+        ),
+        '',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, '保存'));
+      await tester.pumpAndSettle();
+
+      expect(notifier.current.price, isNull);
+      expect(_priceValue('未設定'), findsOneWidget);
+    });
+
+    testWidgets('大きすぎる価格はエラーを出して保存しない', (WidgetTester tester) async {
+      final notifier = await _pumpDetail(tester, _book(price: 1980));
+
+      await tester.tap(find.byTooltip('価格を編集'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextFormField),
+        ),
+        '99999999999999999999',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, '保存'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('価格が大きすぎます'), findsOneWidget);
+      expect(notifier.current.price, 1980);
+    });
+
+    testWidgets('ISBN を修正でき、キャンセルすると変わらない', (WidgetTester tester) async {
+      final notifier = await _pumpDetail(tester, _book());
+
+      await tester.tap(find.byTooltip('ISBNを編集'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextFormField),
+        ),
+        ' 9784101010014 ',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, '保存'));
+      await tester.pumpAndSettle();
+      expect(notifier.current.isbn, '9784101010014');
+
+      await tester.tap(find.byTooltip('ISBNを編集'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextFormField),
+        ),
+        'xxx',
+      );
+      await tester.tap(find.text('キャンセル'));
+      await tester.pumpAndSettle();
+      expect(notifier.current.isbn, '9784101010014');
+    });
   });
 }

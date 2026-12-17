@@ -6,6 +6,7 @@ import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/widgets/book_search_dialog.dart';
 import 'package:book_manager/widgets/date_picker_field.dart';
 import 'package:book_manager/widgets/purchase_info_fields.dart';
+import 'package:book_manager/widgets/purchase_info_section.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -228,6 +229,13 @@ class BookFormScreen extends HookConsumerWidget {
             ],
 
             const SizedBox(height: 16),
+
+            // 購入情報（編集時）。1冊に複数あるため、詳細画面と同じ一覧から
+            // 追加・修正・削除する（この画面の保存ボタンとは別にすぐ保存される）
+            if (isEditing) ...[
+              PurchaseInfoSection(bookId: book!.id),
+              const SizedBox(height: 24),
+            ],
 
             // 購入情報（登録時のみ。未購入の本には付けない）
             if (!isEditing &&

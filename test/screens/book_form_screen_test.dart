@@ -54,6 +54,11 @@ class FakePurchaseInfoRepository extends PurchaseInfoRepository {
     purchases.add(purchase);
     return purchase;
   }
+
+  @override
+  Future<List<PurchaseInfo>> getPurchaseInfosByBookId(String bookId) async {
+    return purchases.where((p) => p.bookId == bookId).toList();
+  }
 }
 
 /// 最初から検索結果を返すNotifier（ネットワークに触れない）
@@ -256,7 +261,19 @@ void main() {
       expect(recordSwitch(), findsNothing);
     });
 
-    testWidgets('編集時は購入情報の欄を出さない', (WidgetTester tester) async {
+    testWidgets('編集時は登録用のスイッチではなく、保存済みの購入情報の一覧を出す', (
+      WidgetTester tester,
+    ) async {
+      purchaseRepository.purchases.add(
+        PurchaseInfo.fromDraft(
+          id: 1,
+          bookId: 'x',
+          draft: const PurchaseInfoDraft(
+            format: BookFormat.ebook,
+            platform: BookPlatform.kindle,
+          ),
+        ),
+      );
       await pumpForm(
         tester,
         book: Book(
@@ -269,6 +286,9 @@ void main() {
       );
 
       expect(recordSwitch(), findsNothing);
+      expect(find.text('購入情報'), findsOneWidget);
+      expect(find.text('電子書籍（Kindle）'), findsOneWidget);
+      expect(find.byTooltip('購入情報を追加'), findsOneWidget);
     });
   });
 }
