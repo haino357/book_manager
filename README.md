@@ -71,6 +71,17 @@ APIキーは Google Cloud コンソールだけで管理し、ほかの場所に
 fvm flutter run --dart-define-from-file=dart_defines.json
 ```
 
+`make run` でも同じように実行できます（`make` でコマンド一覧を表示）。
+
+| コマンド | 内容 |
+|---|---|
+| `make setup` | 初回セットアップ（Flutter取得・依存パッケージ取得・`dart_defines.json` 作成） |
+| `make run` / `make run-release` | デバッグ / リリースモードで実行（`DEVICE=<デバイスID>` で端末指定） |
+| `make check` | 静的解析とテスト |
+| `make test` | テスト（`TARGET=test/xxx_test.dart` で個別実行） |
+| `make gen` | コード生成（build_runner） |
+| `make build-ipa` / `make build-aab` | iOS / Android の配布用ビルド |
+
 Android Studio では、実行構成 **book_manager**（`.run/book_manager.run.xml`）を選んで実行ボタンを押すと、`dart_defines.json` が渡されます。
 
 ## ドキュメント
