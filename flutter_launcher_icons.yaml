@@ -1,0 +1,26 @@
+# アプリアイコンの設定
+# 変更後は `fvm dart run flutter_launcher_icons` で再生成すること
+#
+# 元画像（assets/icon/）はスプラッシュ画面のロゴと同じデザイン
+# （テーマ色のインディゴ #3F51B5 に白い本のアイコン）
+flutter_launcher_icons:
+  # iOS・Android（Android 7 以前の旧形式）用。1024x1024、背景込み
+  image_path: assets/icon/app_icon.png
+  android: true
+  ios: true
+  # App Store の要件（アイコンに透過を含めない）に合わせて透過を除く
+  remove_alpha_ios: true
+
+  # Android 8 以降のアダプティブアイコン
+  # 前景はマスクで切り抜かれても欠けないよう、中央の安全領域に収めた透過画像
+  adaptive_icon_background: "#3F51B5"
+  adaptive_icon_foreground: assets/icon/app_icon_foreground.png
+  # Android 13 以降のテーマアイコン（壁紙の色に合わせて単色で表示される）
+  adaptive_icon_monochrome: assets/icon/app_icon_foreground.png
+
+  web:
+    generate: false
+  windows:
+    generate: false
+  macos:
+    generate: false
