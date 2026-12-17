@@ -33,6 +33,12 @@ class ReadingHistoryRepository {
     return maps.map((map) => ReadingHistory.fromMap(map)).toList();
   }
 
+  /// 全ての読書履歴を取得
+  Future<List<ReadingHistory>> getAllHistories() async {
+    final maps = await _dbHelper.queryAllHistories();
+    return maps.map((map) => ReadingHistory.fromMap(map)).toList();
+  }
+
   /// 本IDで読書履歴を削除
   Future<void> deleteHistoriesByBookId(String bookId) async {
     await _dbHelper.deleteHistoriesByBookId(bookId);

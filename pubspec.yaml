@@ -55,6 +55,7 @@ dependencies:
 
   # 外部リンク（プライバシーポリシー・お問い合わせ）
   url_launcher: ^6.3.3
+  fl_chart: ^1.3.2
 
 dev_dependencies:
   flutter_test:

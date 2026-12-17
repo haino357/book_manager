@@ -1,7 +1,18 @@
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/statistics_provider.dart';
+import 'package:book_manager/utils/reading_statistics.dart';
+import 'package:fl_chart/fl_chart.dart';
+import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+/// ステータスごとの表示色
+const _statusColors = {
+  ReadingStatus.unread: Colors.grey,
+  ReadingStatus.reading: Colors.blue,
+  ReadingStatus.completed: Colors.green,
+};
 
 /// 読書統計画面
 class StatisticsScreen extends ConsumerWidget {
@@ -67,15 +78,10 @@ class StatisticsScreen extends ConsumerWidget {
 
   Widget _buildStatistics(BuildContext context, List<Book> books) {
     final total = books.length;
-    final unreadCount = books
-        .where((b) => b.status == ReadingStatus.unread)
-        .length;
-    final readingCount = books
-        .where((b) => b.status == ReadingStatus.reading)
-        .length;
-    final completedCount = books
-        .where((b) => b.status == ReadingStatus.completed)
-        .length;
+    final statusCounts = {
+      for (final status in ReadingStatus.values)
+        status: books.where((b) => b.status == status).length,
+    };
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -112,30 +118,25 @@ class StatisticsScreen extends ConsumerWidget {
                   style: Theme.of(context).textTheme.titleMedium,
                 ),
                 const SizedBox(height: 16),
-                _StatusRow(
-                  label: '未読',
-                  count: unreadCount,
-                  total: total,
-                  color: Colors.grey,
-                ),
-                const SizedBox(height: 12),
-                _StatusRow(
-                  label: '読書中',
-                  count: readingCount,
-                  total: total,
-                  color: Colors.blue,
-                ),
-                const SizedBox(height: 12),
-                _StatusRow(
-                  label: '読了',
-                  count: completedCount,
-                  total: total,
-                  color: Colors.green,
-                ),
+                _StatusPieChart(counts: statusCounts, total: total),
+                const SizedBox(height: 16),
+                for (final status in ReadingStatus.values) ...[
+                  _StatusRow(
+                    label: status.displayName,
+                    count: statusCounts[status]!,
+                    total: total,
+                    color: _statusColors[status]!,
+                  ),
+                  if (status != ReadingStatus.values.last)
+                    const SizedBox(height: 12),
+                ],
               ],
             ),
           ),
         ),
+        const SizedBox(height: 16),
+        // 読了冊数の推移カード
+        const _CompletionChartCard(),
       ],
     );
   }
@@ -182,6 +183,234 @@ class _StatusRow extends StatelessWidget {
           valueColor: AlwaysStoppedAnimation<Color>(color),
           minHeight: 8,
           borderRadius: BorderRadius.circular(4),
+        ),
+      ],
+    );
+  }
+}
+
+/// ステータス別内訳の円グラフ（中央に合計冊数を表示）
+class _StatusPieChart extends StatelessWidget {
+  const _StatusPieChart({required this.counts, required this.total});
+
+  final Map<ReadingStatus, int> counts;
+  final int total;
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 160,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          PieChart(
+            PieChartData(
+              centerSpaceRadius: 48,
+              sectionsSpace: 2,
+              startDegreeOffset: -90,
+              sections: [
+                for (final status in ReadingStatus.values)
+                  if (counts[status]! > 0)
+                    PieChartSectionData(
+                      value: counts[status]!.toDouble(),
+                      color: _statusColors[status],
+                      radius: 28,
+                      showTitle: false,
+                    ),
+              ],
+            ),
+          ),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                '$total',
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.bold),
+              ),
+              Text('冊', style: Theme.of(context).textTheme.bodySmall),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 読了冊数グラフの集計単位
+enum _ChartPeriod {
+  monthly, // 月別
+  yearly, // 年別
+}
+
+/// 読了冊数の推移（月別・年別の棒グラフ）
+class _CompletionChartCard extends HookConsumerWidget {
+  const _CompletionChartCard();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final period = useState(_ChartPeriod.monthly);
+    final datesAsync = ref.watch(completionDatesProvider);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('読了冊数の推移', style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 16),
+            SegmentedButton<_ChartPeriod>(
+              segments: const [
+                ButtonSegment(value: _ChartPeriod.monthly, label: Text('月別')),
+                ButtonSegment(value: _ChartPeriod.yearly, label: Text('年別')),
+              ],
+              selected: {period.value},
+              onSelectionChanged: (selection) => period.value = selection.first,
+            ),
+            const SizedBox(height: 16),
+            datesAsync.when(
+              data: (dates) {
+                final now = DateTime.now();
+                final counts = period.value == _ChartPeriod.monthly
+                    ? countMonthlyCompletions(dates, now: now)
+                    : countYearlyCompletions(dates, now: now);
+                return _CompletionBarChart(
+                  counts: counts,
+                  period: period.value,
+                );
+              },
+              loading: () => const SizedBox(
+                height: 200,
+                child: Center(child: CircularProgressIndicator()),
+              ),
+              error: (error, _) => Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '読了データを読み込めませんでした',
+                    style: Theme.of(context).textTheme.bodyMedium
+                        ?.copyWith(color: Theme.of(context).colorScheme.error),
+                  ),
+                  TextButton(
+                    onPressed: () => ref.invalidate(completionDatesProvider),
+                    child: const Text('再試行'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _CompletionBarChart extends StatelessWidget {
+  const _CompletionBarChart({required this.counts, required this.period});
+
+  final List<CompletionCount> counts;
+  final _ChartPeriod period;
+
+  String _axisLabel(DateTime date) {
+    return period == _ChartPeriod.monthly ? '${date.month}月' : '${date.year}';
+  }
+
+  String _tooltipLabel(DateTime date) {
+    return period == _ChartPeriod.monthly
+        ? '${date.year}年${date.month}月'
+        : '${date.year}年';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final labelStyle = Theme.of(context).textTheme.bodySmall
+        ?.copyWith(fontSize: 10, color: Colors.grey[600]);
+
+    final total = counts.fold(0, (sum, c) => sum + c.count);
+    final maxCount = counts.fold(0, (m, c) => c.count > m ? c.count : m);
+    // 目盛りは整数で4分割。最大値の上に少し余白を残し、上端を目盛りに揃える
+    final interval = ((maxCount + 1) / 4).ceilToDouble();
+    final maxY = interval * 4;
+
+    final summary = period == _ChartPeriod.monthly
+        ? '直近${counts.length}か月で$total冊'
+        : '${counts.first.period.year}〜${counts.last.period.year}年で$total冊';
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(summary, style: Theme.of(context).textTheme.bodyMedium),
+        const SizedBox(height: 16),
+        SizedBox(
+          height: 200,
+          child: BarChart(
+            BarChartData(
+              maxY: maxY,
+              alignment: BarChartAlignment.spaceAround,
+              borderData: FlBorderData(show: false),
+              gridData: FlGridData(
+                drawVerticalLine: false,
+                horizontalInterval: interval,
+              ),
+              titlesData: FlTitlesData(
+                topTitles: const AxisTitles(),
+                rightTitles: const AxisTitles(),
+                leftTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 28,
+                    interval: interval,
+                    getTitlesWidget: (value, meta) => SideTitleWidget(
+                      meta: meta,
+                      child: Text('${value.toInt()}', style: labelStyle),
+                    ),
+                  ),
+                ),
+                bottomTitles: AxisTitles(
+                  sideTitles: SideTitles(
+                    showTitles: true,
+                    reservedSize: 24,
+                    getTitlesWidget: (value, meta) => SideTitleWidget(
+                      meta: meta,
+                      child: Text(
+                        _axisLabel(counts[value.toInt()].period),
+                        style: labelStyle,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              barTouchData: BarTouchData(
+                touchTooltipData: BarTouchTooltipData(
+                  getTooltipColor: (_) => colorScheme.inverseSurface,
+                  getTooltipItem: (group, groupIndex, rod, rodIndex) =>
+                      BarTooltipItem(
+                        '${_tooltipLabel(counts[groupIndex].period)}\n'
+                        '${rod.toY.toInt()}冊',
+                        TextStyle(color: colorScheme.onInverseSurface),
+                      ),
+                ),
+              ),
+              barGroups: [
+                for (var i = 0; i < counts.length; i++)
+                  BarChartGroupData(
+                    x: i,
+                    barRods: [
+                      BarChartRodData(
+                        toY: counts[i].count.toDouble(),
+                        color: colorScheme.primary,
+                        width: period == _ChartPeriod.monthly ? 12 : 20,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(4),
+                        ),
+                      ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
         ),
       ],
     );
