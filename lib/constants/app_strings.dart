@@ -162,6 +162,72 @@ class AppStrings {
   static const memoContentHintAction = 'やってみたいことを入力';
 
   // ---------------------------------------------------------------------------
+  // 購入情報
+  // ---------------------------------------------------------------------------
+  static const purchaseInfo = '購入情報';
+  static const addPurchaseInfo = '購入情報を追加';
+  static const editPurchaseInfo = '購入情報を編集';
+  static const recordPurchaseInfo = '購入情報を記録';
+  static const recordPurchaseInfoOnAdd = '購入情報も記録する';
+  static const noPurchaseInfo = '購入情報はまだありません';
+  static const purchaseInfoLoadError = '購入情報を読み込めませんでした';
+  static const deletePurchaseInfo = '購入情報を削除';
+  static const deletePurchaseInfoConfirm = 'この購入情報を削除しますか？';
+  static const purchaseInfoDeleted = '購入情報を削除しました';
+  static const purchaseInfoDeleteError = '購入情報の削除に失敗しました';
+  static const purchaseInfoAdded = '購入情報を追加しました';
+  static const purchaseInfoUpdated = '購入情報を更新しました';
+  static const purchaseInfoSaveError = '購入情報の保存に失敗しました。もう一度お試しください。';
+  static const bookFormat = '形態';
+  static const platform = '購入先';
+  static const customPlatformLabel = '購入先の名前';
+  static const customPlatformHint = '例: フリマアプリ';
+  static const subscription = '読み放題';
+  static const purchasedDate = '購入日';
+  static const paidPrice = '支払額';
+  static const paidPriceHelper = '実際に支払った金額（本の価格とは別に記録します）';
+  static const purchaseNote = '備考';
+  static const purchaseNoteHint = '例: セールで購入、ポイント利用';
+  static const clearDate = '日付をクリア';
+
+  /// 例: 「電子書籍（Kindle）」
+  static String purchaseTitle(String format, String? platform) =>
+      platform != null ? '$format（$platform）' : format;
+
+  // 形態
+  static const formatPaper = '紙の本';
+  static const formatEbook = '電子書籍';
+  static const formatAudiobook = 'オーディオブック';
+
+  // 購入先
+  static const platformAmazon = 'Amazon';
+  static const platformBookstore = '書店';
+  static const platformSecondhand = '中古・古本';
+  static const platformLibrary = '図書館';
+  static const platformGift = 'もらいもの';
+  static const platformKindle = 'Kindle';
+  static const platformKobo = '楽天Kobo';
+  static const platformBookLive = 'BookLive!';
+  static const platformHonto = 'honto';
+  static const platformAppleBooks = 'Apple Books';
+  static const platformGooglePlay = 'Google Play ブックス';
+  static const platformDmmBooks = 'DMMブックス';
+  static const platformComicSeemore = 'コミックシーモア';
+  static const platformAudible = 'Audible';
+  static const platformAudiobookJp = 'audiobook.jp';
+  static const platformOther = 'その他';
+
+  // 読み放題サービス
+  static const subscriptionNone = 'なし（購入）';
+  static const subscriptionKindlePlus = 'Kindle+';
+  static const subscriptionPrimeReading = 'Prime Reading';
+  static const subscriptionKoboUnlimited = '楽天マガジン / Kobo読み放題';
+  static const subscriptionBookLiveUnlimited = 'BookLive!読み放題';
+  static const subscriptionDmmUnlimited = 'DMMブックス読み放題';
+  static const subscriptionLibrary = '電子図書館';
+  static const subscriptionOther = 'その他の読み放題';
+
+  // ---------------------------------------------------------------------------
   // 書籍検索
   // ---------------------------------------------------------------------------
   static const searchBooks = '書籍を検索';

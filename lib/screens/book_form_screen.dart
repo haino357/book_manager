@@ -1,8 +1,12 @@
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
+import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/providers/books_provider.dart';
-import 'package:book_manager/utils/date_formatter.dart';
+import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/widgets/book_search_dialog.dart';
+import 'package:book_manager/widgets/date_picker_field.dart';
+import 'package:book_manager/widgets/purchase_info_fields.dart';
+import 'package:book_manager/widgets/purchase_info_section.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -35,6 +39,9 @@ class BookFormScreen extends HookConsumerWidget {
     final startedAt = useState<DateTime?>(book?.startedAt);
     final completedAt = useState<DateTime?>(book?.completedAt);
     final rating = useState<int?>(book?.rating);
+    // 登録時に購入情報も一緒に記録するか（編集時は詳細画面から管理する）
+    final recordPurchase = useState(false);
+    final purchaseDraft = useState(const PurchaseInfoDraft());
 
     // coverUrlControllerの変更を監視してリビルドをトリガー
     useListenable(coverUrlController);
@@ -196,13 +203,13 @@ class BookFormScreen extends HookConsumerWidget {
             // 日付ピッカーフィールド
             if (selectedStatus.value == ReadingStatus.reading ||
                 selectedStatus.value == ReadingStatus.completed)
-              _DatePickerField(
+              DatePickerField(
                 label: AppStrings.startedDate,
                 date: startedAt.value,
                 onDateChanged: (date) => startedAt.value = date,
               ),
             if (selectedStatus.value == ReadingStatus.completed)
-              _DatePickerField(
+              DatePickerField(
                 label: AppStrings.completedDate,
                 date: completedAt.value,
                 onDateChanged: (date) => completedAt.value = date,
@@ -222,6 +229,46 @@ class BookFormScreen extends HookConsumerWidget {
             ],
 
             const SizedBox(height: 16),
+
+            // 購入情報（編集時）。1冊に複数あるため、詳細画面と同じ一覧から
+            // 追加・修正・削除する（この画面の保存ボタンとは別にすぐ保存される）
+            if (isEditing) ...[
+              PurchaseInfoSection(bookId: book!.id),
+              const SizedBox(height: 24),
+            ],
+
+            // 購入情報（登録時のみ。未購入の本には付けない）
+            if (!isEditing &&
+                selectedStatus.value != ReadingStatus.wishlist) ...[
+              SwitchListTile(
+                title: const Text(AppStrings.recordPurchaseInfoOnAdd),
+                value: recordPurchase.value,
+                contentPadding: EdgeInsets.zero,
+                onChanged: (value) {
+                  if (value) {
+                    // 支払額は本の価格、購入日は今日を初期値にする
+                    final now = DateTime.now();
+                    purchaseDraft.value = purchaseDraft.value.copyWith(
+                      price:
+                          purchaseDraft.value.price ??
+                          int.tryParse(priceController.text),
+                      purchasedAt:
+                          purchaseDraft.value.purchasedAt ??
+                          DateTime(now.year, now.month, now.day),
+                    );
+                  }
+                  recordPurchase.value = value;
+                },
+              ),
+              if (recordPurchase.value) ...[
+                const SizedBox(height: 8),
+                PurchaseInfoFields(
+                  value: purchaseDraft.value,
+                  onChanged: (value) => purchaseDraft.value = value,
+                ),
+              ],
+              const SizedBox(height: 24),
+            ],
 
             // 表紙プレビュー
             if (coverUrlController.text.isNotEmpty) ...[
@@ -251,6 +298,10 @@ class BookFormScreen extends HookConsumerWidget {
                       startedAt.value,
                       completedAt.value,
                       rating.value,
+                      recordPurchase.value &&
+                              selectedStatus.value != ReadingStatus.wishlist
+                          ? purchaseDraft.value
+                          : null,
                       isLoading,
                     ),
               icon: isLoading.value
@@ -281,6 +332,7 @@ class BookFormScreen extends HookConsumerWidget {
     DateTime? startedAt,
     DateTime? completedAt,
     int? rating,
+    PurchaseInfoDraft? purchase,
     ValueNotifier<bool> isLoading,
   ) async {
     if (!formKey.currentState!.validate()) {
@@ -307,7 +359,7 @@ class BookFormScreen extends HookConsumerWidget {
           ),
         );
       } else {
-        await notifier.addBook(
+        final added = await notifier.addBook(
           title: title.trim(),
           author: author.trim(),
           isbn: isbn.trim().isEmpty ? null : isbn.trim(),
@@ -318,6 +370,11 @@ class BookFormScreen extends HookConsumerWidget {
           completedAt: completedAt,
           rating: rating,
         );
+        if (purchase != null) {
+          await ref
+              .read(purchaseInfoRepositoryProvider)
+              .addPurchaseInfo(bookId: added.id, draft: purchase);
+        }
       }
 
       if (context.mounted) {
@@ -342,47 +399,6 @@ class BookFormScreen extends HookConsumerWidget {
     } finally {
       isLoading.value = false;
     }
-  }
-}
-
-class _DatePickerField extends HookWidget {
-  const _DatePickerField({
-    required this.label,
-    required this.date,
-    required this.onDateChanged,
-  });
-  final String label;
-  final DateTime? date;
-  final ValueChanged<DateTime?> onDateChanged;
-
-  @override
-  Widget build(BuildContext context) {
-    final displayText = date != null ? formatDate(date!) : AppStrings.notSet;
-
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 16),
-      child: InkWell(
-        onTap: () async {
-          final picked = await showDatePicker(
-            context: context,
-            initialDate: date ?? DateTime.now(),
-            firstDate: DateTime(2000),
-            lastDate: DateTime.now(),
-          );
-          if (picked != null) {
-            onDateChanged(picked);
-          }
-        },
-        child: InputDecorator(
-          decoration: InputDecoration(
-            labelText: label,
-            border: const OutlineInputBorder(),
-            suffixIcon: const Icon(Icons.calendar_today),
-          ),
-          child: Text(displayText),
-        ),
-      ),
-    );
   }
 }
 

@@ -1,6 +1,8 @@
 import 'package:book_manager/models/book.dart';
+import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -25,9 +27,19 @@ class _FakeBooksNotifier extends BooksNotifier {
     current = current.copyWith(isFavorite: !book.isFavorite);
     state = AsyncData([current]);
   }
+
+  @override
+  Future<void> updateBook(Book book) async {
+    current = book;
+    state = AsyncData([current]);
+  }
 }
 
-Future<_FakeBooksNotifier> _pumpDetail(WidgetTester tester, Book book) async {
+Future<_FakeBooksNotifier> _pumpDetail(
+  WidgetTester tester,
+  Book book, {
+  List<PurchaseInfo> purchases = const [],
+}) async {
   tester.view.physicalSize = const Size(800, 2000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -39,6 +51,7 @@ Future<_FakeBooksNotifier> _pumpDetail(WidgetTester tester, Book book) async {
         bookByIdProvider(book.id).overrideWith((ref) async => notifier.current),
         bookMemosProvider(book.id).overrideWith((ref) async => []),
         readingHistoriesProvider(book.id).overrideWith((ref) async => []),
+        purchaseInfosProvider(book.id).overrideWith((ref) async => purchases),
       ],
       child: MaterialApp(home: BookDetailScreen(bookId: book.id)),
     ),
@@ -124,5 +137,143 @@ void main() {
     expect(notifier.current.isFavorite, isTrue);
     expect(find.byTooltip('お気に入りから外す'), findsOneWidget);
     expect(find.byIcon(Icons.favorite), findsOneWidget);
+  });
+
+  testWidgets('購入情報が無いときはその旨を表示する', (WidgetTester tester) async {
+    await _pumpDetail(tester, _book());
+
+    expect(find.text('購入情報'), findsOneWidget);
+    expect(find.text('購入情報はまだありません'), findsOneWidget);
+  });
+
+  testWidgets('購入情報を形態・購入先・読み放題・支払額つきで表示する', (WidgetTester tester) async {
+    await _pumpDetail(
+      tester,
+      _book(),
+      purchases: [
+        PurchaseInfo.fromDraft(
+          id: 1,
+          bookId: 'x',
+          draft: PurchaseInfoDraft(
+            platform: BookPlatform.amazon,
+            purchasedAt: DateTime(2025, 6, 15),
+            price: 1980,
+          ),
+        ),
+        PurchaseInfo.fromDraft(
+          id: 2,
+          bookId: 'x',
+          draft: const PurchaseInfoDraft(
+            format: BookFormat.ebook,
+            platform: BookPlatform.kindle,
+            subscription: SubscriptionService.kindlePlus,
+          ),
+        ),
+      ],
+    );
+
+    expect(find.text('紙の本（Amazon）'), findsOneWidget);
+    expect(find.text('2025/06/15'), findsOneWidget);
+    expect(find.text('¥1,980'), findsOneWidget);
+    expect(find.text('電子書籍（Kindle）'), findsOneWidget);
+    expect(find.text('Kindle+'), findsOneWidget);
+  });
+
+  testWidgets('「購入した」の後に購入情報を記録する導線を出す', (WidgetTester tester) async {
+    await _pumpDetail(tester, _book(status: ReadingStatus.wishlist));
+
+    await tester.tap(find.text('購入した'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(SnackBarAction, '購入情報を記録'), findsOneWidget);
+  });
+
+  group('詳細情報のその場での修正', () {
+    testWidgets('価格を鉛筆ボタンから修正できる', (WidgetTester tester) async {
+      final notifier = await _pumpDetail(tester, _book(price: 1980));
+
+      await tester.tap(find.byTooltip('価格を編集'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextFormField),
+        ),
+        '1500',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, '保存'));
+      await tester.pumpAndSettle();
+
+      expect(notifier.current.price, 1500);
+      expect(_priceValue('¥1,500'), findsOneWidget);
+    });
+
+    testWidgets('価格を空にすると未設定になる', (WidgetTester tester) async {
+      final notifier = await _pumpDetail(tester, _book(price: 1980));
+
+      await tester.tap(find.byTooltip('価格を編集'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextFormField),
+        ),
+        '',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, '保存'));
+      await tester.pumpAndSettle();
+
+      expect(notifier.current.price, isNull);
+      expect(_priceValue('未設定'), findsOneWidget);
+    });
+
+    testWidgets('大きすぎる価格はエラーを出して保存しない', (WidgetTester tester) async {
+      final notifier = await _pumpDetail(tester, _book(price: 1980));
+
+      await tester.tap(find.byTooltip('価格を編集'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextFormField),
+        ),
+        '99999999999999999999',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, '保存'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('価格が大きすぎます'), findsOneWidget);
+      expect(notifier.current.price, 1980);
+    });
+
+    testWidgets('ISBN を修正でき、キャンセルすると変わらない', (WidgetTester tester) async {
+      final notifier = await _pumpDetail(tester, _book());
+
+      await tester.tap(find.byTooltip('ISBNを編集'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextFormField),
+        ),
+        ' 9784101010014 ',
+      );
+      await tester.tap(find.widgetWithText(FilledButton, '保存'));
+      await tester.pumpAndSettle();
+      expect(notifier.current.isbn, '9784101010014');
+
+      await tester.tap(find.byTooltip('ISBNを編集'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextFormField),
+        ),
+        'xxx',
+      );
+      await tester.tap(find.text('キャンセル'));
+      await tester.pumpAndSettle();
+      expect(notifier.current.isbn, '9784101010014');
+    });
   });
 }

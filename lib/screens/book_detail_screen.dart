@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/book_memo.dart';
@@ -7,7 +9,10 @@ import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/screens/memo_form_screen.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/date_formatter.dart';
+import 'package:book_manager/widgets/purchase_info_section.dart';
 import 'package:book_manager/widgets/star_rating.dart';
+import 'package:book_manager/widgets/text_edit_dialog.dart';
+import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -189,6 +194,11 @@ class BookDetailScreen extends ConsumerWidget {
 
                 const SizedBox(height: 16),
 
+                // 購入情報
+                PurchaseInfoSection(bookId: book.id),
+
+                const SizedBox(height: 16),
+
                 // メモセクション
                 _buildMemosSection(context, ref),
 
@@ -243,15 +253,17 @@ class BookDetailScreen extends ConsumerWidget {
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const Divider(),
-            _buildInfoRow(
+            _buildEditableTextRow(
               context,
-              AppStrings.isbn,
-              book.isbn ?? AppStrings.notSet,
+              label: AppStrings.isbn,
+              value: book.isbn,
+              onEdit: () => _editIsbn(context, ref, book),
             ),
-            _buildInfoRow(
+            _buildEditableTextRow(
               context,
-              AppStrings.price,
-              book.price != null ? formatYen(book.price!) : AppStrings.notSet,
+              label: AppStrings.price,
+              value: book.price != null ? formatYen(book.price!) : null,
+              onEdit: () => _editPrice(context, ref, book),
             ),
             _buildInfoRow(
               context,
@@ -532,6 +544,93 @@ class BookDetailScreen extends ConsumerWidget {
     );
   }
 
+  /// 値と鉛筆ボタンを並べた行（未設定なら「未設定」をグレーで表示）
+  Widget _buildEditableTextRow(
+    BuildContext context, {
+    required String label,
+    required String? value,
+    required VoidCallback onEdit,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 100,
+            child: Text(
+              label,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: Colors.grey[600]),
+            ),
+          ),
+          Expanded(
+            child: Text(
+              value ?? AppStrings.notSet,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: value == null ? Colors.grey : null),
+            ),
+          ),
+          IconButton(
+            onPressed: onEdit,
+            icon: Icon(
+              Icons.edit,
+              size: 20,
+              color: Theme.of(context).colorScheme.primary,
+            ),
+            tooltip: AppStrings.editItem(label),
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _editIsbn(BuildContext context, WidgetRef ref, Book book) async {
+    final text = await showTextEditDialog(
+      context,
+      title: AppStrings.editItem(AppStrings.isbn),
+      label: AppStrings.isbn,
+      initialValue: book.isbn ?? '',
+      hintText: AppStrings.isbnHint,
+    );
+    if (text == null) {
+      return;
+    }
+    await _saveBook(ref, book.copyWith(isbn: text.isEmpty ? null : text));
+  }
+
+  Future<void> _editPrice(
+    BuildContext context,
+    WidgetRef ref,
+    Book book,
+  ) async {
+    final text = await showTextEditDialog(
+      context,
+      title: AppStrings.editItem(AppStrings.price),
+      label: AppStrings.price,
+      initialValue: book.price?.toString() ?? '',
+      hintText: AppStrings.priceHint,
+      prefixText: AppStrings.pricePrefix,
+      keyboardType: TextInputType.number,
+      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+      validator: (value) {
+        if (value != null && value.isNotEmpty && int.tryParse(value) == null) {
+          return AppStrings.priceTooLarge;
+        }
+        return null;
+      },
+    );
+    if (text == null) {
+      return;
+    }
+    await _saveBook(ref, book.copyWith(price: int.tryParse(text)));
+  }
+
+  Future<void> _saveBook(WidgetRef ref, Book book) async {
+    await ref.read(booksProvider.notifier).updateBook(book);
+    ref.invalidate(bookByIdProvider(bookId));
+  }
+
   Widget _buildEditableDateRow(
     BuildContext context,
     String label,
@@ -705,9 +804,16 @@ class BookDetailScreen extends ConsumerWidget {
   ) async {
     await _updateStatus(ref, book.id, ReadingStatus.tsundoku);
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(AppStrings.movedToTsundoku)));
+      // 続けて購入情報（購入日・購入先など）を記録できるようにする
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(AppStrings.movedToTsundoku),
+          action: SnackBarAction(
+            label: AppStrings.recordPurchaseInfo,
+            onPressed: () => unawaited(openPurchaseInfoForm(context, book.id)),
+          ),
+        ),
+      );
     }
   }
 

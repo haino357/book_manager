@@ -40,7 +40,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
   }
 
   /// 本を追加
-  Future<void> addBook({
+  Future<Book> addBook({
     required String title,
     required String author,
     String? isbn,
@@ -52,7 +52,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     int? price,
   }) async {
     final repository = ref.read(bookRepositoryProvider);
-    await repository.addBook(
+    final book = await repository.addBook(
       title: title,
       author: author,
       isbn: isbn,
@@ -64,6 +64,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
       price: price,
     );
     ref.invalidateSelf();
+    return book;
   }
 
   /// 本を更新
