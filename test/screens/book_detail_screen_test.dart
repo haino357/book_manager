@@ -6,14 +6,37 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-Future<void> _pumpDetail(WidgetTester tester, Book book) async {
+/// 詳細画面の本をメモリ上で保持し、更新を反映するNotifier（DBに触れない）
+class _FakeBooksNotifier extends BooksNotifier {
+  _FakeBooksNotifier(this.current);
+  Book current;
+
+  @override
+  Future<List<Book>> build() async => [current];
+
+  @override
+  Future<void> updateBookStatus(String bookId, ReadingStatus status) async {
+    current = current.copyWith(status: status);
+    state = AsyncData([current]);
+  }
+
+  @override
+  Future<void> toggleFavorite(Book book) async {
+    current = current.copyWith(isFavorite: !book.isFavorite);
+    state = AsyncData([current]);
+  }
+}
+
+Future<_FakeBooksNotifier> _pumpDetail(WidgetTester tester, Book book) async {
   tester.view.physicalSize = const Size(800, 2000);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
+  final notifier = _FakeBooksNotifier(book);
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
-        bookByIdProvider(book.id).overrideWith((ref) async => book),
+        booksProvider.overrideWith(() => notifier),
+        bookByIdProvider(book.id).overrideWith((ref) async => notifier.current),
         bookMemosProvider(book.id).overrideWith((ref) async => []),
         readingHistoriesProvider(book.id).overrideWith((ref) async => []),
       ],
@@ -21,16 +44,22 @@ Future<void> _pumpDetail(WidgetTester tester, Book book) async {
     ),
   );
   await tester.pumpAndSettle();
+  return notifier;
 }
 
-Book _book({int? price}) {
+Book _book({
+  int? price,
+  ReadingStatus status = ReadingStatus.tsundoku,
+  bool isFavorite = false,
+}) {
   return Book(
     id: 'x',
     title: 'こころ',
     author: '夏目漱石',
-    status: ReadingStatus.tsundoku,
+    status: status,
     createdAt: DateTime(2026),
     price: price,
+    isFavorite: isFavorite,
   );
 }
 
@@ -63,5 +92,37 @@ void main() {
     );
     expect(button.selected, {ReadingStatus.tsundoku});
     expect(button.segments.map((s) => s.value), ReadingStatus.values);
+  });
+
+  testWidgets('未購入の本は「購入した」で積読に移せる', (WidgetTester tester) async {
+    final notifier = await _pumpDetail(
+      tester,
+      _book(status: ReadingStatus.wishlist),
+    );
+
+    await tester.tap(find.text('購入した'));
+    await tester.pumpAndSettle();
+
+    expect(notifier.current.status, ReadingStatus.tsundoku);
+    expect(find.text('積読に移しました'), findsOneWidget);
+    // 積読になったのでボタンは消える
+    expect(find.text('購入した'), findsNothing);
+  });
+
+  testWidgets('未購入以外の本には「購入した」ボタンを出さない', (WidgetTester tester) async {
+    await _pumpDetail(tester, _book());
+
+    expect(find.text('購入した'), findsNothing);
+  });
+
+  testWidgets('AppBar のハートでお気に入りを切り替えられる', (WidgetTester tester) async {
+    final notifier = await _pumpDetail(tester, _book());
+
+    await tester.tap(find.byTooltip('お気に入りに追加'));
+    await tester.pumpAndSettle();
+
+    expect(notifier.current.isFavorite, isTrue);
+    expect(find.byTooltip('お気に入りから外す'), findsOneWidget);
+    expect(find.byIcon(Icons.favorite), findsOneWidget);
   });
 }

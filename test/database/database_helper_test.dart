@@ -78,12 +78,15 @@ void main() {
     await deleteDatabase(dbPath);
   });
 
-  test('新規作成時に reading_logs テーブルと price カラムが作られる', () async {
+  test('新規作成時に reading_logs テーブルと price・is_favorite カラムが作られる', () async {
     final db = await DatabaseHelper().database;
 
-    expect(await db.getVersion(), 7);
+    expect(await db.getVersion(), DatabaseHelper.databaseVersion);
     final columns = await db.rawQuery('PRAGMA table_info(books)');
-    expect(columns.map((c) => c['name']), contains('price'));
+    expect(
+      columns.map((c) => c['name']),
+      containsAll(['price', 'is_favorite']),
+    );
     final tables = await db.query(
       'sqlite_master',
       where: 'type = ? AND name = ?',
@@ -104,7 +107,7 @@ void main() {
     final helper = DatabaseHelper();
     final db = await helper.database;
 
-    expect(await db.getVersion(), 7);
+    expect(await db.getVersion(), DatabaseHelper.databaseVersion);
     final book = await helper.queryById('book-1');
     expect(book?['rating'], 4);
 
@@ -116,7 +119,7 @@ void main() {
     expect(id, greaterThan(0));
   });
 
-  test('v6 から v7 へのマイグレーションで price カラムが追加され、旧「未読」が積読に移る', () async {
+  test('v6 からのマイグレーションで price カラムが追加され、旧「未読」が積読に移る', () async {
     final v6 = await openDatabase(
       dbPath,
       version: 6,
@@ -141,7 +144,7 @@ void main() {
     final helper = DatabaseHelper();
     final db = await helper.database;
 
-    expect(await db.getVersion(), 7);
+    expect(await db.getVersion(), DatabaseHelper.databaseVersion);
     final existing = await helper.queryById('book-1');
     expect(existing?['status'], 2);
     expect(existing?['price'], isNull);
@@ -153,6 +156,42 @@ void main() {
     final updated = await helper.queryById('book-1');
     expect(updated?['status'], 3);
     expect(updated?['price'], 1980);
+  });
+
+  test('v7 から v8 へのマイグレーションで既存の本はお気に入りでない状態になる', () async {
+    final v7 = await openDatabase(
+      dbPath,
+      version: 7,
+      onCreate: (db, version) async {
+        await _createV5Schema(db, version);
+        await db.execute('ALTER TABLE books ADD COLUMN price INTEGER');
+        await db.execute('''
+          CREATE TABLE reading_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date INTEGER NOT NULL,
+            book_id TEXT,
+            created_at INTEGER NOT NULL,
+            FOREIGN KEY (book_id) REFERENCES books (id) ON DELETE SET NULL
+          )
+        ''');
+      },
+    );
+    await v7.insert('books', {
+      ..._bookRow('book-1'),
+      'status': 3,
+      'price': 980,
+    });
+    await v7.close();
+
+    final helper = DatabaseHelper();
+    final book = await helper.queryById('book-1');
+
+    expect(book?['is_favorite'], 0);
+    expect(book?['status'], 3);
+    expect(book?['price'], 980);
+
+    await helper.update({...book!, 'is_favorite': 1});
+    expect((await helper.queryById('book-1'))?['is_favorite'], 1);
   });
 
   test('本を削除しても読書記録は残り、book_id が NULL になる', () async {

@@ -11,7 +11,11 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 7;
+  static const _databaseVersion = 8;
+
+  /// 現在のスキーマバージョン（テストでマイグレーション後のバージョンを確認する用）
+  @visibleForTesting
+  static const databaseVersion = _databaseVersion;
 
   static const tableName = 'books';
   static const readingHistoriesTable = 'reading_histories';
@@ -56,7 +60,8 @@ class DatabaseHelper {
         started_at INTEGER,
         completed_at INTEGER,
         rating INTEGER,
-        price INTEGER
+        price INTEGER,
+        is_favorite INTEGER NOT NULL DEFAULT 0
       )
     ''');
     await db.execute('''
@@ -171,6 +176,11 @@ class DatabaseHelper {
         {'status': 3},
         where: 'status = ?',
         whereArgs: [0],
+      );
+    }
+    if (oldVersion < 8) {
+      await db.execute(
+        'ALTER TABLE $tableName ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0',
       );
     }
   }

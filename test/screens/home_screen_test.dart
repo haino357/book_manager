@@ -1,16 +1,25 @@
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/screens/home_screen.dart';
+import 'package:book_manager/widgets/book_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 class _FakeBooksNotifier extends BooksNotifier {
-  _FakeBooksNotifier(this._books);
+  _FakeBooksNotifier(List<Book> books) : _books = [...books];
   final List<Book> _books;
 
   @override
   Future<List<Book>> build() async => _books;
+
+  /// DBに触れず、メモリ上で切り替える
+  @override
+  Future<void> toggleFavorite(Book book) async {
+    final index = _books.indexWhere((b) => b.id == book.id);
+    _books[index] = book.copyWith(isFavorite: !book.isFavorite);
+    state = AsyncData([..._books]);
+  }
 }
 
 Book _book(String id, ReadingStatus status, {int? price}) {
@@ -79,5 +88,45 @@ void main() {
     await tester.tap(find.widgetWithText(FilterChip, '読了'));
     await tester.pumpAndSettle();
     expect(find.textContaining('価格未入力'), findsNothing);
+  });
+
+  testWidgets('カードのハートでお気に入りにし、お気に入りで絞り込める', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _buildApp([
+        _book('こころ', ReadingStatus.reading),
+        _book('坊っちゃん', ReadingStatus.completed),
+      ]),
+    );
+    await tester.pumpAndSettle();
+
+    // こころのカードのハートを押す
+    await tester.tap(
+      find.descendant(
+        of: find.ancestor(
+          of: find.text('こころ'),
+          matching: find.byType(BookCard),
+        ),
+        matching: find.byTooltip('お気に入りに追加'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilterChip, 'お気に入り'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('こころ'), findsOneWidget);
+    expect(find.text('坊っちゃん'), findsNothing);
+  });
+
+  testWidgets('お気に入りが無いときは該当なしの表示にする', (WidgetTester tester) async {
+    await tester.pumpWidget(_buildApp([_book('こころ', ReadingStatus.reading)]));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.widgetWithText(FilterChip, 'お気に入り'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(BookCard), findsNothing);
+    expect(find.text('本がまだありません'), findsNothing);
+    expect(find.text('該当する本が見つかりません'), findsOneWidget);
   });
 }

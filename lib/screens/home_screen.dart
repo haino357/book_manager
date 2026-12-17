@@ -95,12 +95,15 @@ class HomeScreen extends HookConsumerWidget {
                       .isNotEmpty;
                   final hasStatusFilter =
                       ref.read(selectedStatusFilterProvider) != null;
-                  if (hasQuery || hasStatusFilter) {
+                  final hasFavoriteFilter = ref.read(
+                    favoriteOnlyFilterProvider,
+                  );
+                  if (hasQuery || hasStatusFilter || hasFavoriteFilter) {
                     return _buildNoResultsState(context);
                   }
                   return _buildEmptyState(context);
                 }
-                return _buildBookGrid(context, books);
+                return _buildBookGrid(context, ref, books);
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, stackTrace) => Center(
@@ -173,7 +176,7 @@ class HomeScreen extends HookConsumerWidget {
     );
   }
 
-  Widget _buildBookGrid(BuildContext context, List<Book> books) {
+  Widget _buildBookGrid(BuildContext context, WidgetRef ref, List<Book> books) {
     return GridView.builder(
       padding: const EdgeInsets.all(16),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
@@ -188,6 +191,8 @@ class HomeScreen extends HookConsumerWidget {
         return BookCard(
           book: book,
           onTap: () => _navigateToDetail(context, book.id),
+          onFavoriteToggle: () =>
+              unawaited(ref.read(booksProvider.notifier).toggleFavorite(book)),
         );
       },
     );

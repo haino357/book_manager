@@ -24,6 +24,15 @@ class BookDetailScreen extends ConsumerWidget {
         title: const Text('本の詳細'),
         centerTitle: true,
         actions: [
+          if (bookAsync.valueOrNull case final book?)
+            IconButton(
+              onPressed: () => _toggleFavorite(ref, book),
+              tooltip: book.isFavorite ? 'お気に入りから外す' : 'お気に入りに追加',
+              icon: Icon(
+                book.isFavorite ? Icons.favorite : Icons.favorite_border,
+                color: book.isFavorite ? Colors.pinkAccent : null,
+              ),
+            ),
           bookAsync.whenOrNull(
                 data: (book) => book != null
                     ? PopupMenuButton<String>(
@@ -141,6 +150,17 @@ class BookDetailScreen extends ConsumerWidget {
                   },
                 ),
                 const SizedBox(height: 16),
+
+                // 購入したボタン（未購入のときのみ。積読に移す）
+                if (book.status == ReadingStatus.wishlist)
+                  SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: () => _markAsPurchased(context, ref, book),
+                      icon: const Icon(Icons.shopping_bag_outlined),
+                      label: const Text('購入した'),
+                    ),
+                  ),
 
                 // もう一度読むボタン（completedステータス時のみ）
                 if (book.status == ReadingStatus.completed)
@@ -636,6 +656,24 @@ class BookDetailScreen extends ConsumerWidget {
   ) async {
     await ref.read(booksProvider.notifier).updateBookStatus(bookId, status);
     ref.invalidate(bookByIdProvider(bookId));
+  }
+
+  Future<void> _toggleFavorite(WidgetRef ref, Book book) async {
+    await ref.read(booksProvider.notifier).toggleFavorite(book);
+    ref.invalidate(bookByIdProvider(bookId));
+  }
+
+  /// 未購入の本を購入済み（積読）にする
+  Future<void> _markAsPurchased(
+    BuildContext context,
+    WidgetRef ref,
+    Book book,
+  ) async {
+    await _updateStatus(ref, book.id, ReadingStatus.tsundoku);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('積読に移しました')));
+    }
   }
 
   Future<void> _updateRating(WidgetRef ref, Book book, int? rating) async {
