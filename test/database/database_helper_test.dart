@@ -194,6 +194,41 @@ void main() {
     expect((await helper.queryById('book-1'))?['is_favorite'], 1);
   });
 
+  test('v8 から v9 へのマイグレーションで購入情報テーブルが追加される', () async {
+    final v8 = await openDatabase(
+      dbPath,
+      version: 8,
+      onCreate: (db, version) async {
+        await _createV5Schema(db, version);
+        await db.execute('ALTER TABLE books ADD COLUMN price INTEGER');
+        await db.execute(
+          'ALTER TABLE books ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0',
+        );
+        await db.execute('''
+          CREATE TABLE reading_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date INTEGER NOT NULL,
+            book_id TEXT,
+            created_at INTEGER NOT NULL,
+            FOREIGN KEY (book_id) REFERENCES books (id) ON DELETE SET NULL
+          )
+        ''');
+      },
+    );
+    await v8.insert('books', {..._bookRow('book-1'), 'is_favorite': 1});
+    await v8.close();
+
+    final helper = DatabaseHelper();
+    final db = await helper.database;
+    expect(await db.getVersion(), DatabaseHelper.databaseVersion);
+    expect((await helper.queryById('book-1'))?['is_favorite'], 1);
+
+    await helper.insertPurchaseInfo({'book_id': 'book-1', 'format': 1});
+    final purchases = await helper.queryPurchaseInfosByBookId('book-1');
+    expect(purchases.single['format'], 1);
+    expect(purchases.single['subscription'], 0);
+  });
+
   test('本を削除しても読書記録は残り、book_id が NULL になる', () async {
     final helper = DatabaseHelper();
     await helper.insert(_bookRow('book-1'));

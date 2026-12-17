@@ -11,7 +11,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 8;
+  static const _databaseVersion = 9;
 
   /// 現在のスキーマバージョン（テストでマイグレーション後のバージョンを確認する用）
   @visibleForTesting
@@ -21,6 +21,7 @@ class DatabaseHelper {
   static const readingHistoriesTable = 'reading_histories';
   static const bookMemosTable = 'book_memos';
   static const readingLogsTable = 'reading_logs';
+  static const purchaseInfoTable = 'purchase_info';
 
   // シングルトンインスタンス
   static DatabaseHelper? _instance;
@@ -88,6 +89,31 @@ class DatabaseHelper {
       )
     ''');
     await _createReadingLogsTable(db);
+    await _createPurchaseInfoTable(db);
+  }
+
+  /// 購入情報テーブルを作成（v9で追加）
+  ///
+  /// 1冊に複数の購入情報を持てる。本を削除したら購入情報も削除する。
+  Future<void> _createPurchaseInfoTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE $purchaseInfoTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        book_id TEXT NOT NULL,
+        format INTEGER NOT NULL,
+        platform INTEGER,
+        custom_platform TEXT,
+        subscription INTEGER NOT NULL DEFAULT 0,
+        purchased_at INTEGER,
+        price INTEGER,
+        note TEXT,
+        FOREIGN KEY (book_id) REFERENCES $tableName (id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX idx_${purchaseInfoTable}_book_id '
+      'ON $purchaseInfoTable (book_id)',
+    );
   }
 
   /// 読書記録テーブルを作成（v6で追加）
@@ -182,6 +208,9 @@ class DatabaseHelper {
       await db.execute(
         'ALTER TABLE $tableName ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0',
       );
+    }
+    if (oldVersion < 9) {
+      await _createPurchaseInfoTable(db);
     }
   }
 
@@ -344,6 +373,42 @@ class DatabaseHelper {
   Future<int> deleteReadingLog(int id) async {
     final db = await database;
     return await db.delete(readingLogsTable, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// 購入情報を挿入
+  Future<int> insertPurchaseInfo(Map<String, dynamic> row) async {
+    final db = await database;
+    return await db.insert(purchaseInfoTable, row);
+  }
+
+  /// 本IDで購入情報を取得（購入日の古い順。購入日なしは最後）
+  Future<List<Map<String, dynamic>>> queryPurchaseInfosByBookId(
+    String bookId,
+  ) async {
+    final db = await database;
+    return await db.query(
+      purchaseInfoTable,
+      where: 'book_id = ?',
+      whereArgs: [bookId],
+      orderBy: 'purchased_at IS NULL, purchased_at ASC, id ASC',
+    );
+  }
+
+  /// 購入情報を更新
+  Future<int> updatePurchaseInfo(Map<String, dynamic> row) async {
+    final db = await database;
+    return await db.update(
+      purchaseInfoTable,
+      row,
+      where: 'id = ?',
+      whereArgs: [row['id']],
+    );
+  }
+
+  /// 購入情報を削除
+  Future<int> deletePurchaseInfo(int id) async {
+    final db = await database;
+    return await db.delete(purchaseInfoTable, where: 'id = ?', whereArgs: [id]);
   }
 
   /// テスト用: 開いているデータベースを閉じ、次回アクセス時に開き直させる

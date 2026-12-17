@@ -1,7 +1,10 @@
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/book_search_result.dart';
+import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/providers/book_search_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/purchase_info_provider.dart';
+import 'package:book_manager/repositories/purchase_info_repository.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -15,7 +18,7 @@ class _FakeBooksNotifier extends BooksNotifier {
   Future<List<Book>> build() async => [];
 
   @override
-  Future<void> addBook({
+  Future<Book> addBook({
     required String title,
     required String author,
     String? isbn,
@@ -27,6 +30,29 @@ class _FakeBooksNotifier extends BooksNotifier {
     int? price,
   }) async {
     added.add((title: title, status: status, price: price));
+    return Book(
+      id: 'new-book',
+      title: title,
+      author: author,
+      status: status,
+      createdAt: DateTime(2026),
+      price: price,
+    );
+  }
+}
+
+/// 追加された購入情報を記録するだけのリポジトリ（DBに触れない）
+class FakePurchaseInfoRepository extends PurchaseInfoRepository {
+  final purchases = <PurchaseInfo>[];
+
+  @override
+  Future<PurchaseInfo> addPurchaseInfo({
+    required String bookId,
+    required PurchaseInfoDraft draft,
+  }) async {
+    final purchase = PurchaseInfo.fromDraft(bookId: bookId, draft: draft);
+    purchases.add(purchase);
+    return purchase;
   }
 }
 
@@ -40,9 +66,11 @@ class _FakeBookSearchNotifier extends BookSearchNotifier {
 
 void main() {
   late _FakeBooksNotifier booksNotifier;
+  late FakePurchaseInfoRepository purchaseRepository;
 
   setUp(() {
     booksNotifier = _FakeBooksNotifier();
+    purchaseRepository = FakePurchaseInfoRepository();
   });
 
   Future<void> pumpForm(WidgetTester tester, {Book? book}) async {
@@ -54,6 +82,7 @@ void main() {
         overrides: [
           booksProvider.overrideWith(() => booksNotifier),
           bookSearchProvider.overrideWith(_FakeBookSearchNotifier.new),
+          purchaseInfoRepositoryProvider.overrideWithValue(purchaseRepository),
         ],
         child: MaterialApp(home: BookFormScreen(book: book)),
       ),
@@ -163,5 +192,83 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  group('登録時の購入情報', () {
+    Finder recordSwitch() => find.widgetWithText(SwitchListTile, '購入情報も記録する');
+
+    testWidgets('スイッチを入れなければ購入情報は保存しない', (WidgetTester tester) async {
+      await pumpForm(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'タイトル *'),
+        'こころ',
+      );
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      expect(booksNotifier.added, hasLength(1));
+      expect(purchaseRepository.purchases, isEmpty);
+    });
+
+    testWidgets('スイッチを入れると本の価格を支払額の初期値にし、登録した本に購入情報を付ける', (
+      WidgetTester tester,
+    ) async {
+      await pumpForm(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'タイトル *'),
+        'こころ',
+      );
+      await tester.enterText(priceField(), '1980');
+      await tester.tap(recordSwitch());
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(
+          of: find.widgetWithText(TextFormField, '支払額'),
+          matching: find.text('1980'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.widgetWithText(ChoiceChip, '電子書籍'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Kindle'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      final purchase = purchaseRepository.purchases.single;
+      expect(purchase.bookId, 'new-book');
+      expect(purchase.format, BookFormat.ebook);
+      expect(purchase.platform, BookPlatform.kindle);
+      expect(purchase.price, 1980);
+      expect(purchase.purchasedAt, isNotNull);
+    });
+
+    testWidgets('未購入の本では購入情報の欄を出さない', (WidgetTester tester) async {
+      await pumpForm(tester);
+
+      await tester.tap(find.text('未購入'));
+      await tester.pumpAndSettle();
+
+      expect(recordSwitch(), findsNothing);
+    });
+
+    testWidgets('編集時は購入情報の欄を出さない', (WidgetTester tester) async {
+      await pumpForm(
+        tester,
+        book: Book(
+          id: 'x',
+          title: 'こころ',
+          author: '',
+          status: ReadingStatus.tsundoku,
+          createdAt: DateTime(2026),
+        ),
+      );
+
+      expect(recordSwitch(), findsNothing);
+    });
   });
 }

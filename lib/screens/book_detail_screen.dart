@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/book_memo.dart';
@@ -7,6 +9,7 @@ import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/screens/memo_form_screen.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/date_formatter.dart';
+import 'package:book_manager/widgets/purchase_info_section.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -186,6 +189,11 @@ class BookDetailScreen extends ConsumerWidget {
 
                 // 詳細情報
                 _buildInfoSection(context, ref, book),
+
+                const SizedBox(height: 16),
+
+                // 購入情報
+                PurchaseInfoSection(bookId: book.id),
 
                 const SizedBox(height: 16),
 
@@ -705,9 +713,16 @@ class BookDetailScreen extends ConsumerWidget {
   ) async {
     await _updateStatus(ref, book.id, ReadingStatus.tsundoku);
     if (context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text(AppStrings.movedToTsundoku)));
+      // 続けて購入情報（購入日・購入先など）を記録できるようにする
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text(AppStrings.movedToTsundoku),
+          action: SnackBarAction(
+            label: AppStrings.recordPurchaseInfo,
+            onPressed: () => unawaited(openPurchaseInfoForm(context, book.id)),
+          ),
+        ),
+      );
     }
   }
 
