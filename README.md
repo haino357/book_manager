@@ -6,7 +6,7 @@
 
 | 項目 | バージョン |
 |---|---|
-| Flutter | 3.50.2 (stable) |
+| Flutter | `.fvmrc` で指定（stable）。CI も同じバージョンを使う |
 | Dart | 3.14.0 |
 
 ## 対応OS

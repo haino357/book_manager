@@ -13,10 +13,21 @@ jobs:
     steps:
       - uses: actions/checkout@v6
 
+      # Flutter のバージョンは .fvmrc を正とし、ローカル（FVM）と CI でそろえる
+      - name: Read Flutter version from .fvmrc
+        id: fvm
+        run: |
+          version=$(jq -r '.flutter // empty' .fvmrc)
+          if [ -z "$version" ]; then
+            echo "::error file=.fvmrc::.fvmrc に flutter のバージョンがありません"
+            exit 1
+          fi
+          echo "flutter-version=$version" >> "$GITHUB_OUTPUT"
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
-          flutter-version: "3.50.2"
+          flutter-version: ${{ steps.fvm.outputs.flutter-version }}
           channel: "stable"
           cache: true
 

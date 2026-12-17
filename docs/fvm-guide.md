@@ -90,7 +90,7 @@ fvm remove 3.32.0
 
 | ファイル/フォルダ | 説明 |
 |---|---|
-| `.fvmrc` | プロジェクトのFlutterバージョン設定 |
+| `.fvmrc` | プロジェクトのFlutterバージョン設定（CI もこのバージョンを使う） |
 | `.fvm/` | FVM管理フォルダ（SDKへのシンボリックリンク含む） |
 | `.fvm/flutter_sdk` | Flutter SDKへのシンボリックリンク |
 
