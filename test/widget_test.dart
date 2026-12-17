@@ -23,9 +23,7 @@ ProviderScope createTestApp({UrlLauncher? urlLauncher}) {
           buildNumber: '1',
         );
       }),
-      urlLauncherProvider.overrideWithValue(
-        urlLauncher ?? (uri) async => true,
-      ),
+      urlLauncherProvider.overrideWithValue(urlLauncher ?? (uri) async => true),
     ],
     child: const BookManagerApp(),
   );
@@ -55,8 +53,9 @@ void main() {
     expect(find.text('読書管理'), findsOneWidget);
   });
 
-  testWidgets('Navigation bar displays all tab labels',
-      (WidgetTester tester) async {
+  testWidgets('Navigation bar displays all tab labels', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(createTestApp());
     await tester.pumpAndSettle();
 
@@ -67,8 +66,9 @@ void main() {
     expect(find.text('設定'), findsOneWidget);
   });
 
-  testWidgets('Tapping statistics tab shows statistics screen',
-      (WidgetTester tester) async {
+  testWidgets('Tapping statistics tab shows statistics screen', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(createTestApp());
     await tester.pumpAndSettle();
 
@@ -80,8 +80,9 @@ void main() {
     expect(find.widgetWithText(AppBar, '統計'), findsOneWidget);
   });
 
-  testWidgets('Tapping settings tab shows settings screen',
-      (WidgetTester tester) async {
+  testWidgets('Tapping settings tab shows settings screen', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(createTestApp());
     await tester.pumpAndSettle();
 
@@ -96,8 +97,9 @@ void main() {
     expect(find.text('1.0.0'), findsOneWidget);
   });
 
-  testWidgets('Tapping add button navigates to BookFormScreen',
-      (WidgetTester tester) async {
+  testWidgets('Tapping add button navigates to BookFormScreen', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(createTestApp());
     await tester.pumpAndSettle();
 
@@ -109,8 +111,9 @@ void main() {
     expect(find.byType(BookFormScreen), findsOneWidget);
   });
 
-  testWidgets('Tab state is preserved when switching tabs',
-      (WidgetTester tester) async {
+  testWidgets('Tab state is preserved when switching tabs', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(createTestApp());
     await tester.pumpAndSettle();
 
@@ -128,13 +131,13 @@ void main() {
     await tester.pumpAndSettle();
 
     // 検索テキストが保持されていることを確認
-    final textField =
-        tester.widget<TextField>(find.byType(TextField).first);
+    final textField = tester.widget<TextField>(find.byType(TextField).first);
     expect(textField.controller?.text, 'テスト検索');
   });
 
-  testWidgets('Tapping privacy policy opens its URL',
-      (WidgetTester tester) async {
+  testWidgets('Tapping privacy policy opens its URL', (
+    WidgetTester tester,
+  ) async {
     useTallSurface(tester);
     final openedUris = <Uri>[];
     await tester.pumpWidget(
@@ -155,8 +158,9 @@ void main() {
     expect(openedUris, [AppUrls.privacyPolicy]);
   });
 
-  testWidgets('Tapping terms of service opens its URL',
-      (WidgetTester tester) async {
+  testWidgets('Tapping terms of service opens its URL', (
+    WidgetTester tester,
+  ) async {
     useTallSurface(tester);
     final openedUris = <Uri>[];
     await tester.pumpWidget(
@@ -177,12 +181,11 @@ void main() {
     expect(openedUris, [AppUrls.termsOfService]);
   });
 
-  testWidgets('Shows a message when the URL cannot be opened',
-      (WidgetTester tester) async {
+  testWidgets('Shows a message when the URL cannot be opened', (
+    WidgetTester tester,
+  ) async {
     useTallSurface(tester);
-    await tester.pumpWidget(
-      createTestApp(urlLauncher: (uri) async => false),
-    );
+    await tester.pumpWidget(createTestApp(urlLauncher: (uri) async => false));
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('設定'));
@@ -193,8 +196,9 @@ void main() {
     expect(find.text('お問い合わせを開けませんでした'), findsOneWidget);
   });
 
-  testWidgets('Tapping license opens the license page',
-      (WidgetTester tester) async {
+  testWidgets('Tapping license opens the license page', (
+    WidgetTester tester,
+  ) async {
     await tester.pumpWidget(createTestApp());
     await tester.pumpAndSettle();
 

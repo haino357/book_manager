@@ -3,7 +3,6 @@ import 'package:sqflite/sqflite.dart';
 
 /// SQLiteデータベースヘルパー
 class DatabaseHelper {
-
   factory DatabaseHelper() {
     _instance ??= DatabaseHelper._internal();
     return _instance!;
@@ -83,9 +82,7 @@ class DatabaseHelper {
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     if (oldVersion < 2) {
-      await db.execute(
-        'ALTER TABLE $tableName ADD COLUMN started_at INTEGER',
-      );
+      await db.execute('ALTER TABLE $tableName ADD COLUMN started_at INTEGER');
       await db.execute('''
         CREATE TABLE $readingHistoriesTable (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -97,9 +94,7 @@ class DatabaseHelper {
       ''');
     }
     if (oldVersion < 3) {
-      await db.execute(
-        'ALTER TABLE $tableName ADD COLUMN memo TEXT',
-      );
+      await db.execute('ALTER TABLE $tableName ADD COLUMN memo TEXT');
     }
     if (oldVersion < 4) {
       await db.execute('''
@@ -149,20 +144,13 @@ class DatabaseHelper {
   /// 全ての本を取得
   Future<List<Map<String, dynamic>>> queryAll() async {
     final db = await database;
-    return await db.query(
-      tableName,
-      orderBy: 'created_at DESC',
-    );
+    return await db.query(tableName, orderBy: 'created_at DESC');
   }
 
   /// IDで本を取得
   Future<Map<String, dynamic>?> queryById(String id) async {
     final db = await database;
-    final results = await db.query(
-      tableName,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    final results = await db.query(tableName, where: 'id = ?', whereArgs: [id]);
     return results.isNotEmpty ? results.first : null;
   }
 
@@ -181,22 +169,13 @@ class DatabaseHelper {
   Future<int> update(Map<String, dynamic> row) async {
     final db = await database;
     final id = row['id'];
-    return await db.update(
-      tableName,
-      row,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.update(tableName, row, where: 'id = ?', whereArgs: [id]);
   }
 
   /// 本を削除
   Future<int> delete(String id) async {
     final db = await database;
-    return await db.delete(
-      tableName,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.delete(tableName, where: 'id = ?', whereArgs: [id]);
   }
 
   /// 読書履歴を挿入
@@ -235,9 +214,7 @@ class DatabaseHelper {
   }
 
   /// 本IDでメモを取得
-  Future<List<Map<String, dynamic>>> queryMemosByBookId(
-    String bookId,
-  ) async {
+  Future<List<Map<String, dynamic>>> queryMemosByBookId(String bookId) async {
     final db = await database;
     return await db.query(
       bookMemosTable,
@@ -262,11 +239,7 @@ class DatabaseHelper {
   /// メモを削除
   Future<int> deleteMemo(int id) async {
     final db = await database;
-    return await db.delete(
-      bookMemosTable,
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    return await db.delete(bookMemosTable, where: 'id = ?', whereArgs: [id]);
   }
 
   /// 本IDでメモを全削除

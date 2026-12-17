@@ -8,8 +8,10 @@ final bookMemoRepositoryProvider = Provider<BookMemoRepository>((ref) {
 });
 
 /// 特定の本のメモ一覧を取得するプロバイダー
-final bookMemosProvider =
-    FutureProvider.family<List<BookMemo>, String>((ref, bookId) async {
+final bookMemosProvider = FutureProvider.family<List<BookMemo>, String>((
+  ref,
+  bookId,
+) async {
   final repository = ref.read(bookMemoRepositoryProvider);
   return await repository.getMemosByBookId(bookId);
 });

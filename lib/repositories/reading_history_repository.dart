@@ -3,10 +3,8 @@ import 'package:book_manager/models/reading_history.dart';
 
 /// 読書履歴のリポジトリ（データアクセス層）
 class ReadingHistoryRepository {
-
-  ReadingHistoryRepository({
-    DatabaseHelper? dbHelper,
-  }) : _dbHelper = dbHelper ?? DatabaseHelper();
+  ReadingHistoryRepository({DatabaseHelper? dbHelper})
+    : _dbHelper = dbHelper ?? DatabaseHelper();
   final DatabaseHelper _dbHelper;
 
   /// 読書履歴を追加

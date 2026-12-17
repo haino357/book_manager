@@ -4,12 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// 本のカードウィジェット
 class BookCard extends StatelessWidget {
-
-  const BookCard({
-    super.key,
-    required this.book,
-    this.onTap,
-  });
+  const BookCard({super.key, required this.book, this.onTap});
   final Book book;
   final VoidCallback? onTap;
 
@@ -23,10 +18,7 @@ class BookCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // 表紙画像
-            Expanded(
-              flex: 3,
-              child: _buildCoverImage(),
-            ),
+            Expanded(flex: 3, child: _buildCoverImage()),
             // 本の情報
             Expanded(
               flex: 2,
@@ -38,9 +30,8 @@ class BookCard extends StatelessWidget {
                     // タイトル
                     Text(
                       book.title,
-                      style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                            fontWeight: FontWeight.bold,
-                          ),
+                      style: Theme.of(context).textTheme.titleSmall
+                          ?.copyWith(fontWeight: FontWeight.bold),
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
@@ -49,9 +40,8 @@ class BookCard extends StatelessWidget {
                     if (book.author.isNotEmpty)
                       Text(
                         book.author,
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                              color: Colors.grey[600],
-                            ),
+                        style: Theme.of(context).textTheme.bodySmall
+                            ?.copyWith(color: Colors.grey[600]),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -66,7 +56,8 @@ class BookCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               formatDate(book.completedAt!),
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
                                     color: Colors.green[600],
                                     fontSize: 10,
                                   ),
@@ -80,7 +71,8 @@ class BookCard extends StatelessWidget {
                           Flexible(
                             child: Text(
                               formatDate(book.startedAt!),
-                              style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
                                     color: Colors.blue[600],
                                     fontSize: 10,
                                   ),
@@ -117,19 +109,13 @@ class BookCard extends StatelessWidget {
     return Container(
       color: Colors.grey[200],
       child: Center(
-        child: Icon(
-          Icons.menu_book,
-          size: 48,
-          color: Colors.grey[400],
-        ),
+        child: Icon(Icons.menu_book, size: 48, color: Colors.grey[400]),
       ),
     );
   }
-
 }
 
 class _StatusChip extends StatelessWidget {
-
   const _StatusChip({required this.status});
   final ReadingStatus status;
 

@@ -3,9 +3,9 @@ const _sentinel = Object();
 
 /// 読書ステータス
 enum ReadingStatus {
-  unread,   // 未読
-  reading,  // 読書中
-  completed // 読了
+  unread, // 未読
+  reading, // 読書中
+  completed, // 読了
 }
 
 /// 読書ステータスの表示名を取得
@@ -48,7 +48,6 @@ extension ReadingStatusExtension on ReadingStatus {
 
 /// 本のモデル
 class Book {
-
   const Book({
     required this.id,
     required this.title,

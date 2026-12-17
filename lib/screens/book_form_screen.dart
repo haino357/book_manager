@@ -8,7 +8,6 @@ import 'package:material_ui/material_ui.dart';
 
 /// 本の登録・編集画面
 class BookFormScreen extends HookConsumerWidget {
-
   const BookFormScreen({super.key, this.book});
   final Book? book;
 
@@ -21,8 +20,9 @@ class BookFormScreen extends HookConsumerWidget {
     final titleController = useTextEditingController(text: book?.title ?? '');
     final authorController = useTextEditingController(text: book?.author ?? '');
     final isbnController = useTextEditingController(text: book?.isbn ?? '');
-    final coverUrlController =
-        useTextEditingController(text: book?.coverUrl ?? '');
+    final coverUrlController = useTextEditingController(
+      text: book?.coverUrl ?? '',
+    );
 
     final selectedStatus = useState(book?.status ?? ReadingStatus.unread);
     final isLoading = useState(false);
@@ -119,10 +119,7 @@ class BookFormScreen extends HookConsumerWidget {
             const SizedBox(height: 24),
 
             // ステータス選択
-            Text(
-              '読書ステータス',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            Text('読書ステータス', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             SegmentedButton<ReadingStatus>(
               segments: ReadingStatus.values
@@ -178,10 +175,7 @@ class BookFormScreen extends HookConsumerWidget {
 
             // 表紙プレビュー
             if (coverUrlController.text.isNotEmpty) ...[
-              Text(
-                '表紙プレビュー',
-                style: Theme.of(context).textTheme.titleMedium,
-              ),
+              Text('表紙プレビュー', style: Theme.of(context).textTheme.titleMedium),
               const SizedBox(height: 8),
               _CoverPreview(url: coverUrlController.text),
               const SizedBox(height: 24),
@@ -192,18 +186,18 @@ class BookFormScreen extends HookConsumerWidget {
               onPressed: isLoading.value
                   ? null
                   : () => _saveBook(
-                        context,
-                        ref,
-                        formKey,
-                        titleController.text,
-                        authorController.text,
-                        isbnController.text,
-                        coverUrlController.text,
-                        selectedStatus.value,
-                        startedAt.value,
-                        completedAt.value,
-                        isLoading,
-                      ),
+                      context,
+                      ref,
+                      formKey,
+                      titleController.text,
+                      authorController.text,
+                      isbnController.text,
+                      coverUrlController.text,
+                      selectedStatus.value,
+                      startedAt.value,
+                      completedAt.value,
+                      isLoading,
+                    ),
               icon: isLoading.value
                   ? const SizedBox(
                       width: 20,
@@ -268,9 +262,7 @@ class BookFormScreen extends HookConsumerWidget {
       if (context.mounted) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(isEditing ? '本を更新しました' : '本を追加しました'),
-          ),
+          SnackBar(content: Text(isEditing ? '本を更新しました' : '本を追加しました')),
         );
       }
     } catch (e) {
@@ -289,7 +281,6 @@ class BookFormScreen extends HookConsumerWidget {
 }
 
 class _DatePickerField extends HookWidget {
-
   const _DatePickerField({
     required this.label,
     required this.date,
@@ -331,7 +322,6 @@ class _DatePickerField extends HookWidget {
 }
 
 class _CoverPreview extends HookWidget {
-
   const _CoverPreview({required this.url});
   final String url;
 
@@ -352,10 +342,7 @@ class _CoverPreview extends HookWidget {
                 children: [
                   Icon(Icons.broken_image, color: Colors.grey[400], size: 48),
                   const SizedBox(height: 8),
-                  Text(
-                    '画像を読み込めません',
-                    style: TextStyle(color: Colors.grey[500]),
-                  ),
+                  Text('画像を読み込めません', style: TextStyle(color: Colors.grey[500])),
                 ],
               ),
             )

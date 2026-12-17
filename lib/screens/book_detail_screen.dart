@@ -10,7 +10,6 @@ import 'package:material_ui/material_ui.dart';
 
 /// 本の詳細画面
 class BookDetailScreen extends ConsumerWidget {
-
   const BookDetailScreen({super.key, required this.bookId});
   final String bookId;
 
@@ -77,9 +76,7 @@ class BookDetailScreen extends ConsumerWidget {
           return _buildContent(context, ref, book);
         },
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, stackTrace) => Center(
-          child: Text('エラー: $error'),
-        ),
+        error: (error, stackTrace) => Center(child: Text('エラー: $error')),
       ),
     );
   }
@@ -99,9 +96,8 @@ class BookDetailScreen extends ConsumerWidget {
                 // タイトル
                 Text(
                   book.title,
-                  style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(context).textTheme.headlineSmall
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const SizedBox(height: 8),
 
@@ -109,17 +105,13 @@ class BookDetailScreen extends ConsumerWidget {
                 if (book.author.isNotEmpty)
                   Text(
                     book.author,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                          color: Colors.grey[600],
-                        ),
+                    style: Theme.of(context).textTheme.titleMedium
+                        ?.copyWith(color: Colors.grey[600]),
                   ),
                 const SizedBox(height: 16),
 
                 // ステータス変更
-                Text(
-                  '読書ステータス',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+                Text('読書ステータス', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 SegmentedButton<ReadingStatus>(
                   segments: ReadingStatus.values
@@ -142,8 +134,7 @@ class BookDetailScreen extends ConsumerWidget {
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
-                      onPressed: () =>
-                          _showReReadDialog(context, ref, book),
+                      onPressed: () => _showReReadDialog(context, ref, book),
                       icon: const Icon(Icons.replay),
                       label: const Text('もう一度読む'),
                     ),
@@ -191,11 +182,7 @@ class BookDetailScreen extends ConsumerWidget {
       height: 200,
       color: Colors.grey[200],
       child: Center(
-        child: Icon(
-          Icons.menu_book,
-          size: 80,
-          color: Colors.grey[400],
-        ),
+        child: Icon(Icons.menu_book, size: 80, color: Colors.grey[400]),
       ),
     );
   }
@@ -209,50 +196,36 @@ class BookDetailScreen extends ConsumerWidget {
           children: [
             Text(
               '詳細情報',
-              style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(context).textTheme.titleMedium
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const Divider(),
             _buildInfoRow(context, 'ISBN', book.isbn ?? '未設定'),
-            _buildInfoRow(
-              context,
-              '登録日',
-              formatDate(book.createdAt),
-            ),
+            _buildInfoRow(context, '登録日', formatDate(book.createdAt)),
             if (book.status == ReadingStatus.reading ||
                 book.status == ReadingStatus.completed)
-              _buildEditableDateRow(
-                context,
-                '読書開始日',
-                book.startedAt,
-                (date) async {
-                  final updatedBook = book.copyWith(startedAt: date);
-                  await ref.read(booksProvider.notifier).updateBook(updatedBook);
-                  ref.invalidate(bookByIdProvider(bookId));
-                },
-              ),
+              _buildEditableDateRow(context, '読書開始日', book.startedAt, (
+                date,
+              ) async {
+                final updatedBook = book.copyWith(startedAt: date);
+                await ref.read(booksProvider.notifier).updateBook(updatedBook);
+                ref.invalidate(bookByIdProvider(bookId));
+              }),
             if (book.status == ReadingStatus.completed)
-              _buildEditableDateRow(
-                context,
-                '読了日',
-                book.completedAt,
-                (date) async {
-                  final updatedBook = book.copyWith(completedAt: date);
-                  await ref.read(booksProvider.notifier).updateBook(updatedBook);
-                  ref.invalidate(bookByIdProvider(bookId));
-                },
-              ),
+              _buildEditableDateRow(context, '読了日', book.completedAt, (
+                date,
+              ) async {
+                final updatedBook = book.copyWith(completedAt: date);
+                await ref.read(booksProvider.notifier).updateBook(updatedBook);
+                ref.invalidate(bookByIdProvider(bookId));
+              }),
           ],
         ),
       ),
     );
   }
 
-  Widget _buildMemosSection(
-    BuildContext context,
-    WidgetRef ref,
-  ) {
+  Widget _buildMemosSection(BuildContext context, WidgetRef ref) {
     final memosAsync = ref.watch(bookMemosProvider(bookId));
 
     return memosAsync.when(
@@ -274,10 +247,8 @@ class BookDetailScreen extends ConsumerWidget {
                   children: [
                     Text(
                       'メモ${memos.isNotEmpty ? ' (${memos.length})' : ''}',
-                      style:
-                          Theme.of(context).textTheme.titleMedium?.copyWith(
-                                fontWeight: FontWeight.bold,
-                              ),
+                      style: Theme.of(context).textTheme.titleMedium
+                          ?.copyWith(fontWeight: FontWeight.bold),
                     ),
                     IconButton(
                       onPressed: () => _navigateToMemoForm(context, ref),
@@ -292,20 +263,17 @@ class BookDetailScreen extends ConsumerWidget {
                     padding: const EdgeInsets.symmetric(vertical: 8),
                     child: Text(
                       'メモはまだありません',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color: Colors.grey[500],
-                          ),
+                      style: Theme.of(context).textTheme.bodyMedium
+                          ?.copyWith(color: Colors.grey[500]),
                     ),
                   ),
                 // タイプ別にメモを表示
-                ...MemoType.values
-                    .where((type) => grouped.containsKey(type))
-                    .expand((type) {
+                ...MemoType.values.where((type) => grouped.containsKey(type)).expand((
+                  type,
+                ) {
                   final typeMemos = grouped[type]!;
                   final completedCount = type == MemoType.action
-                      ? typeMemos
-                          .where((m) => m.isCompleted == true)
-                          .length
+                      ? typeMemos.where((m) => m.isCompleted == true).length
                       : 0;
                   final typeLabel = type == MemoType.action
                       ? '${type.icon} ${type.displayName} ($completedCount/${typeMemos.length})'
@@ -316,13 +284,10 @@ class BookDetailScreen extends ConsumerWidget {
                       padding: const EdgeInsets.only(top: 8, bottom: 4),
                       child: Text(
                         typeLabel,
-                        style: Theme.of(context)
-                            .textTheme
-                            .bodyMedium
-                            ?.copyWith(
-                              fontWeight: FontWeight.bold,
-                              color: Colors.grey[700],
-                            ),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          color: Colors.grey[700],
+                        ),
                       ),
                     ),
                     ...typeMemos.map(
@@ -344,9 +309,8 @@ class BookDetailScreen extends ConsumerWidget {
             children: [
               Text(
                 'メモを読み込めませんでした',
-                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                style: Theme.of(context).textTheme.bodyMedium
+                    ?.copyWith(color: Theme.of(context).colorScheme.error),
               ),
               const SizedBox(height: 8),
               TextButton(
@@ -408,9 +372,7 @@ class BookDetailScreen extends ConsumerWidget {
         } catch (e) {
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('メモの削除中にエラーが発生しました。もう一度お試しください。'),
-              ),
+              const SnackBar(content: Text('メモの削除中にエラーが発生しました。もう一度お試しください。')),
             );
           }
         } finally {
@@ -438,9 +400,7 @@ class BookDetailScreen extends ConsumerWidget {
                     } catch (e) {
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('メモの更新に失敗しました'),
-                          ),
+                          const SnackBar(content: Text('メモの更新に失敗しました')),
                         );
                       }
                     }
@@ -452,8 +412,7 @@ class BookDetailScreen extends ConsumerWidget {
                       child: Checkbox(
                         value: memo.isCompleted ?? false,
                         onChanged: (_) {},
-                        materialTapTargetSize:
-                            MaterialTapTargetSize.shrinkWrap,
+                        materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
                       ),
                     ),
                   ),
@@ -463,15 +422,15 @@ class BookDetailScreen extends ConsumerWidget {
                 child: Text(
                   '$prefix${memo.content}',
                   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        decoration: memo.type == MemoType.action &&
-                                memo.isCompleted == true
-                            ? TextDecoration.lineThrough
-                            : null,
-                        color: memo.type == MemoType.action &&
-                                memo.isCompleted == true
-                            ? Colors.grey
-                            : null,
-                      ),
+                    decoration:
+                        memo.type == MemoType.action && memo.isCompleted == true
+                        ? TextDecoration.lineThrough
+                        : null,
+                    color:
+                        memo.type == MemoType.action && memo.isCompleted == true
+                        ? Colors.grey
+                        : null,
+                  ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -493,16 +452,12 @@ class BookDetailScreen extends ConsumerWidget {
             width: 100,
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey[600],
-                  ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: Colors.grey[600]),
             ),
           ),
           Expanded(
-            child: Text(
-              value,
-              style: Theme.of(context).textTheme.bodyMedium,
-            ),
+            child: Text(value, style: Theme.of(context).textTheme.bodyMedium),
           ),
         ],
       ),
@@ -523,17 +478,15 @@ class BookDetailScreen extends ConsumerWidget {
             width: 100,
             child: Text(
               label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Colors.grey[600],
-                  ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: Colors.grey[600]),
             ),
           ),
           Expanded(
             child: Text(
               date != null ? formatDate(date) : '未設定',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: date == null ? Colors.grey : null,
-                  ),
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: date == null ? Colors.grey : null),
             ),
           ),
           IconButton(
@@ -554,21 +507,14 @@ class BookDetailScreen extends ConsumerWidget {
               color: Theme.of(context).colorScheme.primary,
             ),
             tooltip: '$labelを編集',
-            constraints: const BoxConstraints(
-              minWidth: 40,
-              minHeight: 40,
-            ),
+            constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildHistorySection(
-    BuildContext context,
-    WidgetRef ref,
-    Book book,
-  ) {
+  Widget _buildHistorySection(BuildContext context, WidgetRef ref, Book book) {
     final historiesAsync = ref.watch(readingHistoriesProvider(bookId));
     final hasCurrentSession =
         book.startedAt != null || book.completedAt != null;
@@ -586,9 +532,8 @@ class BookDetailScreen extends ConsumerWidget {
               children: [
                 Text(
                   '読書履歴',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.bold),
                 ),
                 const Divider(),
                 // 過去の履歴
@@ -616,9 +561,7 @@ class BookDetailScreen extends ConsumerWidget {
           ),
         );
       },
-      loading: () => const Center(
-        child: CircularProgressIndicator(),
-      ),
+      loading: () => const Center(child: CircularProgressIndicator()),
       error: (error, stackTrace) {
         return Card(
           child: Padding(
@@ -628,9 +571,8 @@ class BookDetailScreen extends ConsumerWidget {
               children: [
                 Text(
                   '読書履歴を読み込めませんでした',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
+                  style: Theme.of(context).textTheme.bodyMedium
+                      ?.copyWith(color: Theme.of(context).colorScheme.error),
                 ),
                 const SizedBox(height: 8),
                 Align(
@@ -657,18 +599,14 @@ class BookDetailScreen extends ConsumerWidget {
     required DateTime? completedAt,
     bool isCurrent = false,
   }) {
-    final startStr =
-        startedAt != null ? formatDate(startedAt) : '不明';
-    final endStr = completedAt != null
-        ? formatDate(completedAt)
-        : '読書中';
+    final startStr = startedAt != null ? formatDate(startedAt) : '不明';
+    final endStr = completedAt != null ? formatDate(completedAt) : '読書中';
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Text(
         '$readCount回目: $startStr 〜 $endStr',
-        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontWeight: isCurrent ? FontWeight.bold : null,
-            ),
+        style: Theme.of(context).textTheme.bodyMedium
+            ?.copyWith(fontWeight: isCurrent ? FontWeight.bold : null),
       ),
     );
   }
@@ -684,9 +622,7 @@ class BookDetailScreen extends ConsumerWidget {
 
   Future<void> _navigateToMemoForm(BuildContext context, WidgetRef ref) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => MemoFormScreen(bookId: bookId),
-      ),
+      MaterialPageRoute(builder: (context) => MemoFormScreen(bookId: bookId)),
     );
   }
 
@@ -703,11 +639,9 @@ class BookDetailScreen extends ConsumerWidget {
   }
 
   Future<void> _navigateToEdit(BuildContext context, Book book) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => BookFormScreen(book: book),
-      ),
-    );
+    await Navigator.of(
+      context,
+    ).push(MaterialPageRoute(builder: (context) => BookFormScreen(book: book)));
   }
 
   Future<void> _showDeleteDialog(
@@ -740,9 +674,8 @@ class BookDetailScreen extends ConsumerWidget {
       await ref.read(booksProvider.notifier).deleteBook(book.id);
       if (context.mounted) {
         Navigator.of(context).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('本を削除しました')),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(const SnackBar(content: Text('本を削除しました')));
       }
     }
   }

@@ -41,10 +41,10 @@ class BookSearchResult {
 
     // 表紙画像URL（http → https変換）
     String? coverUrl;
-    final imageLinks =
-        volumeInfo['imageLinks'] as Map<String, dynamic>?;
+    final imageLinks = volumeInfo['imageLinks'] as Map<String, dynamic>?;
     if (imageLinks != null) {
-      final thumbnail = imageLinks['thumbnail'] as String? ??
+      final thumbnail =
+          imageLinks['thumbnail'] as String? ??
           imageLinks['smallThumbnail'] as String?;
       if (thumbnail != null) {
         coverUrl = thumbnail.replaceFirst('http://', 'https://');

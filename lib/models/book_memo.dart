@@ -3,12 +3,12 @@ const _sentinel = Object();
 
 /// メモの種類
 enum MemoType {
-  note,       // 読書メモ
-  quote,      // 気になったフレーズ・引用
-  summary,    // 要約・あらすじ
-  review,     // 感想・レビュー
+  note, // 読書メモ
+  quote, // 気になったフレーズ・引用
+  summary, // 要約・あらすじ
+  review, // 感想・レビュー
   vocabulary, // 語彙・用語
-  action,     // TODO・アクション
+  action, // TODO・アクション
 }
 
 /// メモ種類の表示名・アイコンを取得
@@ -110,10 +110,8 @@ class BookMemo {
       isCompleted: map['is_completed'] != null
           ? (map['is_completed'] as int) == 1
           : null,
-      createdAt:
-          DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
-      updatedAt:
-          DateTime.fromMillisecondsSinceEpoch(map['updated_at'] as int),
+      createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
+      updatedAt: DateTime.fromMillisecondsSinceEpoch(map['updated_at'] as int),
     );
   }
 
@@ -161,8 +159,9 @@ class BookMemo {
       content: content ?? this.content,
       page: page == _sentinel ? this.page : page as int?,
       section: section == _sentinel ? this.section : section as String?,
-      isCompleted:
-          isCompleted == _sentinel ? this.isCompleted : isCompleted as bool?,
+      isCompleted: isCompleted == _sentinel
+          ? this.isCompleted
+          : isCompleted as bool?,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

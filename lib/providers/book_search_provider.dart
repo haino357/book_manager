@@ -37,5 +37,5 @@ class BookSearchNotifier extends AsyncNotifier<List<BookSearchResult>> {
 /// 書籍検索のプロバイダー
 final bookSearchProvider =
     AsyncNotifierProvider<BookSearchNotifier, List<BookSearchResult>>(() {
-  return BookSearchNotifier();
-});
+      return BookSearchNotifier();
+    });
