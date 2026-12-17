@@ -5,6 +5,7 @@ import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/screens/memo_form_screen.dart';
 import 'package:book_manager/utils/date_formatter.dart';
+import 'package:book_manager/widgets/star_rating.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -109,6 +110,17 @@ class BookDetailScreen extends ConsumerWidget {
                         ?.copyWith(color: Colors.grey[600]),
                   ),
                 const SizedBox(height: 16),
+
+                // 星評価（読了時のみ）
+                if (book.status == ReadingStatus.completed) ...[
+                  Text('評価', style: Theme.of(context).textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  StarRating(
+                    rating: book.rating,
+                    onChanged: (value) => _updateRating(ref, book, value),
+                  ),
+                  const SizedBox(height: 16),
+                ],
 
                 // ステータス変更
                 Text('読書ステータス', style: Theme.of(context).textTheme.titleMedium),
@@ -617,6 +629,13 @@ class BookDetailScreen extends ConsumerWidget {
     ReadingStatus status,
   ) async {
     await ref.read(booksProvider.notifier).updateBookStatus(bookId, status);
+    ref.invalidate(bookByIdProvider(bookId));
+  }
+
+  Future<void> _updateRating(WidgetRef ref, Book book, int? rating) async {
+    await ref
+        .read(booksProvider.notifier)
+        .updateBook(book.copyWith(rating: rating));
     ref.invalidate(bookByIdProvider(bookId));
   }
 

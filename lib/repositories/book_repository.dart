@@ -19,6 +19,7 @@ class BookRepository {
     ReadingStatus status = ReadingStatus.unread,
     DateTime? startedAt,
     DateTime? completedAt,
+    int? rating,
   }) async {
     final now = DateTime.now();
 
@@ -42,6 +43,7 @@ class BookRepository {
       createdAt: now,
       startedAt: effectiveStartedAt,
       completedAt: effectiveCompletedAt,
+      rating: rating,
     );
 
     await _dbHelper.insert(book.toMap());

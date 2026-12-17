@@ -2,6 +2,7 @@ import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:book_manager/widgets/book_search_dialog.dart';
+import 'package:book_manager/widgets/star_rating.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,6 +29,7 @@ class BookFormScreen extends HookConsumerWidget {
     final isLoading = useState(false);
     final startedAt = useState<DateTime?>(book?.startedAt);
     final completedAt = useState<DateTime?>(book?.completedAt);
+    final rating = useState<int?>(book?.rating);
 
     // coverUrlControllerの変更を監視してリビルドをトリガー
     useListenable(coverUrlController);
@@ -171,6 +173,16 @@ class BookFormScreen extends HookConsumerWidget {
                 onDateChanged: (date) => completedAt.value = date,
               ),
 
+            // 星評価（読了時のみ）
+            if (selectedStatus.value == ReadingStatus.completed) ...[
+              Text('評価', style: Theme.of(context).textTheme.titleMedium),
+              const SizedBox(height: 8),
+              StarRating(
+                rating: rating.value,
+                onChanged: (value) => rating.value = value,
+              ),
+            ],
+
             const SizedBox(height: 16),
 
             // 表紙プレビュー
@@ -196,6 +208,7 @@ class BookFormScreen extends HookConsumerWidget {
                       selectedStatus.value,
                       startedAt.value,
                       completedAt.value,
+                      rating.value,
                       isLoading,
                     ),
               icon: isLoading.value
@@ -224,6 +237,7 @@ class BookFormScreen extends HookConsumerWidget {
     ReadingStatus status,
     DateTime? startedAt,
     DateTime? completedAt,
+    int? rating,
     ValueNotifier<bool> isLoading,
   ) async {
     if (!formKey.currentState!.validate()) {
@@ -245,6 +259,7 @@ class BookFormScreen extends HookConsumerWidget {
             status: status,
             startedAt: startedAt,
             completedAt: completedAt,
+            rating: rating,
           ),
         );
       } else {
@@ -256,6 +271,7 @@ class BookFormScreen extends HookConsumerWidget {
           status: status,
           startedAt: startedAt,
           completedAt: completedAt,
+          rating: rating,
         );
       }
 

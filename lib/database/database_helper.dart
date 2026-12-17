@@ -10,7 +10,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 4;
+  static const _databaseVersion = 5;
 
   static const tableName = 'books';
   static const readingHistoriesTable = 'reading_histories';
@@ -52,7 +52,8 @@ class DatabaseHelper {
         status INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL,
         started_at INTEGER,
-        completed_at INTEGER
+        completed_at INTEGER,
+        rating INTEGER
       )
     ''');
     await db.execute('''
@@ -132,6 +133,9 @@ class DatabaseHelper {
         }
         await batch.commit(noResult: true);
       }
+    }
+    if (oldVersion < 5) {
+      await db.execute('ALTER TABLE $tableName ADD COLUMN rating INTEGER');
     }
   }
 
