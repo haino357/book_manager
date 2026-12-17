@@ -1,6 +1,37 @@
 # book_manager
 
-書籍管理アプリケーション
+<img src="assets/icon/app_icon.png" alt="アプリアイコン" width="96">
+
+本の登録から読書記録・メモ・統計まで、端末内だけで管理できる Flutter 製の読書管理アプリ（iOS / Android）。
+
+## 主な機能
+
+| 機能 | 内容 |
+|---|---|
+| かんたん登録 | タイトルや ISBN で検索すると、書名・著者・表紙画像・価格を自動で入力できる（Google Books API）。手入力でも登録できる |
+| 読書ステータス | 「未購入」「積読」「読書中」「読了」の4つで管理。「購入した」ボタンで未購入から積読へ移せる |
+| 本棚 | ステータス・お気に入り・キーワードで絞り込み。ステータスごとの冊数と合計金額も表示する |
+| お気に入り | 一覧・詳細画面のハートボタンで付け外しできる |
+| 評価 | 読了した本を星 1〜5 で評価できる |
+| 読書履歴・再読 | 読み始めた日・読み終えた日を記録。「もう一度読む」で再読の記録も残せる |
+| 読書メモ | 読書メモ・フレーズ・要約・感想・語彙・TODO の6種類。ページ数や章も一緒に残せる |
+| 購入情報 | 形態（紙・電子・オーディオ）、購入先、読み放題サービス、購入日、支払額を記録。1冊に複数記録できる |
+| 読書カレンダー | 読んだ日を記録し、月ごとの読書日数と連続読書日数を表示する |
+| 統計 | 登録冊数、ステータス別の内訳（円グラフ）、月別・年別の読了冊数（棒グラフ） |
+
+登録したデータは端末内（SQLite）にだけ保存し、サーバーには送りません。アカウント登録も不要です。ネットワークを使うのは、書籍検索と表紙画像の表示だけです。
+
+> **注意**: データは端末内だけにあるため、アプリを削除するとデータも消えます（バックアップ機能は [#24](https://github.com/haino357/book_manager/issues/24) で対応予定）。
+
+## 技術スタック
+
+| 分類 | 使用技術 |
+|---|---|
+| フレームワーク | Flutter（[FVM](https://fvm.app/) でバージョン管理） |
+| 状態管理 | Riverpod（hooks_riverpod）+ Flutter Hooks |
+| データベース | SQLite（sqflite） |
+| グラフ | fl_chart |
+| 書籍検索 | Google Books API |
 
 ## 開発環境
 
@@ -83,6 +114,20 @@ fvm flutter run --dart-define-from-file=dart_defines.json
 | `make build-ipa` / `make build-aab` | iOS / Android の配布用ビルド |
 
 Android Studio では、実行構成 **book_manager**（`.run/book_manager.run.xml`）を選んで実行ボタンを押すと、`dart_defines.json` が渡されます。
+
+### 5. 実機でアプリ単体で使う
+
+デバッグビルドは PC の Flutter とつながっている間しか動きません（iOS ではホーム画面から起動すると落ちる）。実機で単体で使うときは、リリースビルドを入れます。
+
+```bash
+# USB でつないで、リリースビルドを上書きで入れる
+make run-release DEVICE=<デバイスID>
+```
+
+- **`flutter install` は使わない**。古いアプリを削除してから入れ直すため、**端末のデータが消える**
+- `fvm flutter build ios` などを直接使うときは `--dart-define-from-file=dart_defines.json` を付ける（付けないと APIキーが入らない）。`make build-ios` を使えば自動で付く
+- iOS でビルド済みのアプリを上書きで入れる場合は `xcrun devicectl device install app --device <デバイスID> build/ios/iphoneos/Runner.app`
+- iOS は無料の Apple ID で署名すると 7 日で起動できなくなる。その場合も上書きで入れ直せばデータは残る
 
 ## ドキュメント
 
