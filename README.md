@@ -38,11 +38,40 @@ fvm install
 fvm flutter pub get
 ```
 
-### 3. アプリの実行
+### 3. APIキーの設定
+
+書籍検索には Google Books API を使います。APIキーなしでも動きますが、利用回数の上限にすぐ達して検索が失敗しやすくなるため、APIキーを設定してください。
 
 ```bash
-fvm flutter run
+cp dart_defines.example.json dart_defines.json
+# dart_defines.json の GOOGLE_BOOKS_API_KEY にAPIキーを書く
 ```
+
+`dart_defines.json` は `.gitignore` に入っているので、コミットされません。
+
+APIキーは [Google Cloud コンソール](https://console.cloud.google.com/) で発行します。
+
+1. プロジェクトを作成（または選択）する
+2. 「APIとサービス」→「ライブラリ」で **Books API** を有効にする
+3. 「APIとサービス」→「認証情報」→「認証情報を作成」→「APIキー」でキーを発行する
+4. 発行したキーの「APIの制限」で **Books API** だけを許可する
+   - 「アプリケーションの制限」は「なし」のままにする（iOS / Android の制限をかけると、現在の実装では検索が 403 で失敗する）
+
+#### APIキーの管理
+
+APIキーは Google Cloud コンソールだけで管理し、ほかの場所には保管しません。
+
+- 必要になったら（PCの入れ替え、リポジトリのクローンし直しなど）、Google Cloud コンソールの「APIとサービス」→「認証情報」でキーを表示してコピーし、`dart_defines.json` を作り直す
+- `dart_defines.json` はコミットしない。キーをソースコード・Issue・PR・チャットなどに書かない
+- キーが漏れた疑いがあるときは、「認証情報」でキーを再生成（または削除して新規発行）し、`dart_defines.json` を更新する
+
+### 4. アプリの実行
+
+```bash
+fvm flutter run --dart-define-from-file=dart_defines.json
+```
+
+Android Studio では、実行構成の「Additional run args」に `--dart-define-from-file=dart_defines.json` を設定します。
 
 ## ドキュメント
 

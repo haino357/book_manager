@@ -1,5 +1,6 @@
 import 'package:book_manager/models/book_search_result.dart';
 import 'package:book_manager/providers/book_search_provider.dart';
+import 'package:book_manager/services/book_search_service.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -65,7 +66,7 @@ class _BookSearchSheet extends HookConsumerWidget {
           child: TextField(
             controller: searchController,
             decoration: InputDecoration(
-              hintText: 'ISBNまたはタイトルで検索',
+              hintText: 'ISBN・タイトル・著者名で検索',
               prefixIcon: const Icon(Icons.search),
               suffixIcon: IconButton(
                 icon: const Icon(Icons.clear),
@@ -94,7 +95,7 @@ class _BookSearchSheet extends HookConsumerWidget {
                 return Center(
                   child: Text(
                     searchController.text.isEmpty
-                        ? 'ISBNまたはタイトルを入力して検索'
+                        ? 'ISBN・タイトル・著者名を入力して検索'
                         : '検索結果がありません',
                     style: TextStyle(color: Colors.grey[600]),
                   ),
@@ -122,7 +123,9 @@ class _BookSearchSheet extends HookConsumerWidget {
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Text(
-                  '検索エラー: $error',
+                  error is BookSearchException
+                      ? '検索エラー: $error'
+                      : '検索エラー: 予期しないエラーが発生しました',
                   style: TextStyle(color: Theme.of(context).colorScheme.error),
                   textAlign: TextAlign.center,
                 ),

@@ -46,3 +46,5 @@ app.*.map.json
 
 # FVM Version Cache
 .fvm/
+# ビルド時に渡すAPIキーなど（dart_defines.example.json をコピーして作成）
+dart_defines.json
