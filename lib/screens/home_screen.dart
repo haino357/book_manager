@@ -76,12 +76,12 @@ class HomeScreen extends HookConsumerWidget {
           ),
           // ステータスフィルター
           const StatusFilter(),
-          // 積読の冊数と合計金額（積読フィルター選択時）
-          if (selectedStatus == ReadingStatus.tsundoku)
+          // 選択中のステータスの冊数と合計金額（ステータスで絞り込み中のみ）
+          if (selectedStatus != null)
             filteredBooks.maybeWhen(
               data: (books) => books.isEmpty
                   ? const SizedBox.shrink()
-                  : TsundokuSummary(books: books),
+                  : StatusPriceSummary(status: selectedStatus, books: books),
               orElse: () => const SizedBox.shrink(),
             ),
           // 本の一覧
@@ -200,10 +200,15 @@ class HomeScreen extends HookConsumerWidget {
   }
 }
 
-/// 積読の冊数と合計金額のサマリー
-class TsundokuSummary extends StatelessWidget {
-  const TsundokuSummary({super.key, required this.books});
+/// ステータスごとの冊数と合計金額のサマリー
+class StatusPriceSummary extends StatelessWidget {
+  const StatusPriceSummary({
+    super.key,
+    required this.status,
+    required this.books,
+  });
 
+  final ReadingStatus status;
   final List<Book> books;
 
   @override
@@ -227,7 +232,7 @@ class TsundokuSummary extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              '積読: ${books.length}冊 / 合計 ${formatYen(total)}',
+              '${status.displayName}: ${books.length}冊 / 合計 ${formatYen(total)}',
               style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 fontWeight: FontWeight.bold,
                 color: colorScheme.onSecondaryContainer,

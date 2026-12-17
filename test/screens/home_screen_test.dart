@@ -31,39 +31,53 @@ Widget _buildApp(List<Book> books) {
   );
 }
 
+final _books = [
+  _book('未購入1', ReadingStatus.wishlist, price: 1500),
+  _book('積読1', ReadingStatus.tsundoku, price: 1980),
+  _book('積読2', ReadingStatus.tsundoku, price: 880),
+  _book('積読3', ReadingStatus.tsundoku),
+  _book('読書中1', ReadingStatus.reading, price: 2200),
+  _book('読了1', ReadingStatus.completed, price: 5000),
+  _book('読了2', ReadingStatus.completed, price: 1000),
+];
+
 void main() {
-  testWidgets('積読フィルターを選ぶと積読の冊数と合計金額を表示する', (WidgetTester tester) async {
-    await tester.pumpWidget(
-      _buildApp([
-        _book('積読1', ReadingStatus.tsundoku, price: 1980),
-        _book('積読2', ReadingStatus.tsundoku, price: 880),
-        _book('積読3', ReadingStatus.tsundoku),
-        // 積読以外は合計に含めない
-        _book('読了', ReadingStatus.completed, price: 5000),
-      ]),
-    );
+  testWidgets('全て表示中はサマリーを出さない', (WidgetTester tester) async {
+    await tester.pumpWidget(_buildApp(_books));
     await tester.pumpAndSettle();
 
-    // 全て表示中はサマリーを出さない
-    expect(find.byType(TsundokuSummary), findsNothing);
-
-    await tester.tap(find.widgetWithText(FilterChip, '積読'));
-    await tester.pumpAndSettle();
-
-    expect(find.text('積読: 3冊 / 合計 ¥2,860'), findsOneWidget);
-    expect(find.text('価格未入力の1冊は合計に含みません'), findsOneWidget);
+    expect(find.byType(StatusPriceSummary), findsNothing);
   });
 
-  testWidgets('全ての積読に価格があれば注記を出さない', (WidgetTester tester) async {
-    await tester.pumpWidget(
-      _buildApp([_book('積読1', ReadingStatus.tsundoku, price: 1200)]),
-    );
+  for (final (status, expected) in [
+    (ReadingStatus.wishlist, '未購入: 1冊 / 合計 ¥1,500'),
+    (ReadingStatus.tsundoku, '積読: 3冊 / 合計 ¥2,860'),
+    (ReadingStatus.reading, '読書中: 1冊 / 合計 ¥2,200'),
+    (ReadingStatus.completed, '読了: 2冊 / 合計 ¥6,000'),
+  ]) {
+    testWidgets('${status.displayName}で絞り込むとその冊数と合計金額を表示する', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_buildApp(_books));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilterChip, status.displayName));
+      await tester.pumpAndSettle();
+
+      expect(find.text(expected), findsOneWidget);
+    });
+  }
+
+  testWidgets('価格未入力の本は合計から除き、その冊数を注記する', (WidgetTester tester) async {
+    await tester.pumpWidget(_buildApp(_books));
     await tester.pumpAndSettle();
 
     await tester.tap(find.widgetWithText(FilterChip, '積読'));
     await tester.pumpAndSettle();
+    expect(find.text('価格未入力の1冊は合計に含みません'), findsOneWidget);
 
-    expect(find.text('積読: 1冊 / 合計 ¥1,200'), findsOneWidget);
+    await tester.tap(find.widgetWithText(FilterChip, '読了'));
+    await tester.pumpAndSettle();
     expect(find.textContaining('価格未入力'), findsNothing);
   });
 }
