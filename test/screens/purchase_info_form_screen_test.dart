@@ -108,7 +108,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(chip('Kindle'));
     await tester.pumpAndSettle();
-    await tester.tap(chip('Kindle Unlimited'));
+    await tester.tap(chip('Kindle+'));
     await tester.pumpAndSettle();
     await tester.enterText(find.widgetWithText(TextFormField, '支払額'), '0');
     await tester.enterText(find.widgetWithText(TextFormField, '備考'), '読み放題');
@@ -119,7 +119,7 @@ void main() {
     expect(purchase.bookId, 'book-1');
     expect(purchase.format, BookFormat.ebook);
     expect(purchase.platform, BookPlatform.kindle);
-    expect(purchase.subscription, SubscriptionService.kindleUnlimited);
+    expect(purchase.subscription, SubscriptionService.kindlePlus);
     expect(purchase.price, 0);
     expect(purchase.note, '読み放題');
     // 購入日は今日が初期値

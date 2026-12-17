@@ -219,7 +219,7 @@ class AppStrings {
 
   // 読み放題サービス
   static const subscriptionNone = 'なし（購入）';
-  static const subscriptionKindleUnlimited = 'Kindle Unlimited';
+  static const subscriptionKindlePlus = 'Kindle+';
   static const subscriptionPrimeReading = 'Prime Reading';
   static const subscriptionKoboUnlimited = '楽天マガジン / Kobo読み放題';
   static const subscriptionBookLiveUnlimited = 'BookLive!読み放題';

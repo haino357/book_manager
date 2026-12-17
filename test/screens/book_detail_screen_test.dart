@@ -160,7 +160,7 @@ void main() {
           draft: const PurchaseInfoDraft(
             format: BookFormat.ebook,
             platform: BookPlatform.kindle,
-            subscription: SubscriptionService.kindleUnlimited,
+            subscription: SubscriptionService.kindlePlus,
           ),
         ),
       ],
@@ -170,7 +170,7 @@ void main() {
     expect(find.text('2025/06/15'), findsOneWidget);
     expect(find.text('¥1,980'), findsOneWidget);
     expect(find.text('電子書籍（Kindle）'), findsOneWidget);
-    expect(find.text('Kindle Unlimited'), findsOneWidget);
+    expect(find.text('Kindle+'), findsOneWidget);
   });
 
   testWidgets('「購入した」の後に購入情報を記録する導線を出す', (WidgetTester tester) async {

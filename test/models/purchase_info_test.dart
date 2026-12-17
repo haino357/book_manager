@@ -59,7 +59,7 @@ void main() {
     const ebook = PurchaseInfoDraft(
       format: BookFormat.ebook,
       platform: BookPlatform.kindle,
-      subscription: SubscriptionService.kindleUnlimited,
+      subscription: SubscriptionService.kindlePlus,
     );
 
     test('選べなくなった購入先と読み放題を外す', () {
@@ -87,7 +87,7 @@ void main() {
         draft: PurchaseInfoDraft(
           format: BookFormat.ebook,
           platform: BookPlatform.kindle,
-          subscription: SubscriptionService.kindleUnlimited,
+          subscription: SubscriptionService.kindlePlus,
           purchasedAt: DateTime(2026, 1, 10),
           price: 0,
           note: 'セール',
@@ -98,7 +98,7 @@ void main() {
 
       expect(restored.format, BookFormat.ebook);
       expect(restored.platform, BookPlatform.kindle);
-      expect(restored.subscription, SubscriptionService.kindleUnlimited);
+      expect(restored.subscription, SubscriptionService.kindlePlus);
       expect(restored.purchasedAt, DateTime(2026, 1, 10));
       expect(restored.price, 0);
       expect(restored.note, 'セール');
@@ -110,7 +110,7 @@ void main() {
         draft: const PurchaseInfoDraft(
           platform: BookPlatform.bookstore,
           customPlatform: '残っていた入力',
-          subscription: SubscriptionService.kindleUnlimited,
+          subscription: SubscriptionService.kindlePlus,
           note: '  ',
         ),
       );

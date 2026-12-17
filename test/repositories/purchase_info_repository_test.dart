@@ -51,7 +51,7 @@ void main() {
       draft: PurchaseInfoDraft(
         format: BookFormat.ebook,
         platform: BookPlatform.kindle,
-        subscription: SubscriptionService.kindleUnlimited,
+        subscription: SubscriptionService.kindlePlus,
         purchasedAt: DateTime(2026, 1, 10),
       ),
     );
@@ -72,7 +72,7 @@ void main() {
       BookFormat.audiobook,
     ]);
     expect(purchases.first.price, 1980);
-    expect(purchases[1].subscription, SubscriptionService.kindleUnlimited);
+    expect(purchases[1].subscription, SubscriptionService.kindlePlus);
   });
 
   test('購入情報を更新・削除できる', () async {

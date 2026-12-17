@@ -78,7 +78,8 @@ enum BookPlatform {
 /// 読み放題サービス（電子書籍のみ選べる）
 enum SubscriptionService {
   none(0, AppStrings.subscriptionNone),
-  kindleUnlimited(1, AppStrings.subscriptionKindleUnlimited),
+  // 旧 Kindle Unlimited（2026年10月に Kindle+ に改名。DB の値はそのまま）
+  kindlePlus(1, AppStrings.subscriptionKindlePlus),
   primeReading(2, AppStrings.subscriptionPrimeReading),
   koboUnlimited(3, AppStrings.subscriptionKoboUnlimited),
   bookLiveUnlimited(4, AppStrings.subscriptionBookLiveUnlimited),
