@@ -39,7 +39,7 @@ class SettingsScreen extends ConsumerWidget {
           const ListTile(
             leading: Icon(Icons.info_outline),
             title: Text(AppStrings.appName),
-            subtitle: Text(_appName),
+            subtitle: Text(AppStrings.appFullName),
           ),
           ListTile(
             leading: const Icon(Icons.new_releases_outlined),

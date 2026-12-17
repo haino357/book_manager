@@ -1,8 +1,10 @@
-# book_manager
+# Tsundoku - 積読・読書記録
 
 <img src="assets/icon/app_icon.png" alt="アプリアイコン" width="96">
 
-本の登録から読書記録・メモ・統計まで、端末内だけで管理できる Flutter 製の読書管理アプリ（iOS / Android）。
+本の登録から読書記録・メモ・統計まで、端末内だけで管理できる Flutter 製の読書記録アプリ（iOS / Android）。
+
+ホーム画面の表示名は「Tsundoku」。リポジトリ名・パッケージ名は `book_manager` のまま（アプリの ID を変えると、インストール済みのデータを引き継げなくなるため）。
 
 ## 主な機能
 
