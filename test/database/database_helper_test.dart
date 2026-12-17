@@ -111,7 +111,7 @@ void main() {
     expect(id, greaterThan(0));
   });
 
-  test('v6 から v7 へのマイグレーションで price カラムが追加され、積読を保存できる', () async {
+  test('v6 から v7 へのマイグレーションで price カラムが追加され、旧「未読」が積読に移る', () async {
     final v6 = await openDatabase(
       dbPath,
       version: 6,
@@ -129,6 +129,8 @@ void main() {
       },
     );
     await v6.insert('books', {..._bookRow('book-1'), 'status': 2});
+    await v6.insert('books', {..._bookRow('unread'), 'status': 0});
+    await v6.insert('books', {..._bookRow('reading'), 'status': 1});
     await v6.close();
 
     final helper = DatabaseHelper();
@@ -138,6 +140,9 @@ void main() {
     final existing = await helper.queryById('book-1');
     expect(existing?['status'], 2);
     expect(existing?['price'], isNull);
+    // 旧「未読」（0）は積読（3）に移り、それ以外のステータスは変わらない
+    expect((await helper.queryById('unread'))?['status'], 3);
+    expect((await helper.queryById('reading'))?['status'], 1);
 
     await helper.update({..._bookRow('book-1'), 'status': 3, 'price': 1980});
     final updated = await helper.queryById('book-1');

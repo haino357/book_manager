@@ -80,7 +80,7 @@ void main() {
         books: [
           _book('a', ReadingStatus.completed, completedAt: thisMonth),
           _book('b', ReadingStatus.reading),
-          _book('c', ReadingStatus.unread),
+          _book('c', ReadingStatus.wishlist),
         ],
         // b の1回目の読了（再読前）
         histories: [

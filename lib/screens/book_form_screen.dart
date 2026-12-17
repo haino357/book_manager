@@ -29,7 +29,7 @@ class BookFormScreen extends HookConsumerWidget {
       text: book?.price?.toString() ?? '',
     );
 
-    final selectedStatus = useState(book?.status ?? ReadingStatus.unread);
+    final selectedStatus = useState(book?.status ?? ReadingStatus.tsundoku);
     final isLoading = useState(false);
     final startedAt = useState<DateTime?>(book?.startedAt);
     final completedAt = useState<DateTime?>(book?.completedAt);

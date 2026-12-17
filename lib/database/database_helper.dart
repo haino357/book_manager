@@ -163,8 +163,15 @@ class DatabaseHelper {
       await _createReadingLogsTable(db);
     }
     if (oldVersion < 7) {
-      // 積読ステータス（status = 3）はカラム追加不要。価格カラムのみ追加する
       await db.execute('ALTER TABLE $tableName ADD COLUMN price INTEGER');
+      // v6 までの「未読」（status = 0）は購入済みの本を含んでいたため積読（3）に移す。
+      // v7 から status = 0 は「未購入」の意味になる
+      await db.update(
+        tableName,
+        {'status': 3},
+        where: 'status = ?',
+        whereArgs: [0],
+      );
     }
   }
 

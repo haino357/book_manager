@@ -16,7 +16,7 @@ class BookRepository {
     required String author,
     String? isbn,
     String? coverUrl,
-    ReadingStatus status = ReadingStatus.unread,
+    ReadingStatus status = ReadingStatus.tsundoku,
     DateTime? startedAt,
     DateTime? completedAt,
     int? rating,
@@ -95,7 +95,7 @@ class BookRepository {
       updatedBook = updatedBook.copyWith(completedAt: null);
     }
 
-    // unread / tsundoku に変更 → startedAt もクリア
+    // wishlist / tsundoku に変更 → startedAt もクリア
     if (book.status.isNotStarted && book.startedAt != null) {
       updatedBook = updatedBook.copyWith(startedAt: null);
     }

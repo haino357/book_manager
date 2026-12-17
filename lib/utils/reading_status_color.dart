@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 extension ReadingStatusColor on ReadingStatus {
   Color get color {
     switch (this) {
-      case ReadingStatus.unread:
+      case ReadingStatus.wishlist:
         return Colors.grey;
       case ReadingStatus.tsundoku:
         return Colors.orange;

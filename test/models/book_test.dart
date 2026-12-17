@@ -67,7 +67,7 @@ void main() {
 
   group('ReadingStatus', () {
     test('既存ステータスのDB値は変えず、積読は 3 を使う', () {
-      expect(ReadingStatus.unread.value, 0);
+      expect(ReadingStatus.wishlist.value, 0);
       expect(ReadingStatus.reading.value, 1);
       expect(ReadingStatus.completed.value, 2);
       expect(ReadingStatus.tsundoku.value, 3);
@@ -79,17 +79,17 @@ void main() {
       }
     });
 
-    test('積読は未読と読書中の間に並ぶ', () {
+    test('未購入 → 積読 → 読書中 → 読了 の順に並ぶ', () {
       expect(ReadingStatus.values.map((s) => s.displayName), [
-        '未読',
+        '未購入',
         '積読',
         '読書中',
         '読了',
       ]);
     });
 
-    test('未読・積読は読み始めていない扱い', () {
-      expect(ReadingStatus.unread.isNotStarted, isTrue);
+    test('未購入・積読は読み始めていない扱い', () {
+      expect(ReadingStatus.wishlist.isNotStarted, isTrue);
       expect(ReadingStatus.tsundoku.isNotStarted, isTrue);
       expect(ReadingStatus.reading.isNotStarted, isFalse);
       expect(ReadingStatus.completed.isNotStarted, isFalse);

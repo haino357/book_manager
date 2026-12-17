@@ -30,7 +30,7 @@ void main() {
           ),
           // 再読中の本（現在の読了日は数えない）
           _book(id: 'b', status: ReadingStatus.reading),
-          _book(id: 'c', status: ReadingStatus.unread),
+          _book(id: 'c', status: ReadingStatus.wishlist),
         ],
         histories: [
           ReadingHistory(id: 1, bookId: 'b', completedAt: DateTime(2025, 7)),

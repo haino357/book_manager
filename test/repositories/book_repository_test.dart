@@ -35,7 +35,6 @@ void main() {
     final added = await repository.addBook(
       title: 'こころ',
       author: '夏目漱石',
-      status: ReadingStatus.tsundoku,
       price: 1980,
     );
 
@@ -44,6 +43,13 @@ void main() {
     expect(saved?.price, 1980);
     expect(saved?.startedAt, isNull);
     expect(saved?.completedAt, isNull);
+  });
+
+  test('ステータスを指定しなければ積読で登録する', () async {
+    final added = await repository.addBook(title: 'こころ', author: '夏目漱石');
+
+    final saved = await repository.getBookById(added.id);
+    expect(saved?.status, ReadingStatus.tsundoku);
   });
 
   test('積読に戻すと読書開始日・読了日をクリアする', () async {
@@ -65,11 +71,7 @@ void main() {
   });
 
   test('積読から読書中にすると読書開始日を自動設定する', () async {
-    final added = await repository.addBook(
-      title: 'こころ',
-      author: '夏目漱石',
-      status: ReadingStatus.tsundoku,
-    );
+    final added = await repository.addBook(title: 'こころ', author: '夏目漱石');
 
     final updated = await repository.updateBook(
       added.copyWith(status: ReadingStatus.reading),
@@ -80,12 +82,12 @@ void main() {
   });
 
   test('積読で絞り込める', () async {
+    await repository.addBook(title: 'A', author: '');
     await repository.addBook(
-      title: 'A',
+      title: 'B',
       author: '',
-      status: ReadingStatus.tsundoku,
+      status: ReadingStatus.wishlist,
     );
-    await repository.addBook(title: 'B', author: '');
 
     final books = await repository.getBooksByStatus(ReadingStatus.tsundoku);
     expect(books.map((b) => b.title), ['A']);

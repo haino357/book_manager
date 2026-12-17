@@ -42,7 +42,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     required String author,
     String? isbn,
     String? coverUrl,
-    ReadingStatus status = ReadingStatus.unread,
+    ReadingStatus status = ReadingStatus.tsundoku,
     DateTime? startedAt,
     DateTime? completedAt,
     int? rating,

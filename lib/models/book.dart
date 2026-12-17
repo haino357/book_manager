@@ -5,8 +5,10 @@ const _sentinel = Object();
 ///
 /// 宣言順が画面上の並び順になる。DBに保存する値は [ReadingStatusExtension.value]
 /// で、既存データとの互換性のため積読だけ後から追加した 3 を使う。
+/// 値 0 は DB v6 までは「未読」、v7 からは「未購入」を表す
+/// （v7 のマイグレーションで旧「未読」の本は積読に移している）。
 enum ReadingStatus {
-  unread, // 未読（登録しただけ。未購入を含む）
+  wishlist, // 未購入（気になる本を登録しただけ）
   tsundoku, // 積読（購入済みだが読んでいない）
   reading, // 読書中
   completed, // 読了
@@ -16,8 +18,8 @@ enum ReadingStatus {
 extension ReadingStatusExtension on ReadingStatus {
   String get displayName {
     switch (this) {
-      case ReadingStatus.unread:
-        return '未読';
+      case ReadingStatus.wishlist:
+        return '未購入';
       case ReadingStatus.tsundoku:
         return '積読';
       case ReadingStatus.reading:
@@ -29,7 +31,7 @@ extension ReadingStatusExtension on ReadingStatus {
 
   int get value {
     switch (this) {
-      case ReadingStatus.unread:
+      case ReadingStatus.wishlist:
         return 0;
       case ReadingStatus.reading:
         return 1;
@@ -40,14 +42,14 @@ extension ReadingStatusExtension on ReadingStatus {
     }
   }
 
-  /// まだ読み始めていない（未読・積読）かどうか
+  /// まだ読み始めていない（未購入・積読）かどうか
   bool get isNotStarted =>
-      this == ReadingStatus.unread || this == ReadingStatus.tsundoku;
+      this == ReadingStatus.wishlist || this == ReadingStatus.tsundoku;
 
   static ReadingStatus fromValue(int value) {
     switch (value) {
       case 0:
-        return ReadingStatus.unread;
+        return ReadingStatus.wishlist;
       case 1:
         return ReadingStatus.reading;
       case 2:
@@ -55,7 +57,7 @@ extension ReadingStatusExtension on ReadingStatus {
       case 3:
         return ReadingStatus.tsundoku;
       default:
-        return ReadingStatus.unread;
+        return ReadingStatus.wishlist;
     }
   }
 }
