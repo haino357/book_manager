@@ -2,17 +2,11 @@ import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/statistics_provider.dart';
 import 'package:book_manager/utils/reading_statistics.dart';
+import 'package:book_manager/utils/reading_status_color.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-
-/// ステータスごとの表示色
-const _statusColors = {
-  ReadingStatus.unread: Colors.grey,
-  ReadingStatus.reading: Colors.blue,
-  ReadingStatus.completed: Colors.green,
-};
 
 /// 読書統計画面
 class StatisticsScreen extends ConsumerWidget {
@@ -125,7 +119,7 @@ class StatisticsScreen extends ConsumerWidget {
                     label: status.displayName,
                     count: statusCounts[status]!,
                     total: total,
-                    color: _statusColors[status]!,
+                    color: status.color,
                   ),
                   if (status != ReadingStatus.values.last)
                     const SizedBox(height: 12),
@@ -213,7 +207,7 @@ class _StatusPieChart extends StatelessWidget {
                   if (counts[status]! > 0)
                     PieChartSectionData(
                       value: counts[status]!.toDouble(),
-                      color: _statusColors[status],
+                      color: status.color,
                       radius: 28,
                       showTitle: false,
                     ),

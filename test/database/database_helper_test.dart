@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:book_manager/database/database_helper.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
@@ -51,10 +53,18 @@ Map<String, Object?> _bookRow(String id) {
 
 void main() {
   late String dbPath;
+  late Directory tempDir;
 
-  setUpAll(() {
+  setUpAll(() async {
     sqfliteFfiInit();
     databaseFactory = databaseFactoryFfi;
+    // テストファイルは並列実行されるため、ファイルごとに別のディレクトリを使う
+    tempDir = await Directory.systemTemp.createTemp('book_manager_test');
+    await databaseFactory.setDatabasesPath(tempDir.path);
+  });
+
+  tearDownAll(() async {
+    await tempDir.delete(recursive: true);
   });
 
   setUp(() async {
@@ -68,10 +78,12 @@ void main() {
     await deleteDatabase(dbPath);
   });
 
-  test('新規作成時に reading_logs テーブルが作られる', () async {
+  test('新規作成時に reading_logs テーブルと price カラムが作られる', () async {
     final db = await DatabaseHelper().database;
 
-    expect(await db.getVersion(), 6);
+    expect(await db.getVersion(), 7);
+    final columns = await db.rawQuery('PRAGMA table_info(books)');
+    expect(columns.map((c) => c['name']), contains('price'));
     final tables = await db.query(
       'sqlite_master',
       where: 'type = ? AND name = ?',
@@ -80,7 +92,7 @@ void main() {
     expect(tables, hasLength(1));
   });
 
-  test('v5 から v6 へのマイグレーションで既存データを残したまま reading_logs が追加される', () async {
+  test('v5 から最新へのマイグレーションで既存データを残したまま reading_logs が追加される', () async {
     final v5 = await openDatabase(
       dbPath,
       version: 5,
@@ -92,7 +104,7 @@ void main() {
     final helper = DatabaseHelper();
     final db = await helper.database;
 
-    expect(await db.getVersion(), 6);
+    expect(await db.getVersion(), 7);
     final book = await helper.queryById('book-1');
     expect(book?['rating'], 4);
 
@@ -102,6 +114,45 @@ void main() {
       'created_at': 0,
     });
     expect(id, greaterThan(0));
+  });
+
+  test('v6 から v7 へのマイグレーションで price カラムが追加され、旧「未読」が積読に移る', () async {
+    final v6 = await openDatabase(
+      dbPath,
+      version: 6,
+      onCreate: (db, version) async {
+        await _createV5Schema(db, version);
+        await db.execute('''
+          CREATE TABLE reading_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            date INTEGER NOT NULL,
+            book_id TEXT,
+            created_at INTEGER NOT NULL,
+            FOREIGN KEY (book_id) REFERENCES books (id) ON DELETE SET NULL
+          )
+        ''');
+      },
+    );
+    await v6.insert('books', {..._bookRow('book-1'), 'status': 2});
+    await v6.insert('books', {..._bookRow('unread'), 'status': 0});
+    await v6.insert('books', {..._bookRow('reading'), 'status': 1});
+    await v6.close();
+
+    final helper = DatabaseHelper();
+    final db = await helper.database;
+
+    expect(await db.getVersion(), 7);
+    final existing = await helper.queryById('book-1');
+    expect(existing?['status'], 2);
+    expect(existing?['price'], isNull);
+    // 旧「未読」（0）は積読（3）に移り、それ以外のステータスは変わらない
+    expect((await helper.queryById('unread'))?['status'], 3);
+    expect((await helper.queryById('reading'))?['status'], 1);
+
+    await helper.update({..._bookRow('book-1'), 'status': 3, 'price': 1980});
+    final updated = await helper.queryById('book-1');
+    expect(updated?['status'], 3);
+    expect(updated?['price'], 1980);
   });
 
   test('本を削除しても読書記録は残り、book_id が NULL になる', () async {

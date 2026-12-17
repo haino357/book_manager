@@ -80,7 +80,8 @@ void main() {
         books: [
           _book('a', ReadingStatus.completed, completedAt: thisMonth),
           _book('b', ReadingStatus.reading),
-          _book('c', ReadingStatus.unread),
+          _book('c', ReadingStatus.wishlist),
+          _book('d', ReadingStatus.tsundoku),
         ],
         // b の1回目の読了（再読前）
         histories: [
@@ -104,10 +105,13 @@ void main() {
         of: find
             .ancestor(of: find.byType(PieChart), matching: find.byType(Stack))
             .first,
-        matching: find.text('3'),
+        matching: find.text('4'),
       ),
       findsOneWidget,
     );
+
+    // 積読もステータス別内訳に含まれる
+    expect(find.text('積読'), findsOneWidget);
 
     // 月別（初期表示）
     expect(find.byType(BarChart), findsOneWidget);

@@ -16,10 +16,11 @@ class BookRepository {
     required String author,
     String? isbn,
     String? coverUrl,
-    ReadingStatus status = ReadingStatus.unread,
+    ReadingStatus status = ReadingStatus.tsundoku,
     DateTime? startedAt,
     DateTime? completedAt,
     int? rating,
+    int? price,
   }) async {
     final now = DateTime.now();
 
@@ -44,6 +45,7 @@ class BookRepository {
       startedAt: effectiveStartedAt,
       completedAt: effectiveCompletedAt,
       rating: rating,
+      price: price,
     );
 
     await _dbHelper.insert(book.toMap());
@@ -93,8 +95,8 @@ class BookRepository {
       updatedBook = updatedBook.copyWith(completedAt: null);
     }
 
-    // unread に変更 → startedAt もクリア
-    if (book.status == ReadingStatus.unread && book.startedAt != null) {
+    // wishlist / tsundoku に変更 → startedAt もクリア
+    if (book.status.isNotStarted && book.startedAt != null) {
       updatedBook = updatedBook.copyWith(startedAt: null);
     }
 

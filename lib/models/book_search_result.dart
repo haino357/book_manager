@@ -5,6 +5,7 @@ class BookSearchResult {
     required this.authors,
     this.isbn,
     this.coverUrl,
+    this.price,
   });
 
   /// Google Books APIのレスポンスから生成
@@ -51,11 +52,21 @@ class BookSearchResult {
       }
     }
 
+    // 価格（定価が円で取れる場合のみ。電子書籍の販売価格などは使わない）
+    int? price;
+    final saleInfo = json['saleInfo'] as Map<String, dynamic>?;
+    final listPrice = saleInfo?['listPrice'] as Map<String, dynamic>?;
+    final amount = listPrice?['amount'] as num?;
+    if (listPrice?['currencyCode'] == 'JPY' && amount != null && amount >= 0) {
+      price = amount.round();
+    }
+
     return BookSearchResult(
       title: title,
       authors: authors,
       isbn: isbn,
       coverUrl: coverUrl,
+      price: price,
     );
   }
 
@@ -63,4 +74,7 @@ class BookSearchResult {
   final String authors;
   final String? isbn;
   final String? coverUrl;
+
+  /// 定価（円）
+  final int? price;
 }

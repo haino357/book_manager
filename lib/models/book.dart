@@ -2,8 +2,14 @@
 const _sentinel = Object();
 
 /// 読書ステータス
+///
+/// 宣言順が画面上の並び順になる。DBに保存する値は [ReadingStatusExtension.value]
+/// で、既存データとの互換性のため積読だけ後から追加した 3 を使う。
+/// 値 0 は DB v6 までは「未読」、v7 からは「未購入」を表す
+/// （v7 のマイグレーションで旧「未読」の本は積読に移している）。
 enum ReadingStatus {
-  unread, // 未読
+  wishlist, // 未購入（気になる本を登録しただけ）
+  tsundoku, // 積読（購入済みだが読んでいない）
   reading, // 読書中
   completed, // 読了
 }
@@ -12,8 +18,10 @@ enum ReadingStatus {
 extension ReadingStatusExtension on ReadingStatus {
   String get displayName {
     switch (this) {
-      case ReadingStatus.unread:
-        return '未読';
+      case ReadingStatus.wishlist:
+        return '未購入';
+      case ReadingStatus.tsundoku:
+        return '積読';
       case ReadingStatus.reading:
         return '読書中';
       case ReadingStatus.completed:
@@ -23,25 +31,33 @@ extension ReadingStatusExtension on ReadingStatus {
 
   int get value {
     switch (this) {
-      case ReadingStatus.unread:
+      case ReadingStatus.wishlist:
         return 0;
       case ReadingStatus.reading:
         return 1;
       case ReadingStatus.completed:
         return 2;
+      case ReadingStatus.tsundoku:
+        return 3;
     }
   }
+
+  /// まだ読み始めていない（未購入・積読）かどうか
+  bool get isNotStarted =>
+      this == ReadingStatus.wishlist || this == ReadingStatus.tsundoku;
 
   static ReadingStatus fromValue(int value) {
     switch (value) {
       case 0:
-        return ReadingStatus.unread;
+        return ReadingStatus.wishlist;
       case 1:
         return ReadingStatus.reading;
       case 2:
         return ReadingStatus.completed;
+      case 3:
+        return ReadingStatus.tsundoku;
       default:
-        return ReadingStatus.unread;
+        return ReadingStatus.wishlist;
     }
   }
 }
@@ -60,10 +76,12 @@ class Book {
     this.startedAt,
     this.completedAt,
     this.rating,
+    this.price,
   }) : assert(
          rating == null || (rating >= minRating && rating <= maxRating),
          'rating must be between $minRating and $maxRating',
-       );
+       ),
+       assert(price == null || price >= 0, 'price must not be negative');
 
   /// Mapから本を作成
   factory Book.fromMap(Map<String, dynamic> map) {
@@ -83,6 +101,7 @@ class Book {
           ? DateTime.fromMillisecondsSinceEpoch(map['completed_at'] as int)
           : null,
       rating: map['rating'] as int?,
+      price: map['price'] as int?,
     );
   }
 
@@ -106,6 +125,9 @@ class Book {
   /// 星評価（1〜5、未評価はnull）
   final int? rating;
 
+  /// 価格（円。未入力はnull）
+  final int? price;
+
   /// データベース用のMapに変換
   Map<String, dynamic> toMap() {
     return {
@@ -120,12 +142,13 @@ class Book {
       'started_at': startedAt?.millisecondsSinceEpoch,
       'completed_at': completedAt?.millisecondsSinceEpoch,
       'rating': rating,
+      'price': price,
     };
   }
 
   /// コピーを作成（一部のフィールドを変更）
   ///
-  /// nullableフィールド（isbn, coverUrl, memo, startedAt, completedAt, rating）は明示的にnullを渡すことで
+  /// nullableフィールド（isbn, coverUrl, memo, startedAt, completedAt, rating, price）は明示的にnullを渡すことで
   /// 値をクリアできます。引数を省略した場合は既存の値が維持されます。
   Book copyWith({
     String? id,
@@ -139,6 +162,7 @@ class Book {
     Object? startedAt = _sentinel,
     Object? completedAt = _sentinel,
     Object? rating = _sentinel,
+    Object? price = _sentinel,
   }) {
     return Book(
       id: id ?? this.id,
@@ -156,6 +180,7 @@ class Book {
           ? this.completedAt
           : completedAt as DateTime?,
       rating: rating == _sentinel ? this.rating : rating as int?,
+      price: price == _sentinel ? this.price : price as int?,
     );
   }
 

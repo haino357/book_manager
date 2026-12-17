@@ -11,7 +11,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 6;
+  static const _databaseVersion = 7;
 
   static const tableName = 'books';
   static const readingHistoriesTable = 'reading_histories';
@@ -55,7 +55,8 @@ class DatabaseHelper {
         created_at INTEGER NOT NULL,
         started_at INTEGER,
         completed_at INTEGER,
-        rating INTEGER
+        rating INTEGER,
+        price INTEGER
       )
     ''');
     await db.execute('''
@@ -160,6 +161,17 @@ class DatabaseHelper {
     }
     if (oldVersion < 6) {
       await _createReadingLogsTable(db);
+    }
+    if (oldVersion < 7) {
+      await db.execute('ALTER TABLE $tableName ADD COLUMN price INTEGER');
+      // v6 までの「未読」（status = 0）は購入済みの本を含んでいたため積読（3）に移す。
+      // v7 から status = 0 は「未購入」の意味になる
+      await db.update(
+        tableName,
+        {'status': 3},
+        where: 'status = ?',
+        whereArgs: [0],
+      );
     }
   }
 
