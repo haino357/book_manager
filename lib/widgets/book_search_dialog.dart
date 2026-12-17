@@ -19,9 +19,8 @@ Future<BookSearchResult?> showBookSearchDialog(BuildContext context) {
       minChildSize: 0.5,
       maxChildSize: 0.95,
       expand: false,
-      builder: (context, scrollController) => _BookSearchSheet(
-        scrollController: scrollController,
-      ),
+      builder: (context, scrollController) =>
+          _BookSearchSheet(scrollController: scrollController),
     ),
   );
 }
@@ -54,10 +53,7 @@ class _BookSearchSheet extends HookConsumerWidget {
         // タイトル
         Padding(
           padding: const EdgeInsets.all(16),
-          child: Text(
-            '書籍を検索',
-            style: Theme.of(context).textTheme.titleLarge,
-          ),
+          child: Text('書籍を検索', style: Theme.of(context).textTheme.titleLarge),
         ),
 
         // 検索バー
@@ -139,10 +135,7 @@ class _BookSearchSheet extends HookConsumerWidget {
 }
 
 class _SearchResultTile extends StatelessWidget {
-  const _SearchResultTile({
-    required this.result,
-    required this.onTap,
-  });
+  const _SearchResultTile({required this.result, required this.onTap});
 
   final BookSearchResult result;
   final VoidCallback onTap;
@@ -157,19 +150,12 @@ class _SearchResultTile extends StatelessWidget {
             ? Image.network(
                 result.coverUrl!,
                 fit: BoxFit.cover,
-                errorBuilder: (context, error, stackTrace) => const Icon(
-                  Icons.book,
-                  size: 32,
-                  color: Colors.grey,
-                ),
+                errorBuilder: (context, error, stackTrace) =>
+                    const Icon(Icons.book, size: 32, color: Colors.grey),
               )
             : const Icon(Icons.book, size: 32, color: Colors.grey),
       ),
-      title: Text(
-        result.title,
-        maxLines: 2,
-        overflow: TextOverflow.ellipsis,
-      ),
+      title: Text(result.title, maxLines: 2, overflow: TextOverflow.ellipsis),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -183,10 +169,7 @@ class _SearchResultTile extends StatelessWidget {
           if (result.isbn != null)
             Text(
               'ISBN: ${result.isbn}',
-              style: TextStyle(
-                color: Colors.grey[500],
-                fontSize: 12,
-              ),
+              style: TextStyle(color: Colors.grey[500], fontSize: 12),
             ),
         ],
       ),

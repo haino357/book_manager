@@ -12,10 +12,7 @@ class StatisticsScreen extends ConsumerWidget {
     final booksAsync = ref.watch(booksProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('統計'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('統計'), centerTitle: true),
       body: booksAsync.when(
         data: (books) {
           if (books.isEmpty) {
@@ -56,17 +53,12 @@ class StatisticsScreen extends ConsumerWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.bar_chart,
-            size: 80,
-            color: Colors.grey[400],
-          ),
+          Icon(Icons.bar_chart, size: 80, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
             '本を登録すると統計が表示されます',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: Colors.grey[600],
-                ),
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(color: Colors.grey[600]),
           ),
         ],
       ),
@@ -75,12 +67,15 @@ class StatisticsScreen extends ConsumerWidget {
 
   Widget _buildStatistics(BuildContext context, List<Book> books) {
     final total = books.length;
-    final unreadCount =
-        books.where((b) => b.status == ReadingStatus.unread).length;
-    final readingCount =
-        books.where((b) => b.status == ReadingStatus.reading).length;
-    final completedCount =
-        books.where((b) => b.status == ReadingStatus.completed).length;
+    final unreadCount = books
+        .where((b) => b.status == ReadingStatus.unread)
+        .length;
+    final readingCount = books
+        .where((b) => b.status == ReadingStatus.reading)
+        .length;
+    final completedCount = books
+        .where((b) => b.status == ReadingStatus.completed)
+        .length;
 
     return ListView(
       padding: const EdgeInsets.all(16),
@@ -91,17 +86,14 @@ class StatisticsScreen extends ConsumerWidget {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: [
-                Text(
-                  '登録冊数',
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
+                Text('登録冊数', style: Theme.of(context).textTheme.titleMedium),
                 const SizedBox(height: 8),
                 Text(
                   '$total冊',
                   style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
+                    fontWeight: FontWeight.bold,
+                    color: Theme.of(context).colorScheme.primary,
+                  ),
                 ),
               ],
             ),
@@ -173,16 +165,13 @@ class _StatusRow extends StatelessWidget {
           children: [
             Text(
               label,
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(context).textTheme.bodyLarge
+                  ?.copyWith(color: color, fontWeight: FontWeight.bold),
             ),
             Text(
               '$count冊',
-              style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                  ),
+              style: Theme.of(context).textTheme.bodyLarge
+                  ?.copyWith(fontWeight: FontWeight.bold),
             ),
           ],
         ),

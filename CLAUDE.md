@@ -16,6 +16,7 @@ Flutter製の書籍管理アプリ。本の登録・ステータス管理・メ�
 
 ```bash
 fvm flutter pub get           # 依存パッケージ取得
+fvm dart format lib test      # コード整形（CIで未整形だと失敗）
 fvm flutter analyze           # 静的解析
 fvm flutter test              # 全テスト実行
 fvm flutter test test/widget_test.dart  # 個別テスト実行

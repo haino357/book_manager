@@ -4,12 +4,9 @@ import 'package:uuid/uuid.dart';
 
 /// 本のリポジトリ（データアクセス層）
 class BookRepository {
-
-  BookRepository({
-    DatabaseHelper? dbHelper,
-    Uuid? uuid,
-  })  : _dbHelper = dbHelper ?? DatabaseHelper(),
-        _uuid = uuid ?? const Uuid();
+  BookRepository({DatabaseHelper? dbHelper, Uuid? uuid})
+    : _dbHelper = dbHelper ?? DatabaseHelper(),
+      _uuid = uuid ?? const Uuid();
   final DatabaseHelper _dbHelper;
   final Uuid _uuid;
 

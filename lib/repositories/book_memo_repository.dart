@@ -4,7 +4,7 @@ import 'package:book_manager/models/book_memo.dart';
 /// メモのリポジトリ（データアクセス層）
 class BookMemoRepository {
   BookMemoRepository({DatabaseHelper? dbHelper})
-      : _dbHelper = dbHelper ?? DatabaseHelper();
+    : _dbHelper = dbHelper ?? DatabaseHelper();
 
   final DatabaseHelper _dbHelper;
 

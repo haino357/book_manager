@@ -7,11 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// メモの追加・編集画面
 class MemoFormScreen extends HookConsumerWidget {
-  const MemoFormScreen({
-    super.key,
-    required this.bookId,
-    this.memo,
-  });
+  const MemoFormScreen({super.key, required this.bookId, this.memo});
 
   final String bookId;
   final BookMemo? memo;
@@ -22,12 +18,15 @@ class MemoFormScreen extends HookConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final formKey = useMemoized(() => GlobalKey<FormState>());
 
-    final contentController =
-        useTextEditingController(text: memo?.content ?? '');
-    final pageController =
-        useTextEditingController(text: memo?.page?.toString() ?? '');
-    final sectionController =
-        useTextEditingController(text: memo?.section ?? '');
+    final contentController = useTextEditingController(
+      text: memo?.content ?? '',
+    );
+    final pageController = useTextEditingController(
+      text: memo?.page?.toString() ?? '',
+    );
+    final sectionController = useTextEditingController(
+      text: memo?.section ?? '',
+    );
 
     final selectedType = useState(memo?.type ?? MemoType.note);
     final isCompleted = useState(memo?.isCompleted ?? false);
@@ -44,10 +43,7 @@ class MemoFormScreen extends HookConsumerWidget {
           padding: const EdgeInsets.all(16),
           children: [
             // メモタイプ選択
-            Text(
-              'メモの種類',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
+            Text('メモの種類', style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             Wrap(
               spacing: 8,
@@ -135,16 +131,16 @@ class MemoFormScreen extends HookConsumerWidget {
               onPressed: isLoading.value
                   ? null
                   : () => _saveMemo(
-                        context,
-                        ref,
-                        formKey,
-                        selectedType.value,
-                        contentController.text,
-                        pageController.text,
-                        sectionController.text,
-                        isCompleted.value,
-                        isLoading,
-                      ),
+                      context,
+                      ref,
+                      formKey,
+                      selectedType.value,
+                      contentController.text,
+                      pageController.text,
+                      sectionController.text,
+                      isCompleted.value,
+                      isLoading,
+                    ),
               icon: isLoading.value
                   ? const SizedBox(
                       width: 20,
@@ -217,7 +213,8 @@ class MemoFormScreen extends HookConsumerWidget {
       final parsedPage = type != MemoType.review && page.trim().isNotEmpty
           ? int.tryParse(page.trim())
           : null;
-      final trimmedSection = type == MemoType.summary && section.trim().isNotEmpty
+      final trimmedSection =
+          type == MemoType.summary && section.trim().isNotEmpty
           ? section.trim()
           : null;
 
@@ -247,9 +244,7 @@ class MemoFormScreen extends HookConsumerWidget {
       if (context.mounted) {
         Navigator.of(context).pop();
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(isEditing ? 'メモを更新しました' : 'メモを追加しました'),
-          ),
+          SnackBar(content: Text(isEditing ? 'メモを更新しました' : 'メモを追加しました')),
         );
       }
     } catch (e) {

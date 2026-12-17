@@ -13,15 +13,13 @@ class HomeScreen extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final searchController =
-        useTextEditingController(text: ref.read(searchQueryProvider));
+    final searchController = useTextEditingController(
+      text: ref.read(searchQueryProvider),
+    );
     final filteredBooks = ref.watch(filteredBooksProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('読書管理'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('読書管理'), centerTitle: true),
       body: Column(
         children: [
           // 検索バー
@@ -62,8 +60,10 @@ class HomeScreen extends HookConsumerWidget {
             child: filteredBooks.when(
               data: (books) {
                 if (books.isEmpty) {
-                  final hasQuery =
-                      ref.read(searchQueryProvider).trim().isNotEmpty;
+                  final hasQuery = ref
+                      .read(searchQueryProvider)
+                      .trim()
+                      .isNotEmpty;
                   final hasStatusFilter =
                       ref.read(selectedStatusFilterProvider) != null;
                   if (hasQuery || hasStatusFilter) {
@@ -73,9 +73,7 @@ class HomeScreen extends HookConsumerWidget {
                 }
                 return _buildBookGrid(context, books);
               },
-              loading: () => const Center(
-                child: CircularProgressIndicator(),
-              ),
+              loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, stackTrace) => Center(
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -111,24 +109,18 @@ class HomeScreen extends HookConsumerWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.library_books_outlined,
-            size: 80,
-            color: Colors.grey[400],
-          ),
+          Icon(Icons.library_books_outlined, size: 80, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
             '本がまだありません',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Colors.grey[600],
-                ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(color: Colors.grey[600]),
           ),
           const SizedBox(height: 8),
           Text(
             '下の＋ボタンから本を追加してください',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                  color: Colors.grey[500],
-                ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Colors.grey[500]),
           ),
         ],
       ),
@@ -140,17 +132,12 @@ class HomeScreen extends HookConsumerWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
-            Icons.search_off,
-            size: 80,
-            color: Colors.grey[400],
-          ),
+          Icon(Icons.search_off, size: 80, color: Colors.grey[400]),
           const SizedBox(height: 16),
           Text(
             '該当する本が見つかりません',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  color: Colors.grey[600],
-                ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(color: Colors.grey[600]),
           ),
         ],
       ),
@@ -179,9 +166,7 @@ class HomeScreen extends HookConsumerWidget {
 
   Future<void> _navigateToDetail(BuildContext context, String bookId) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (context) => BookDetailScreen(bookId: bookId),
-      ),
+      MaterialPageRoute(builder: (context) => BookDetailScreen(bookId: bookId)),
     );
   }
 }

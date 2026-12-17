@@ -28,11 +28,7 @@ class MainScreen extends HookConsumerWidget {
     return Scaffold(
       body: IndexedStack(
         index: _toStackIndex(selectedIndex.value),
-        children: const [
-          HomeScreen(),
-          StatisticsScreen(),
-          SettingsScreen(),
-        ],
+        children: const [HomeScreen(), StatisticsScreen(), SettingsScreen()],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex.value,
@@ -40,9 +36,7 @@ class MainScreen extends HookConsumerWidget {
           if (index == _addIndex) {
             unawaited(
               Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => const BookFormScreen(),
-                ),
+                MaterialPageRoute(builder: (context) => const BookFormScreen()),
               ),
             );
             return;

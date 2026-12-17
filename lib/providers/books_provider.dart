@@ -10,8 +10,9 @@ final bookRepositoryProvider = Provider<BookRepository>((ref) {
 });
 
 /// 読書履歴リポジトリのプロバイダー
-final readingHistoryRepositoryProvider =
-    Provider<ReadingHistoryRepository>((ref) {
+final readingHistoryRepositoryProvider = Provider<ReadingHistoryRepository>((
+  ref,
+) {
   return ReadingHistoryRepository();
 });
 
@@ -146,6 +147,6 @@ final bookByIdProvider = FutureProvider.family<Book?, String>((ref, id) async {
 /// 特定の本の読書履歴を取得するプロバイダー
 final readingHistoriesProvider =
     FutureProvider.family<List<ReadingHistory>, String>((ref, bookId) async {
-  final repository = ref.read(readingHistoryRepositoryProvider);
-  return await repository.getHistoriesByBookId(bookId);
-});
+      final repository = ref.read(readingHistoryRepositoryProvider);
+      return await repository.getHistoriesByBookId(bookId);
+    });

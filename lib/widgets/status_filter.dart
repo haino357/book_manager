@@ -44,7 +44,6 @@ class StatusFilter extends ConsumerWidget {
 }
 
 class _FilterChip extends StatelessWidget {
-
   const _FilterChip({
     required this.label,
     required this.isSelected,

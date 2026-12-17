@@ -3,7 +3,6 @@ const _sentinel = Object();
 
 /// 読書履歴モデル
 class ReadingHistory {
-
   const ReadingHistory({
     required this.id,
     required this.bookId,

@@ -20,10 +20,7 @@ class SettingsScreen extends ConsumerWidget {
     );
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('設定'),
-        centerTitle: true,
-      ),
+      appBar: AppBar(title: const Text('設定'), centerTitle: true),
       body: ListView(
         children: [
           // アプリ情報セクション
@@ -89,9 +86,8 @@ class _SectionHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Text(
         title,
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-            ),
+        style: Theme.of(context).textTheme.titleSmall
+            ?.copyWith(color: Theme.of(context).colorScheme.primary),
       ),
     );
   }
@@ -99,11 +95,7 @@ class _SectionHeader extends StatelessWidget {
 
 /// 外部ページを開くリスト項目
 class _LinkTile extends ConsumerWidget {
-  const _LinkTile({
-    required this.icon,
-    required this.title,
-    required this.uri,
-  });
+  const _LinkTile({required this.icon, required this.title, required this.uri});
 
   final IconData icon;
   final String title;
@@ -130,9 +122,7 @@ class _LinkTile extends ConsumerWidget {
       opened = false;
     }
     if (!opened) {
-      messenger.showSnackBar(
-        SnackBar(content: Text('$titleを開けませんでした')),
-      );
+      messenger.showSnackBar(SnackBar(content: Text('$titleを開けませんでした')));
     }
   }
 }
