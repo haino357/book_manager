@@ -1,0 +1,19 @@
+# ネイティブのスプラッシュ画面の設定
+# 変更後は `fvm dart run flutter_native_splash:create` で再生成すること
+flutter_native_splash:
+  # 背景色（アプリテーマの seedColor: Colors.indigo と合わせる）
+  color: "#3F51B5"
+  image: assets/splash/logo.png
+
+  # Android 12 以降はシステムのスプラッシュ API を使うため別途指定する
+  # 画像は 1152x1152、ロゴは中央の直径 768px の円内に収める
+  android_12:
+    color: "#3F51B5"
+    image: assets/splash/logo_android12.png
+
+  android: true
+  ios: true
+  web: false
+
+  # ステータスバーは表示したままにする（true で非表示の全画面表示）
+  fullscreen: false
