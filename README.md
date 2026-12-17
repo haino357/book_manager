@@ -25,20 +25,62 @@
 
 ## 技術スタック
 
-| 分類 | 使用技術 |
-|---|---|
-| フレームワーク | Flutter（[FVM](https://fvm.app/) でバージョン管理） |
-| 状態管理 | Riverpod（hooks_riverpod）+ Flutter Hooks |
-| データベース | SQLite（sqflite） |
-| グラフ | fl_chart |
-| 書籍検索 | Google Books API |
+バージョンは `.fvmrc`・`pubspec.lock`・Android / iOS のビルド設定に合わせて記載しています（2026年12月時点）。更新したときはこの表も合わせて直してください。
 
-## 開発環境
+### フレームワーク・言語
 
-| 項目 | バージョン |
+| 項目 | バージョン | 備考 |
+|---|---|---|
+| Flutter | 3.50.2（stable） | [FVM](https://fvm.app/) で管理。`.fvmrc` が正で、CI も同じバージョンを使う |
+| Dart | 3.14.2 | Flutter 3.50.2 に同梱。`pubspec.yaml` の SDK 制約は `^3.13.0` |
+| UI | material_ui 1.11.0 | Flutter 本体から切り出された Material ウィジェット（`package:material_ui/material_ui.dart`）。`flutter/material.dart` は使わない |
+
+### 主なパッケージ
+
+| 分類 | パッケージ | バージョン | 用途 |
+|---|---|---|---|
+| 状態管理 | hooks_riverpod | 2.6.1 | 画面と状態の受け渡し（AsyncNotifier・FutureProvider など） |
+| 状態管理 | flutter_hooks | 0.21.3+1 | 画面内の状態（入力欄のコントローラーなど） |
+| データベース | sqflite | 2.4.2 | 端末内の SQLite（DB スキーマは v9） |
+| データベース | path | 1.9.1 | DB ファイルのパス組み立て |
+| ID | uuid | 4.5.3 | 本の ID の採番 |
+| 通信 | http | 1.6.0 | Google Books API での書籍検索 |
+| グラフ | fl_chart | 1.3.2 | 統計画面の円グラフ・棒グラフ |
+| 外部リンク | url_launcher | 6.3.3 | 設定画面からプライバシーポリシーなどを開く |
+| アプリ情報 | package_info_plus | 9.0.0 | 設定画面のバージョン表示 |
+| アイコン | cupertino_icons | 1.0.8 | iOS 風アイコン |
+
+### 開発用パッケージ
+
+| パッケージ | バージョン | 用途 |
+|---|---|---|
+| flutter_lints | 6.0.0 | 静的解析のルール（`analysis_options.yaml` で strict-casts などを追加） |
+| sqflite_common_ffi | 2.4.8 | テストで実際の SQLite を使う（DB・リポジトリのテスト） |
+| flutter_native_splash | 2.4.8 | スプラッシュ画面の生成（`flutter_native_splash.yaml`） |
+| flutter_launcher_icons | 0.14.4 | アプリアイコンの生成（`flutter_launcher_icons.yaml`） |
+| build_runner | 2.5.4 | コード生成 |
+| riverpod_annotation / riverpod_generator | 2.6.1 / 2.6.5 | Riverpod のコード生成（導入済みだが、現在のコードでは未使用） |
+
+### 外部サービス
+
+| サービス | 用途 |
 |---|---|
-| Flutter | `.fvmrc` で指定（stable）。CI も同じバージョンを使う |
-| Dart | 3.14.0 |
+| Google Books API | タイトル・ISBN での書籍検索（APIキーは `dart_defines.json` で渡す） |
+| GitHub Pages | アプリ紹介ページ・プライバシーポリシー・利用規約（ソースは `pages/`） |
+| GitHub Actions | CI（整形チェック・静的解析・テスト） |
+
+### ネイティブ（ビルド環境）
+
+| プラットフォーム | 項目 | バージョン |
+|---|---|---|
+| Android | Gradle | 9.5.0 |
+| Android | Android Gradle Plugin | 9.3.1 |
+| Android | Kotlin | 2.4.20 |
+| Android | Java（ソース・JVM ターゲット） | 17 |
+| Android | compileSdk / targetSdk | 36（Flutter の既定値） |
+| Android | minSdk | 24（Android 7.0。Flutter の既定値） |
+| iOS | 最低対応バージョン | 15.0 |
+| iOS | Xcode（開発で使用） | 27.0 |
 
 ## 対応OS
 
