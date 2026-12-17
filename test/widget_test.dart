@@ -77,9 +77,36 @@ void main() {
 
     // ナビゲーションバーのラベルが表示されることを確認
     expect(find.text('本棚'), findsOneWidget);
+    expect(find.text('カレンダー'), findsOneWidget);
     expect(find.text('統計'), findsOneWidget);
-    expect(find.text('追加'), findsOneWidget);
     expect(find.text('設定'), findsOneWidget);
+    // 本の追加はナビゲーションではなく本棚のボタンから行う
+    expect(find.text('追加'), findsNothing);
+    expect(
+      tester.widget<NavigationBar>(find.byType(NavigationBar)).destinations,
+      hasLength(4),
+    );
+  });
+
+  testWidgets('カレンダーのタブで読書カレンダーを表示し、戻るボタンは出さない', (WidgetTester tester) async {
+    await tester.pumpWidget(createTestApp());
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('カレンダー'));
+    await tester.pumpAndSettle();
+
+    expect(find.widgetWithText(AppBar, '読書カレンダー'), findsOneWidget);
+    expect(find.text('記録する'), findsOneWidget);
+    expect(find.byType(BackButton), findsNothing);
+    // 本棚の追加ボタンは本棚のタブでだけ表示する
+    expect(find.byTooltip('本を追加'), findsNothing);
+  });
+
+  testWidgets('本棚の右上にカレンダーのボタンは出さない', (WidgetTester tester) async {
+    await tester.pumpWidget(createTestApp());
+    await tester.pumpAndSettle();
+
+    expect(find.byTooltip('読書カレンダー'), findsNothing);
   });
 
   testWidgets('Tapping statistics tab shows statistics screen', (
@@ -119,8 +146,8 @@ void main() {
     await tester.pumpWidget(createTestApp());
     await tester.pumpAndSettle();
 
-    // 追加ボタンをタップ
-    await tester.tap(find.text('追加'));
+    // 本棚の追加ボタンをタップ
+    await tester.tap(find.byTooltip('本を追加'));
     await tester.pumpAndSettle();
 
     // BookFormScreenに遷移したことを確認
