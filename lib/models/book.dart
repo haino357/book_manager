@@ -80,11 +80,21 @@ class Book {
     this.rating,
     this.price,
     this.isFavorite = false,
+    this.totalPages,
+    this.currentPage,
   }) : assert(
          rating == null || (rating >= minRating && rating <= maxRating),
          'rating must be between $minRating and $maxRating',
        ),
-       assert(price == null || price >= 0, 'price must not be negative');
+       assert(price == null || price >= 0, 'price must not be negative'),
+       assert(
+         totalPages == null || totalPages > 0,
+         'totalPages must be positive',
+       ),
+       assert(
+         currentPage == null || currentPage >= 0,
+         'currentPage must not be negative',
+       );
 
   /// Mapから本を作成
   factory Book.fromMap(Map<String, dynamic> map) {
@@ -106,6 +116,8 @@ class Book {
       rating: map['rating'] as int?,
       price: map['price'] as int?,
       isFavorite: (map['is_favorite'] as int? ?? 0) == 1,
+      totalPages: map['total_pages'] as int?,
+      currentPage: map['current_page'] as int?,
     );
   }
 
@@ -135,6 +147,33 @@ class Book {
   /// お気に入りかどうか
   final bool isFavorite;
 
+  /// 総ページ数（未入力はnull）
+  final int? totalPages;
+
+  /// 読んだページ（どこまで読んだか。未入力はnull）
+  final int? currentPage;
+
+  /// 読書の進み具合（0.0〜1.0）
+  ///
+  /// 総ページ数が分からない本は null。読了の本は 1.0、
+  /// 読んだページが未入力なら 0.0 とし、総ページ数を超えた分は切り捨てる。
+  double? get readingProgress {
+    final total = totalPages;
+    if (total == null || total <= 0) {
+      return null;
+    }
+    if (status == ReadingStatus.completed) {
+      return 1;
+    }
+    return (currentPage ?? 0).clamp(0, total) / total;
+  }
+
+  /// 読書の進み具合（0〜100 の整数。総ページ数が分からない本は null）
+  int? get readingProgressPercent {
+    final progress = readingProgress;
+    return progress == null ? null : (progress * 100).floor();
+  }
+
   /// データベース用のMapに変換
   Map<String, dynamic> toMap() {
     return {
@@ -151,12 +190,15 @@ class Book {
       'rating': rating,
       'price': price,
       'is_favorite': isFavorite ? 1 : 0,
+      'total_pages': totalPages,
+      'current_page': currentPage,
     };
   }
 
   /// コピーを作成（一部のフィールドを変更）
   ///
-  /// nullableフィールド（isbn, coverUrl, memo, startedAt, completedAt, rating, price）は明示的にnullを渡すことで
+  /// nullableフィールド（isbn, coverUrl, memo, startedAt, completedAt, rating, price,
+  /// totalPages, currentPage）は明示的にnullを渡すことで
   /// 値をクリアできます。引数を省略した場合は既存の値が維持されます。
   Book copyWith({
     String? id,
@@ -172,6 +214,8 @@ class Book {
     Object? rating = _sentinel,
     Object? price = _sentinel,
     bool? isFavorite,
+    Object? totalPages = _sentinel,
+    Object? currentPage = _sentinel,
   }) {
     return Book(
       id: id ?? this.id,
@@ -191,15 +235,56 @@ class Book {
       rating: rating == _sentinel ? this.rating : rating as int?,
       price: price == _sentinel ? this.price : price as int?,
       isFavorite: isFavorite ?? this.isFavorite,
+      totalPages: totalPages == _sentinel
+          ? this.totalPages
+          : totalPages as int?,
+      currentPage: currentPage == _sentinel
+          ? this.currentPage
+          : currentPage as int?,
     );
   }
 
+  /// 全ての項目が同じときに等しい
+  ///
+  /// ID だけで比べると、内容を更新しても Riverpod が「変わっていない」と判断し、
+  /// 画面が作り直されない（`bookByIdProvider` など）。そのため全項目で比べる。
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    return other is Book && other.id == id;
+    return other is Book &&
+        other.id == id &&
+        other.title == title &&
+        other.author == author &&
+        other.isbn == isbn &&
+        other.coverUrl == coverUrl &&
+        other.memo == memo &&
+        other.status == status &&
+        other.createdAt == createdAt &&
+        other.startedAt == startedAt &&
+        other.completedAt == completedAt &&
+        other.rating == rating &&
+        other.price == price &&
+        other.isFavorite == isFavorite &&
+        other.totalPages == totalPages &&
+        other.currentPage == currentPage;
   }
 
   @override
-  int get hashCode => id.hashCode;
+  int get hashCode => Object.hash(
+    id,
+    title,
+    author,
+    isbn,
+    coverUrl,
+    memo,
+    status,
+    createdAt,
+    startedAt,
+    completedAt,
+    rating,
+    price,
+    isFavorite,
+    totalPages,
+    currentPage,
+  );
 }

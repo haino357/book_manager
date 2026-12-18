@@ -44,4 +44,21 @@ void main() {
       );
     });
   });
+
+  group('BookSearchResult.pageCount', () {
+    BookSearchResult parse(Object? pageCount) {
+      return BookSearchResult.fromGoogleBooksJson({
+        'volumeInfo': {'title': 'こころ', 'pageCount': pageCount},
+      });
+    }
+
+    test('ページ数があれば総ページ数として取り込む', () {
+      expect(parse(326).pageCount, 326);
+    });
+
+    test('ページ数が 0 や無いときは未入力', () {
+      expect(parse(0).pageCount, isNull);
+      expect(parse(null).pageCount, isNull);
+    });
+  });
 }

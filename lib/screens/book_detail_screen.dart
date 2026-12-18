@@ -11,6 +11,7 @@ import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:book_manager/widgets/book_tags_section.dart';
 import 'package:book_manager/widgets/purchase_info_section.dart';
+import 'package:book_manager/widgets/reading_progress.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:book_manager/widgets/text_edit_dialog.dart';
 import 'package:flutter/services.dart';
@@ -172,6 +173,16 @@ class BookDetailScreen extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
 
+                // 読書の進み具合（読書中のみ）
+                if (book.status == ReadingStatus.reading) ...[
+                  ReadingProgressSection(
+                    book: book,
+                    onUpdatePage: () =>
+                        unawaited(_editCurrentPage(context, ref, book)),
+                  ),
+                  const SizedBox(height: 16),
+                ],
+
                 // 購入したボタン（未購入のときのみ。積読に移す）
                 if (book.status == ReadingStatus.wishlist)
                   SizedBox(
@@ -276,6 +287,14 @@ class BookDetailScreen extends ConsumerWidget {
               value: book.price != null ? formatYen(book.price!) : null,
               onEdit: () => _editPrice(context, ref, book),
             ),
+            _buildEditableTextRow(
+              context,
+              label: AppStrings.totalPages,
+              value: book.totalPages != null
+                  ? AppStrings.pageCount(book.totalPages!)
+                  : null,
+              onEdit: () => _editTotalPages(context, ref, book),
+            ),
             _buildInfoRow(
               context,
               AppStrings.registeredDate,
@@ -292,7 +311,6 @@ class BookDetailScreen extends ConsumerWidget {
                   await ref
                       .read(booksProvider.notifier)
                       .updateBook(updatedBook);
-                  ref.invalidate(bookByIdProvider(bookId));
                 },
               ),
             if (book.status == ReadingStatus.completed)
@@ -305,7 +323,6 @@ class BookDetailScreen extends ConsumerWidget {
                   await ref
                       .read(booksProvider.notifier)
                       .updateBook(updatedBook);
-                  ref.invalidate(bookByIdProvider(bookId));
                 },
               ),
           ],
@@ -643,9 +660,65 @@ class BookDetailScreen extends ConsumerWidget {
     await _saveBook(ref, book.copyWith(price: int.tryParse(text)));
   }
 
+  Future<void> _editTotalPages(
+    BuildContext context,
+    WidgetRef ref,
+    Book book,
+  ) async {
+    final text = await showTextEditDialog(
+      context,
+      title: AppStrings.editItem(AppStrings.totalPages),
+      label: AppStrings.totalPages,
+      initialValue: book.totalPages?.toString() ?? '',
+      hintText: AppStrings.totalPagesHint,
+      keyboardType: TextInputType.number,
+      inputFormatters: pageInputFormatters,
+      validator: validatePageInput,
+    );
+    if (text == null) {
+      return;
+    }
+    final total = parsePageInput(text);
+    // 読んだページが新しい総ページ数を超えるなら、総ページ数に合わせる
+    final current = book.currentPage;
+    await _saveBook(
+      ref,
+      book.copyWith(
+        totalPages: total,
+        currentPage: total != null && current != null && current > total
+            ? total
+            : current,
+      ),
+    );
+  }
+
+  Future<void> _editCurrentPage(
+    BuildContext context,
+    WidgetRef ref,
+    Book book,
+  ) async {
+    final text = await showTextEditDialog(
+      context,
+      title: AppStrings.updateCurrentPage,
+      label: AppStrings.currentPage,
+      initialValue: book.currentPage?.toString() ?? '',
+      hintText: AppStrings.currentPageHint,
+      keyboardType: TextInputType.number,
+      inputFormatters: pageInputFormatters,
+      validator: (value) =>
+          validatePageInput(value, allowZero: true, max: book.totalPages),
+    );
+    if (text == null) {
+      return;
+    }
+    await _saveBook(
+      ref,
+      book.copyWith(currentPage: parsePageInput(text, allowZero: true)),
+    );
+  }
+
   Future<void> _saveBook(WidgetRef ref, Book book) async {
     await ref.read(booksProvider.notifier).updateBook(book);
-    ref.invalidate(bookByIdProvider(bookId));
   }
 
   Widget _buildEditableDateRow(
@@ -809,12 +882,10 @@ class BookDetailScreen extends ConsumerWidget {
     ReadingStatus status,
   ) async {
     await ref.read(booksProvider.notifier).updateBookStatus(bookId, status);
-    ref.invalidate(bookByIdProvider(bookId));
   }
 
   Future<void> _toggleFavorite(WidgetRef ref, Book book) async {
     await ref.read(booksProvider.notifier).toggleFavorite(book);
-    ref.invalidate(bookByIdProvider(bookId));
   }
 
   /// 未購入の本を購入済み（積読）にする
@@ -842,7 +913,6 @@ class BookDetailScreen extends ConsumerWidget {
     await ref
         .read(booksProvider.notifier)
         .updateBook(book.copyWith(rating: rating));
-    ref.invalidate(bookByIdProvider(bookId));
   }
 
   Future<void> _navigateToMemoForm(BuildContext context, WidgetRef ref) async {
@@ -931,8 +1001,6 @@ class BookDetailScreen extends ConsumerWidget {
 
     if (confirmed == true) {
       await ref.read(booksProvider.notifier).reReadBook(book.id);
-      ref.invalidate(bookByIdProvider(bookId));
-      ref.invalidate(readingHistoriesProvider(bookId));
     }
   }
 }

@@ -12,7 +12,16 @@ import 'package:material_ui/material_ui.dart';
 
 /// 追加された本を記録するだけのNotifier（DBに触れない）
 class _FakeBooksNotifier extends BooksNotifier {
-  final added = <({String title, ReadingStatus status, int? price})>[];
+  final added =
+      <
+        ({
+          String title,
+          ReadingStatus status,
+          int? price,
+          int? totalPages,
+          int? currentPage,
+        })
+      >[];
 
   @override
   Future<List<Book>> build() async => [];
@@ -28,8 +37,16 @@ class _FakeBooksNotifier extends BooksNotifier {
     DateTime? completedAt,
     int? rating,
     int? price,
+    int? totalPages,
+    int? currentPage,
   }) async {
-    added.add((title: title, status: status, price: price));
+    added.add((
+      title: title,
+      status: status,
+      price: price,
+      totalPages: totalPages,
+      currentPage: currentPage,
+    ));
     return Book(
       id: 'new-book',
       title: title,
@@ -65,7 +82,12 @@ class FakePurchaseInfoRepository extends PurchaseInfoRepository {
 class _FakeBookSearchNotifier extends BookSearchNotifier {
   @override
   Future<List<BookSearchResult>> build() async => const [
-    BookSearchResult(title: 'こころ', authors: '夏目漱石', price: 1980),
+    BookSearchResult(
+      title: 'こころ',
+      authors: '夏目漱石',
+      price: 1980,
+      pageCount: 326,
+    ),
   ];
 }
 
@@ -104,6 +126,72 @@ void main() {
   }
 
   Finder priceField() => find.widgetWithText(TextFormField, '価格');
+  Finder totalPagesField() => find.widgetWithText(TextFormField, '総ページ数');
+  Finder currentPageField() => find.widgetWithText(TextFormField, '読んだページ');
+
+  group('ページ数', () {
+    testWidgets('読んだページの欄は読書中のときだけ表示する', (WidgetTester tester) async {
+      await pumpForm(tester);
+
+      expect(totalPagesField(), findsOneWidget);
+      expect(currentPageField(), findsNothing);
+
+      await tester.tap(find.text('読書中'));
+      await tester.pumpAndSettle();
+      expect(currentPageField(), findsOneWidget);
+
+      await tester.tap(find.text('読了'));
+      await tester.pumpAndSettle();
+      expect(currentPageField(), findsNothing);
+    });
+
+    testWidgets('読書中で総ページ数と読んだページを入れて登録できる', (WidgetTester tester) async {
+      await pumpForm(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'タイトル *'),
+        'こころ',
+      );
+      await tester.enterText(totalPagesField(), '320');
+      await tester.tap(find.text('読書中'));
+      await tester.pumpAndSettle();
+      await tester.enterText(currentPageField(), '120');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      final added = booksNotifier.added.single;
+      expect(added.totalPages, 320);
+      expect(added.currentPage, 120);
+    });
+
+    testWidgets('総ページ数より大きい読んだページ・0ページの総ページ数は登録できない', (
+      WidgetTester tester,
+    ) async {
+      await pumpForm(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'タイトル *'),
+        'こころ',
+      );
+      await tester.enterText(totalPagesField(), '320');
+      await tester.tap(find.text('読書中'));
+      await tester.pumpAndSettle();
+      await tester.enterText(currentPageField(), '400');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('総ページ数（320ページ）以下で入力してください'), findsOneWidget);
+      expect(booksNotifier.added, isEmpty);
+
+      await tester.enterText(totalPagesField(), '0');
+      await tester.enterText(currentPageField(), '');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('1以上の数を入力してください'), findsOneWidget);
+      expect(booksNotifier.added, isEmpty);
+    });
+  });
 
   testWidgets('新規登録の初期ステータスは積読', (WidgetTester tester) async {
     await pumpForm(tester);
@@ -188,6 +276,10 @@ void main() {
 
     expect(
       find.descendant(of: priceField(), matching: find.text('1980')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: totalPagesField(), matching: find.text('326')),
       findsOneWidget,
     );
     expect(

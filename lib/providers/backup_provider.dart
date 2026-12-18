@@ -65,7 +65,6 @@ class BackupController {
     _ref.read(selectedTagFilterProvider.notifier).state = null;
     _ref
       ..invalidate(booksProvider)
-      ..invalidate(bookByIdProvider)
       ..invalidate(readingHistoriesProvider)
       ..invalidate(completionDatesProvider)
       ..invalidate(bookMemosProvider)

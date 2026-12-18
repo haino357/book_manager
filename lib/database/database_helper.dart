@@ -11,7 +11,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 10;
+  static const _databaseVersion = 11;
 
   /// 現在のスキーマバージョン（バックアップに記録し、読み込めるかの判定にも使う）
   static const databaseVersion = _databaseVersion;
@@ -63,7 +63,9 @@ class DatabaseHelper {
         completed_at INTEGER,
         rating INTEGER,
         price INTEGER,
-        is_favorite INTEGER NOT NULL DEFAULT 0
+        is_favorite INTEGER NOT NULL DEFAULT 0,
+        total_pages INTEGER,
+        current_page INTEGER
       )
     ''');
     await db.execute('''
@@ -242,6 +244,13 @@ class DatabaseHelper {
     }
     if (oldVersion < 10) {
       await _createTagTables(db);
+    }
+    if (oldVersion < 11) {
+      // 読書ページ数の進捗（総ページ数・読んだページ）
+      await db.execute('ALTER TABLE $tableName ADD COLUMN total_pages INTEGER');
+      await db.execute(
+        'ALTER TABLE $tableName ADD COLUMN current_page INTEGER',
+      );
     }
   }
 
