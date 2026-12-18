@@ -644,6 +644,46 @@ class DatabaseHelper {
     });
   }
 
+  /// 複数の本に、タグをまとめて付ける・外す（1つのトランザクションで実行）
+  ///
+  /// [addTagIds] は [bookIds] の全ての本に付け（すでに付いていればそのまま）、
+  /// [removeTagIds] は全ての本から外す。ほかのタグには触れない。
+  Future<void> updateTagsOfBooks({
+    required Iterable<String> bookIds,
+    Iterable<int> addTagIds = const [],
+    Iterable<int> removeTagIds = const [],
+  }) async {
+    final books = bookIds.toSet().toList();
+    final removing = removeTagIds.toSet().toList();
+    if (books.isEmpty) {
+      return;
+    }
+    final db = await database;
+    await db.transaction((txn) async {
+      if (removing.isNotEmpty) {
+        await txn.delete(
+          bookTagsTable,
+          where:
+              'book_id IN (${_placeholders(books.length)}) '
+              'AND tag_id IN (${_placeholders(removing.length)})',
+          whereArgs: [...books, ...removing],
+        );
+      }
+      final batch = txn.batch();
+      for (final tagId in addTagIds.toSet()) {
+        for (final bookId in books) {
+          batch.insert(bookTagsTable, {
+            'book_id': bookId,
+            'tag_id': tagId,
+          }, conflictAlgorithm: ConflictAlgorithm.ignore);
+        }
+      }
+      await batch.commit(noResult: true);
+    });
+  }
+
+  static String _placeholders(int count) => List.filled(count, '?').join(',');
+
   /// バックアップの対象にするテーブル（親のテーブルを先に並べる）
   ///
   /// 復元するときはこの順に挿入し、逆の順に削除する。

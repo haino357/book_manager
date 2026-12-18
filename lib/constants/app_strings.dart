@@ -440,6 +440,12 @@ class AppStrings {
   static const noTagsOnBook = 'タグは付いていません';
   static const editTags = 'タグを編集';
   static const tagsUpdated = 'タグを更新しました';
+  static const seriesTagsTitle = 'シリーズ全巻のタグ';
+  static const seriesTagsGuide =
+      'チェックを入れたタグは全巻に付け、外したタグは全巻から外します。触らなかったタグはそのままです';
+  static String seriesTagPartial(int count, int total) => '$count/$total冊';
+  static String seriesTagsUpdated(int count) => '$count冊のタグを更新しました';
+  static const seriesTagsUpdateError = 'タグの更新に失敗しました。どの巻のタグも変わっていません';
   static String tagFilterSemantics(String name) => 'タグ「$name」で絞り込む';
 
   // ---------------------------------------------------------------------------

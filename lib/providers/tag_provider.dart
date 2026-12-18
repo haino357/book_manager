@@ -67,6 +67,21 @@ class TagsNotifier extends AsyncNotifier<List<TagWithBookCount>> {
       ..invalidate(bookTagsProvider(bookId))
       ..invalidate(tagIdsByBookProvider);
   }
+
+  /// 複数の本（シリーズの全巻など）に、タグをまとめて付ける・外す
+  Future<void> updateTagsOfBooks({
+    required Iterable<String> bookIds,
+    Iterable<int> add = const [],
+    Iterable<int> remove = const [],
+  }) async {
+    await ref
+        .read(tagRepositoryProvider)
+        .updateTagsOfBooks(bookIds: bookIds, add: add, remove: remove);
+    ref
+      ..invalidateSelf()
+      ..invalidate(bookTagsProvider)
+      ..invalidate(tagIdsByBookProvider);
+  }
 }
 
 /// 全てのタグのプロバイダー

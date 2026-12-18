@@ -3,10 +3,15 @@ import 'dart:async';
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/shelf_entry.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
+import 'package:book_manager/utils/app_logger.dart';
+import 'package:book_manager/widgets/series_tags_sheet.dart';
 import 'package:book_manager/widgets/shelf_items.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _log = AppLogger('SeriesScreen');
 
 /// シリーズの画面（同じシリーズの本を巻数順に一覧する）
 class SeriesScreen extends ConsumerWidget {
@@ -27,6 +32,14 @@ class SeriesScreen extends ConsumerWidget {
       appBar: AppBar(
         title: Text(series?.title ?? AppStrings.seriesLabel),
         centerTitle: true,
+        actions: [
+          if (series != null)
+            IconButton(
+              icon: const Icon(Icons.sell_outlined),
+              tooltip: AppStrings.editTags,
+              onPressed: () => unawaited(_editTags(context, ref, series)),
+            ),
+        ],
       ),
       body: booksAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -69,6 +82,41 @@ class SeriesScreen extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// シリーズの全巻のタグをまとめて付け外しする
+Future<void> _editTags(
+  BuildContext context,
+  WidgetRef ref,
+  ShelfSeriesEntry series,
+) async {
+  final bookIds = [for (final book in series.books) book.id];
+  final changes = await showSeriesTagsSheet(context, bookIds: bookIds);
+  if (changes == null || changes.isEmpty) {
+    return;
+  }
+  try {
+    await ref
+        .read(tagsProvider.notifier)
+        .updateTagsOfBooks(
+          bookIds: bookIds,
+          add: changes.add,
+          remove: changes.remove,
+        );
+  } on Object catch (e, stackTrace) {
+    _log.error('シリーズのタグの更新に失敗', e, stackTrace);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text(AppStrings.seriesTagsUpdateError)),
+      );
+    }
+    return;
+  }
+  if (context.mounted) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(AppStrings.seriesTagsUpdated(bookIds.length))),
     );
   }
 }

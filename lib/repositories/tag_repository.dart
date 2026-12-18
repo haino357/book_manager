@@ -99,4 +99,19 @@ class TagRepository {
   Future<void> setBookTags(String bookId, Iterable<int> tagIds) async {
     await _dbHelper.replaceBookTags(bookId, tagIds);
   }
+
+  /// 複数の本に、タグをまとめて付ける・外す（途中で失敗したら何も変えない）
+  ///
+  /// [add] は全ての本に付け、[remove] は全ての本から外す。ほかのタグはそのまま残す。
+  Future<void> updateTagsOfBooks({
+    required Iterable<String> bookIds,
+    Iterable<int> add = const [],
+    Iterable<int> remove = const [],
+  }) async {
+    await _dbHelper.updateTagsOfBooks(
+      bookIds: bookIds,
+      addTagIds: add,
+      removeTagIds: remove,
+    );
+  }
 }
