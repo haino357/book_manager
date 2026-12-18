@@ -388,6 +388,20 @@ class AppStrings {
   static const restoreFailed = '復元できませんでした。データは復元前のまま残っています';
 
   // ---------------------------------------------------------------------------
+  // Markdown の書き出し（AI・メモアプリ用）
+  // ---------------------------------------------------------------------------
+  static const exportMarkdown = 'Markdown で書き出す';
+  static const exportMarkdownDescription = '本とメモを、AI やメモアプリで読める形で書き出します';
+  static const markdownFormatTitle = '書き出す形を選んでください';
+  static const markdownSingleFile = '1つのファイルにまとめる';
+  static const markdownSingleFileDescription = 'AI に渡して、本棚全体について質問するのに向いています';
+  static const markdownPerBook = '1冊ずつのファイル（ZIP）';
+  static const markdownPerBookDescription = 'Obsidian などのメモアプリに取り込むのに向いています';
+  static const markdownPrivacyNote =
+      '書き出したファイルにはメモも入ります。AI のサービスに渡すときは、渡してよい内容か確かめてください。';
+  static const markdownExportFailed = 'Markdown を書き出せませんでした';
+
+  // ---------------------------------------------------------------------------
   // 設定
   // ---------------------------------------------------------------------------
   static const organizeBooks = '本の整理';

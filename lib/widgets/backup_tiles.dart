@@ -5,6 +5,8 @@ import 'package:book_manager/database/database_helper.dart';
 import 'package:book_manager/models/backup_data.dart';
 import 'package:book_manager/providers/backup_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/markdown_export_provider.dart';
+import 'package:book_manager/services/markdown_export_service.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -37,8 +39,49 @@ class BackupTiles extends HookConsumerWidget {
           enabled: !isBusy.value,
           onTap: () => unawaited(_restore(context, ref, isBusy)),
         ),
+        Builder(
+          builder: (tileContext) => ListTile(
+            leading: const Icon(Icons.description_outlined),
+            title: const Text(AppStrings.exportMarkdown),
+            subtitle: const Text(AppStrings.exportMarkdownDescription),
+            enabled: !isBusy.value,
+            onTap: () => unawaited(_exportMarkdown(tileContext, ref, isBusy)),
+          ),
+        ),
       ],
     );
+  }
+
+  Future<void> _exportMarkdown(
+    BuildContext context,
+    WidgetRef ref,
+    ValueNotifier<bool> isBusy,
+  ) async {
+    final format = await showDialog<MarkdownExportFormat>(
+      context: context,
+      builder: (context) => const _MarkdownFormatDialog(),
+    );
+    if (format == null || !context.mounted) {
+      return;
+    }
+    // iPad では共有シートを押した項目の位置から出す
+    final box = context.findRenderObject() as RenderBox?;
+    final origin = box == null
+        ? null
+        : box.localToGlobal(Offset.zero) & box.size;
+    isBusy.value = true;
+    try {
+      await ref
+          .read(markdownExportControllerProvider)
+          .export(format, origin: origin);
+    } catch (e) {
+      debugPrint('Markdown の書き出しに失敗: $e');
+      if (context.mounted) {
+        _showMessage(context, AppStrings.markdownExportFailed, isError: true);
+      }
+    } finally {
+      isBusy.value = false;
+    }
   }
 
   Future<void> _export(
@@ -206,6 +249,56 @@ class _RestoreConfirmDialog extends StatelessWidget {
           onPressed: () => Navigator.of(context).pop(true),
           style: TextButton.styleFrom(foregroundColor: colorScheme.error),
           child: const Text(AppStrings.restore),
+        ),
+      ],
+    );
+  }
+}
+
+/// Markdown の書き出す形を選ぶダイアログ
+class _MarkdownFormatDialog extends StatelessWidget {
+  const _MarkdownFormatDialog();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AlertDialog(
+      title: const Text(AppStrings.markdownFormatTitle),
+      contentPadding: const EdgeInsets.fromLTRB(8, 16, 8, 0),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.auto_awesome_outlined),
+              title: const Text(AppStrings.markdownSingleFile),
+              subtitle: const Text(AppStrings.markdownSingleFileDescription),
+              onTap: () =>
+                  Navigator.of(context).pop(MarkdownExportFormat.singleFile),
+            ),
+            ListTile(
+              leading: const Icon(Icons.folder_zip_outlined),
+              title: const Text(AppStrings.markdownPerBook),
+              subtitle: const Text(AppStrings.markdownPerBookDescription),
+              onTap: () =>
+                  Navigator.of(context).pop(MarkdownExportFormat.perBookZip),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Text(
+                AppStrings.markdownPrivacyNote,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text(AppStrings.cancel),
         ),
       ],
     );
