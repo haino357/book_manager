@@ -2,8 +2,10 @@ import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/statistics_provider.dart';
+import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/reading_statistics.dart';
 import 'package:book_manager/utils/reading_status_color.dart';
+import 'package:book_manager/utils/stacked_height.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -143,7 +145,244 @@ class StatisticsScreen extends ConsumerWidget {
         const SizedBox(height: 16),
         // 読了冊数の推移カード
         const _CompletionChartCard(),
+        const SizedBox(height: 16),
+        // 積み上げた高さカード
+        _StackedHeightCard(
+          summary: StackedHeightSummary.of(books, now: DateTime.now()),
+        ),
       ],
+    );
+  }
+}
+
+/// 読んだ本・積読の本を積み上げた高さ
+class _StackedHeightCard extends StatelessWidget {
+  const _StackedHeightCard({required this.summary});
+
+  final StackedHeightSummary summary;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              AppStrings.stackedHeightTitle,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 16),
+            if (summary.isEmpty)
+              Text(
+                AppStrings.stackedHeightEmpty,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: colorScheme.onSurfaceVariant,
+                ),
+              )
+            else ...[
+              _CompletedHeight(height: summary.completed),
+              const Divider(height: 32),
+              _HeightRow(
+                label: AppStrings.stackedHeightTsundoku,
+                height: summary.tsundoku,
+              ),
+              const SizedBox(height: 12),
+              _HeightRow(
+                label: AppStrings.stackedHeightThisYear,
+                height: summary.completedThisYear,
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// 読んだ本の高さ（大きな数字と、身近なものとのくらべ）
+class _CompletedHeight extends StatelessWidget {
+  const _CompletedHeight({required this.height});
+
+  final StackedHeight height;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colorScheme = theme.colorScheme;
+    final millimeters = height.millimeters;
+    final reached = HeightLandmark.reachedBy(millimeters);
+    final next = HeightLandmark.nextAbove(millimeters);
+    final secondaryStyle = theme.textTheme.bodySmall?.copyWith(
+      color: colorScheme.onSurfaceVariant,
+    );
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            _BookStack(count: height.countedBooks),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    AppStrings.stackedHeightCompleted,
+                    style: theme.textTheme.bodyMedium,
+                  ),
+                  Text(
+                    formatHeight(millimeters),
+                    style: theme.textTheme.headlineLarge?.copyWith(
+                      fontWeight: FontWeight.bold,
+                      color: colorScheme.primary,
+                    ),
+                  ),
+                  Text(
+                    AppStrings.stackedHeightBooks(
+                      height.countedBooks,
+                      formatThousands(height.totalPages),
+                    ),
+                    style: secondaryStyle,
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        if (reached != null) ...[
+          const SizedBox(height: 12),
+          Text(
+            AppStrings.landmarkTimes(
+              reached.label,
+              formatTimes(millimeters / reached.millimeters),
+            ),
+            style: theme.textTheme.bodyMedium,
+          ),
+        ],
+        const SizedBox(height: 4),
+        Text(
+          next != null
+              ? AppStrings.landmarkNextGoal(
+                  formatHeight(next.millimeters - millimeters),
+                  next.label,
+                )
+              : AppStrings.landmarkAllReached(HeightLandmark.values.last.label),
+          style: theme.textTheme.bodyMedium?.copyWith(
+            color: colorScheme.tertiary,
+          ),
+        ),
+        if (height.missingPagesBooks > 0) ...[
+          const SizedBox(height: 4),
+          Text(
+            AppStrings.stackedHeightMissingNote(height.missingPagesBooks),
+            style: secondaryStyle,
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// 積読の山・今年の分の1行
+class _HeightRow extends StatelessWidget {
+  const _HeightRow({required this.label, required this.height});
+
+  final String label;
+  final StackedHeight height;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final secondaryStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label, style: theme.textTheme.bodyLarge),
+              Text(
+                AppStrings.stackedHeightBooks(
+                  height.countedBooks,
+                  formatThousands(height.totalPages),
+                ),
+                style: secondaryStyle,
+              ),
+              if (height.missingPagesBooks > 0)
+                Text(
+                  AppStrings.stackedHeightMissingNote(height.missingPagesBooks),
+                  style: secondaryStyle,
+                ),
+            ],
+          ),
+        ),
+        Text(
+          formatHeight(height.millimeters),
+          style: theme.textTheme.titleLarge?.copyWith(
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// 本の背を積み重ねた絵（飾り。最大8冊分）
+class _BookStack extends StatelessWidget {
+  const _BookStack({required this.count});
+
+  final int count;
+
+  static const _maxBooks = 8;
+  static const _widths = [64.0, 56.0, 68.0, 52.0, 60.0, 66.0, 54.0, 62.0];
+  static const _offsets = [0.0, 6.0, -3.0, 8.0, 2.0, -4.0, 5.0, 0.0];
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final colors = [
+      colorScheme.primary,
+      colorScheme.tertiary,
+      colorScheme.secondary,
+      colorScheme.primaryContainer,
+      colorScheme.tertiaryContainer,
+    ];
+    final books = count.clamp(1, _maxBooks);
+
+    return ExcludeSemantics(
+      child: SizedBox(
+        width: 84,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // 下から積むので、上の本から順に並べる
+            for (var i = books - 1; i >= 0; i--)
+              Transform.translate(
+                offset: Offset(_offsets[i], 0),
+                child: Container(
+                  width: _widths[i],
+                  height: 12,
+                  margin: const EdgeInsets.only(top: 2),
+                  decoration: BoxDecoration(
+                    color: colors[i % colors.length],
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

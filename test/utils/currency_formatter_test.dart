@@ -13,4 +13,11 @@ void main() {
   test('負の金額は先頭にマイナスを付ける', () {
     expect(formatYen(-1980), '-¥1,980');
   });
+
+  test('formatThousands は3桁ごとにカンマを入れる', () {
+    expect(formatThousands(0), '0');
+    expect(formatThousands(999), '999');
+    expect(formatThousands(12480), '12,480');
+    expect(formatThousands(-1000), '-1,000');
+  });
 }

@@ -295,6 +295,34 @@ class AppStrings {
   static const monthly = '月別';
   static const yearly = '年別';
   static const completionLoadError = '読了データを読み込めませんでした';
+
+  // 積み上げた高さ
+  static const stackedHeightTitle = '積み上げた高さ';
+  static const stackedHeightCompleted = '読んだ本を積み上げると';
+  static const stackedHeightTsundoku = '積読の山';
+  static const stackedHeightThisYear = '今年読んだ分';
+  static const stackedHeightEmpty = '総ページ数を入れると、積み上げた高さを表示します';
+  static String stackedHeightBooks(int count, String pages) =>
+      '$count冊・$pagesページ';
+  static String stackedHeightMissingNote(int count) => 'ページ数が未入力の$count冊は含みません';
+  static String landmarkTimes(String landmark, String times) =>
+      '$landmarkの$times倍';
+  static String landmarkNextGoal(String remaining, String landmark) =>
+      'あと$remainingで$landmark';
+  static String landmarkAllReached(String landmark) => '$landmarkを超えました';
+  static String heightCentimeters(String value) => '${value}cm';
+  static String heightMeters(String value) => '${value}m';
+  static String heightKilometers(String value) => '${value}km';
+  static const landmarkBunkobon = '文庫本1冊（約1.5cm）';
+  static const landmarkPetBottle = 'ペットボトル（約20cm）';
+  static const landmarkChild = '小学生（約1.2m）';
+  static const landmarkAdult = '大人（約1.7m）';
+  static const landmarkGiraffe = 'キリン（約5m）';
+  static const landmarkHouse = '2階建ての家（約10m）';
+  static const landmarkGreatBuddha = '奈良の大仏（約15m）';
+  static const landmarkTokyoTower = '東京タワー（333m）';
+  static const landmarkSkytree = '東京スカイツリー（634m）';
+  static const landmarkMountFuji = '富士山（3,776m）';
   static String monthLabel(int month) => '$month月';
   static String yearLabel(int year) => '$year年';
   static String recentMonthsSummary(int months, int total) =>

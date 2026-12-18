@@ -39,7 +39,12 @@ Widget _buildApp({
   );
 }
 
-Book _book(String id, ReadingStatus status, {DateTime? completedAt}) {
+Book _book(
+  String id,
+  ReadingStatus status, {
+  DateTime? completedAt,
+  int? totalPages,
+}) {
   return Book(
     id: id,
     title: id,
@@ -47,7 +52,17 @@ Book _book(String id, ReadingStatus status, {DateTime? completedAt}) {
     status: status,
     createdAt: DateTime(2026),
     completedAt: completedAt,
+    totalPages: totalPages,
   );
+}
+
+Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    300,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -121,5 +136,69 @@ void main() {
     await tester.tap(find.text('年別'));
     await tester.pumpAndSettle();
     expect(find.text('${now.year - 6}〜${now.year}年で3冊'), findsOneWidget);
+  });
+
+  group('積み上げた高さ', () {
+    testWidgets('総ページ数の入った本が無ければ案内を出す', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _buildApp(
+          books: [
+            _book('a', ReadingStatus.completed, completedAt: DateTime(2026)),
+            _book('b', ReadingStatus.reading, totalPages: 300),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _scrollTo(tester, find.text('総ページ数を入れると、積み上げた高さを表示します'));
+      expect(find.text('積み上げた高さ'), findsOneWidget);
+      expect(find.text('読んだ本を積み上げると'), findsNothing);
+    });
+
+    testWidgets('読んだ本・積読の山・今年の分の高さと、くらべるものを出す', (WidgetTester tester) async {
+      final now = DateTime.now();
+      await tester.pumpWidget(
+        _buildApp(
+          books: [
+            // 今年読了 2,400ページ = 12cm、去年読了 34,000ページ = 1.7m → 合計 1.82m
+            _book(
+              'this-year',
+              ReadingStatus.completed,
+              completedAt: DateTime(now.year),
+              totalPages: 2400,
+            ),
+            _book(
+              'last-year',
+              ReadingStatus.completed,
+              completedAt: DateTime(now.year - 1, 6),
+              totalPages: 34000,
+            ),
+            _book(
+              'unknown',
+              ReadingStatus.completed,
+              completedAt: DateTime(now.year),
+            ),
+            // 積読 600ページ = 3cm
+            _book('tsundoku', ReadingStatus.tsundoku, totalPages: 600),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      await _scrollTo(tester, find.text('今年読んだ分'));
+      expect(find.text('読んだ本を積み上げると'), findsOneWidget);
+      expect(find.text('1.82m'), findsOneWidget);
+      expect(find.text('2冊・36,400ページ'), findsOneWidget);
+      expect(find.text('大人（約1.7m）の1.1倍'), findsOneWidget);
+      expect(find.text('あと3.18mでキリン（約5m）'), findsOneWidget);
+      // 読んだ本と今年の分の両方に出る
+      expect(find.text('ページ数が未入力の1冊は含みません'), findsNWidgets(2));
+
+      expect(find.text('積読の山'), findsOneWidget);
+      expect(find.text('3.0cm'), findsOneWidget);
+      expect(find.text('1冊・600ページ'), findsOneWidget);
+      expect(find.text('12.0cm'), findsOneWidget);
+      expect(find.text('1冊・2,400ページ'), findsOneWidget);
+    });
   });
 }
