@@ -1,10 +1,12 @@
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/screens/home_screen.dart';
 import 'package:book_manager/widgets/book_card.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeBooksNotifier extends BooksNotifier {
   _FakeBooksNotifier(List<Book> books) : _books = [...books];
@@ -35,7 +37,10 @@ Book _book(String id, ReadingStatus status, {int? price}) {
 
 Widget _buildApp(List<Book> books) {
   return ProviderScope(
-    overrides: [booksProvider.overrideWith(() => _FakeBooksNotifier(books))],
+    overrides: [
+      sharedPreferencesProvider.overrideWithValue(_preferences),
+      booksProvider.overrideWith(() => _FakeBooksNotifier(books)),
+    ],
     child: const MaterialApp(home: HomeScreen()),
   );
 }
@@ -50,7 +55,14 @@ final _books = [
   _book('読了2', ReadingStatus.completed, price: 1000),
 ];
 
+late SharedPreferences _preferences;
+
 void main() {
+  // 並び順の保存がテストの間で残らないよう、毎回空にする
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    _preferences = await SharedPreferences.getInstance();
+  });
   testWidgets('全て表示中はサマリーを出さない', (WidgetTester tester) async {
     await tester.pumpWidget(_buildApp(_books));
     await tester.pumpAndSettle();
@@ -128,5 +140,88 @@ void main() {
     expect(find.byType(BookCard), findsNothing);
     expect(find.text('本がまだありません'), findsNothing);
     expect(find.text('該当する本が見つかりません'), findsOneWidget);
+  });
+
+  group('並び替え', () {
+    final books = [
+      Book(
+        id: '1',
+        title: 'いちご',
+        author: '',
+        status: ReadingStatus.tsundoku,
+        createdAt: DateTime(2026),
+      ),
+      Book(
+        id: '2',
+        title: 'アップル',
+        author: '',
+        status: ReadingStatus.tsundoku,
+        createdAt: DateTime(2026, 3),
+      ),
+      Book(
+        id: '3',
+        title: 'ぶどう',
+        author: '',
+        status: ReadingStatus.tsundoku,
+        createdAt: DateTime(2026, 2),
+      ),
+    ];
+
+    // 一覧は見えているカードだけを作るため、全てのカードが入る高さにする
+    void useTallSurface(WidgetTester tester) {
+      tester.view
+        ..physicalSize = const Size(800, 1600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    List<String> cardTitles(WidgetTester tester) => tester
+        .widgetList<BookCard>(find.byType(BookCard))
+        .map((card) => card.book.title)
+        .toList();
+
+    testWidgets('最初は登録日の新しい順で、メニューからタイトル順・向きを選べる', (WidgetTester tester) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(books));
+      await tester.pumpAndSettle();
+      expect(cardTitles(tester), ['アップル', 'ぶどう', 'いちご']);
+      expect(find.byTooltip('並び替え（登録日・新しい順）'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.sort));
+      await tester.pumpAndSettle();
+      for (final label in ['登録日', 'タイトル', '著者', '評価', '読了日', '新しい順', '古い順']) {
+        expect(find.text(label), findsOneWidget);
+      }
+      await tester.tap(find.text('タイトル'));
+      await tester.pumpAndSettle();
+
+      // カタカナもひらがなと同じ五十音順に並ぶ
+      expect(cardTitles(tester), ['アップル', 'いちご', 'ぶどう']);
+      expect(find.byTooltip('並び替え（タイトル・昇順（A→Z・あ→ん））'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.sort));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('降順（Z→A・ん→あ）'));
+      await tester.pumpAndSettle();
+
+      expect(cardTitles(tester), ['ぶどう', 'いちご', 'アップル']);
+      expect(_preferences.getString('book_sort_field'), 'title');
+      expect(_preferences.getBool('book_sort_ascending'), isFalse);
+    });
+
+    testWidgets('保存した並び順で開く', (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({
+        'book_sort_field': 'createdAt',
+        'book_sort_ascending': true,
+      });
+      _preferences = await SharedPreferences.getInstance();
+
+      useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(books));
+      await tester.pumpAndSettle();
+
+      expect(cardTitles(tester), ['いちご', 'ぶどう', 'アップル']);
+      expect(find.byTooltip('並び替え（登録日・古い順）'), findsOneWidget);
+    });
   });
 }

@@ -8,6 +8,7 @@ import 'package:book_manager/screens/book_detail_screen.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/widgets/book_card.dart';
+import 'package:book_manager/widgets/sort_button.dart';
 import 'package:book_manager/widgets/status_filter.dart';
 import 'package:book_manager/widgets/tag_filter.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -43,35 +44,44 @@ class HomeScreen extends HookConsumerWidget {
       ),
       body: Column(
         children: [
-          // 検索バー
+          // 検索バーと並び替え
           Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-            child: TextField(
-              controller: searchController,
-              decoration: InputDecoration(
-                hintText: AppStrings.searchHint,
-                prefixIcon: const Icon(Icons.search),
-                suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                  valueListenable: searchController,
-                  builder: (context, value, _) {
-                    if (value.text.isEmpty) return const SizedBox.shrink();
-                    return IconButton(
-                      icon: const Icon(Icons.clear),
-                      onPressed: () {
-                        searchController.clear();
-                        ref.read(searchQueryProvider.notifier).state = '';
-                      },
-                    );
-                  },
+            padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: searchController,
+                    decoration: InputDecoration(
+                      hintText: AppStrings.searchHint,
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: ValueListenableBuilder<TextEditingValue>(
+                        valueListenable: searchController,
+                        builder: (context, value, _) {
+                          if (value.text.isEmpty) {
+                            return const SizedBox.shrink();
+                          }
+                          return IconButton(
+                            icon: const Icon(Icons.clear),
+                            onPressed: () {
+                              searchController.clear();
+                              ref.read(searchQueryProvider.notifier).state = '';
+                            },
+                          );
+                        },
+                      ),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      contentPadding: EdgeInsets.zero,
+                    ),
+                    onChanged: (value) {
+                      ref.read(searchQueryProvider.notifier).state = value;
+                    },
+                  ),
                 ),
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                contentPadding: EdgeInsets.zero,
-              ),
-              onChanged: (value) {
-                ref.read(searchQueryProvider.notifier).state = value;
-              },
+                const SortButton(),
+              ],
             ),
           ),
           // ステータスフィルター

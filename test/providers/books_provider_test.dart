@@ -1,8 +1,12 @@
 import 'package:book_manager/models/book.dart';
+import 'package:book_manager/models/book_sort.dart';
+import 'package:book_manager/providers/book_sort_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
+import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class _FakeBooksNotifier extends BooksNotifier {
   @override
@@ -43,12 +47,20 @@ Book _book(String title, ReadingStatus status, {bool isFavorite = false}) {
   );
 }
 
+late SharedPreferences _preferences;
+
 void main() {
+  // 並び順の保存がテストの間で残らないよう、毎回空にする
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    _preferences = await SharedPreferences.getInstance();
+  });
   late ProviderContainer container;
 
   setUp(() {
     container = ProviderContainer(
       overrides: [
+        sharedPreferencesProvider.overrideWithValue(_preferences),
         booksProvider.overrideWith(_FakeBooksNotifier.new),
         // タグ 1: お気に入りの積読・積読、タグ 2: お気に入りの読了
         tagIdsByBookProvider.overrideWith(
@@ -114,7 +126,10 @@ void main() {
     test('本を更新・削除すると、すぐに反映される', () async {
       final notifier = _MutableBooksNotifier();
       final container = ProviderContainer(
-        overrides: [booksProvider.overrideWith(() => notifier)],
+        overrides: [
+          sharedPreferencesProvider.overrideWithValue(_preferences),
+          booksProvider.overrideWith(() => notifier),
+        ],
       );
       addTearDown(container.dispose);
       final values = <Book?>[];
@@ -141,6 +156,64 @@ void main() {
         ReadingStatus.reading,
       ]);
       expect(values.last, isNull);
+    });
+  });
+
+  group('並び替え', () {
+    test('filteredBooksProvider は選んだ並び順で返す', () async {
+      await container.read(booksProvider.future);
+      final defaultOrder = container
+          .read(filteredBooksProvider)
+          .requireValue
+          .map((b) => b.title)
+          .toList();
+      final byCreatedAt = [...container.read(booksProvider).requireValue]
+        ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+      expect(defaultOrder, byCreatedAt.map((b) => b.title).toList());
+
+      await container
+          .read(bookSortProvider.notifier)
+          .setField(BookSortField.title);
+      final byTitle = container
+          .read(filteredBooksProvider)
+          .requireValue
+          .map((b) => b.title)
+          .toList();
+      expect(byTitle, [...byTitle]..sort());
+    });
+
+    test('基準を変えると向きは基準の最初の向きになり、選んだ並び順は保存する', () async {
+      final notifier = container.read(bookSortProvider.notifier);
+
+      await notifier.setField(BookSortField.title);
+      expect(container.read(bookSortProvider).ascending, isTrue);
+      await notifier.setAscending(false);
+      expect(
+        container.read(bookSortProvider),
+        const BookSort(field: BookSortField.title, ascending: false),
+      );
+      await notifier.setField(BookSortField.rating);
+      expect(container.read(bookSortProvider).ascending, isFalse);
+
+      // 次に開いたとき（新しい ProviderContainer）も同じ並び順
+      final reopened = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(_preferences)],
+      );
+      addTearDown(reopened.dispose);
+      expect(
+        reopened.read(bookSortProvider),
+        const BookSort(field: BookSortField.rating, ascending: false),
+      );
+    });
+
+    test('保存した値が分からなければ、最初の並び順にする', () async {
+      SharedPreferences.setMockInitialValues({'book_sort_field': 'unknown'});
+      final preferences = await SharedPreferences.getInstance();
+      final fresh = ProviderContainer(
+        overrides: [sharedPreferencesProvider.overrideWithValue(preferences)],
+      );
+      addTearDown(fresh.dispose);
+      expect(fresh.read(bookSortProvider), BookSort.defaultSort);
     });
   });
 }

@@ -2,6 +2,7 @@ import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/tag.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
+import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/repositories/tag_repository.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/screens/home_screen.dart';
@@ -11,6 +12,7 @@ import 'package:book_manager/widgets/book_tags_section.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// メモリ上でタグを管理するリポジトリ（DBに触れない）
 class _FakeTagRepository extends TagRepository {
@@ -156,6 +158,7 @@ Future<void> _pump(
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
+        sharedPreferencesProvider.overrideWithValue(_preferences),
         tagRepositoryProvider.overrideWithValue(repository),
         booksProvider.overrideWith(() => _FakeBooksNotifier(books)),
       ],
@@ -182,7 +185,13 @@ Future<void> _enterTagName(WidgetTester tester, String name) async {
   await tester.pumpAndSettle();
 }
 
+late SharedPreferences _preferences;
+
 void main() {
+  setUpAll(() async {
+    SharedPreferences.setMockInitialValues({});
+    _preferences = await SharedPreferences.getInstance();
+  });
   group('タグの管理画面', () {
     testWidgets('タグがないときは案内を表示し、追加するとタグが並ぶ', (WidgetTester tester) async {
       final repository = _FakeTagRepository();

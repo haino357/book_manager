@@ -60,6 +60,21 @@ class AppStrings {
   // ホーム画面
   // ---------------------------------------------------------------------------
   static const searchHint = 'タイトル・著者名で検索';
+
+  // 並び替え
+  static const sortByCreatedAt = '登録日';
+  static const sortByTitle = 'タイトル';
+  static const sortByAuthor = '著者';
+  static const sortByRating = '評価';
+  static const sortByCompletedAt = '読了日';
+  static const sortNewestFirst = '新しい順';
+  static const sortOldestFirst = '古い順';
+  static const sortTextAscending = '昇順（A→Z・あ→ん）';
+  static const sortTextDescending = '降順（Z→A・ん→あ）';
+  static const sortHighestFirst = '高い順';
+  static const sortLowestFirst = '低い順';
+  static String sortTooltip(String field, String direction) =>
+      '並び替え（$field・$direction）';
   static const emptyBookshelf = '本がまだありません';
   static const emptyBookshelfGuide = '下の＋ボタンから本を追加してください';
   static const noSearchResults = '該当する本が見つかりません';
