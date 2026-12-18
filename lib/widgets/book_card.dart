@@ -2,6 +2,7 @@ import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:book_manager/utils/reading_status_color.dart';
+import 'package:book_manager/widgets/reading_progress.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -20,6 +21,11 @@ class BookCard extends StatelessWidget {
   final VoidCallback? onFavoriteToggle;
 
   bool get _isWishlist => book.status == ReadingStatus.wishlist;
+
+  /// 読書の進み具合を表示するか（読書中で総ページ数が分かる本のみ）
+  bool get _showsProgress =>
+      book.status == ReadingStatus.reading &&
+      book.readingProgressPercent != null;
 
   @override
   Widget build(BuildContext context) {
@@ -70,6 +76,14 @@ class BookCard extends StatelessWidget {
                         child: StarRating(rating: book.rating, size: 14),
                       ),
                     ),
+                  // 読書の進み具合（読書中で総ページ数が分かる本のみ）
+                  if (_showsProgress)
+                    Positioned(
+                      left: 0,
+                      right: 0,
+                      bottom: 0,
+                      child: CoverProgressBar(book: book),
+                    ),
                 ],
               ),
             ),
@@ -101,7 +115,7 @@ class BookCard extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                     const Spacer(),
-                    // ステータスチップ + 日付
+                    // ステータスチップ + 日付（読書中で進み具合が分かれば％）
                     Row(
                       children: [
                         _StatusChip(status: book.status),
@@ -119,6 +133,19 @@ class BookCard extends StatelessWidget {
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                             ),
+                          ),
+                        ] else if (_showsProgress) ...[
+                          const SizedBox(width: 4),
+                          Text(
+                            AppStrings.readingProgressPercent(
+                              book.readingProgressPercent!,
+                            ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Colors.blue[600],
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.bold,
+                                ),
                           ),
                         ] else if (book.status == ReadingStatus.reading &&
                             book.startedAt != null) ...[

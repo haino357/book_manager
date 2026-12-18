@@ -112,6 +112,28 @@ class AppStrings {
   static const priceHint = '例: 1980';
   static const pricePrefix = '¥ ';
   static const priceTooLarge = '価格が大きすぎます';
+
+  // ---------------------------------------------------------------------------
+  // 読書ページ数の進捗
+  // ---------------------------------------------------------------------------
+  static const totalPages = '総ページ数';
+  static const totalPagesHint = '例: 320';
+  static const currentPage = '読んだページ';
+  static const currentPageHint = 'どこまで読んだか（例: 120）';
+  static const pageSuffix = 'ページ';
+  static String pageCount(int pages) => '$pagesページ';
+  static const pageNumberInvalid = '1以上の数を入力してください';
+  static const pageNumberTooLarge = '数が大きすぎます';
+  static String currentPageExceedsTotal(int total) =>
+      '総ページ数（$totalページ）以下で入力してください';
+  static const readingProgress = '読書の進み具合';
+  static String readingProgressPages(int current, int total, int percent) =>
+      '$current / $totalページ（$percent%）';
+  static String readingProgressPagesOnly(int current) => '$currentページまで読みました';
+  static const readingProgressNoPages = 'まだ読んだページを記録していません';
+  static const readingProgressNeedsTotal = '総ページ数を入れると、進み具合を％で表示できます';
+  static const updateCurrentPage = 'ページを更新';
+  static String readingProgressPercent(int percent) => '$percent%';
   static const coverPreview = '表紙プレビュー';
   static const coverLoadError = '画像を読み込めません';
   static const bookAdded = '本を追加しました';

@@ -51,6 +51,8 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     DateTime? completedAt,
     int? rating,
     int? price,
+    int? totalPages,
+    int? currentPage,
   }) async {
     final repository = ref.read(bookRepositoryProvider);
     final book = await repository.addBook(
@@ -63,6 +65,8 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
       completedAt: completedAt,
       rating: rating,
       price: price,
+      totalPages: totalPages,
+      currentPage: currentPage,
     );
     ref.invalidateSelf();
     return book;
@@ -104,11 +108,12 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
         startedAt: book.startedAt,
         completedAt: book.completedAt,
       );
-      // ステータスを読書中に変更、日付をリセット
+      // ステータスを読書中に変更、日付と読んだページをリセット
       final updatedBook = book.copyWith(
         status: ReadingStatus.reading,
         startedAt: DateTime.now(),
         completedAt: null,
+        currentPage: null,
       );
       await repository.updateBook(updatedBook);
       ref.invalidateSelf();

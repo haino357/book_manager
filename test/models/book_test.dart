@@ -119,4 +119,79 @@ void main() {
       expect(book.copyWith(title: '別タイトル').isFavorite, isTrue);
     });
   });
+
+  group('Book のページ数', () {
+    Book pagesBook({
+      ReadingStatus status = ReadingStatus.reading,
+      int? totalPages,
+      int? currentPage,
+    }) {
+      return Book(
+        id: 'id-1',
+        title: 'タイトル',
+        author: '著者',
+        status: status,
+        createdAt: createdAt,
+        totalPages: totalPages,
+        currentPage: currentPage,
+      );
+    }
+
+    test('toMap / fromMap で総ページ数・読んだページが往復する', () {
+      final book = Book.fromMap(
+        pagesBook(totalPages: 320, currentPage: 120).toMap(),
+      );
+
+      expect(book.totalPages, 320);
+      expect(book.currentPage, 120);
+    });
+
+    test('列が無い（null）古いデータは未入力になる', () {
+      final map = buildBook().toMap()
+        ..remove('total_pages')
+        ..remove('current_page');
+
+      final book = Book.fromMap(map);
+
+      expect(book.totalPages, isNull);
+      expect(book.currentPage, isNull);
+    });
+
+    test('copyWith でページ数を変更・維持・クリアできる', () {
+      final book = pagesBook(totalPages: 320, currentPage: 120);
+
+      expect(book.copyWith(currentPage: 200).currentPage, 200);
+      expect(book.copyWith(title: '別').totalPages, 320);
+      expect(book.copyWith(totalPages: null).totalPages, isNull);
+      expect(book.copyWith(currentPage: null).currentPage, isNull);
+    });
+
+    test('進み具合は読んだページ ÷ 総ページ数（％は切り捨て）', () {
+      final book = pagesBook(totalPages: 320, currentPage: 120);
+
+      expect(book.readingProgress, 120 / 320);
+      expect(book.readingProgressPercent, 37);
+    });
+
+    test('読んだページが未入力なら 0%、総ページ数を超えたら 100%', () {
+      expect(pagesBook(totalPages: 320).readingProgressPercent, 0);
+      expect(
+        pagesBook(totalPages: 320, currentPage: 999).readingProgressPercent,
+        100,
+      );
+    });
+
+    test('読了の本は 100%、総ページ数が分からない本は null', () {
+      expect(
+        pagesBook(
+          status: ReadingStatus.completed,
+          totalPages: 320,
+          currentPage: 10,
+        ).readingProgress,
+        1,
+      );
+      expect(pagesBook(currentPage: 120).readingProgress, isNull);
+      expect(pagesBook(currentPage: 120).readingProgressPercent, isNull);
+    });
+  });
 }

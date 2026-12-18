@@ -6,6 +6,7 @@ class BookSearchResult {
     this.isbn,
     this.coverUrl,
     this.price,
+    this.pageCount,
   });
 
   /// Google Books APIのレスポンスから生成
@@ -61,12 +62,19 @@ class BookSearchResult {
       price = amount.round();
     }
 
+    // 総ページ数（0 や不明な値は使わない）
+    final rawPageCount = volumeInfo['pageCount'] as num?;
+    final pageCount = rawPageCount != null && rawPageCount > 0
+        ? rawPageCount.round()
+        : null;
+
     return BookSearchResult(
       title: title,
       authors: authors,
       isbn: isbn,
       coverUrl: coverUrl,
       price: price,
+      pageCount: pageCount,
     );
   }
 
@@ -77,4 +85,7 @@ class BookSearchResult {
 
   /// 定価（円）
   final int? price;
+
+  /// 総ページ数
+  final int? pageCount;
 }

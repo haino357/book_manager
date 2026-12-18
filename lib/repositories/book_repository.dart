@@ -21,6 +21,8 @@ class BookRepository {
     DateTime? completedAt,
     int? rating,
     int? price,
+    int? totalPages,
+    int? currentPage,
   }) async {
     final now = DateTime.now();
 
@@ -46,6 +48,8 @@ class BookRepository {
       completedAt: effectiveCompletedAt,
       rating: rating,
       price: price,
+      totalPages: totalPages,
+      currentPage: _pageForStatus(status, totalPages, currentPage),
     );
 
     await _dbHelper.insert(book.toMap());
@@ -100,8 +104,36 @@ class BookRepository {
       updatedBook = updatedBook.copyWith(startedAt: null);
     }
 
+    // 読んだページをステータスに合わせる（読了なら最後まで、未読ならなし）
+    final page = _pageForStatus(
+      updatedBook.status,
+      updatedBook.totalPages,
+      updatedBook.currentPage,
+    );
+    if (page != updatedBook.currentPage) {
+      updatedBook = updatedBook.copyWith(currentPage: page);
+    }
+
     await _dbHelper.update(updatedBook.toMap());
     return updatedBook;
+  }
+
+  /// ステータスに合った「読んだページ」
+  ///
+  /// 読了で総ページ数が分かっていれば最後のページ、
+  /// まだ読み始めていない（未購入・積読）ならなし、それ以外は入力のまま。
+  static int? _pageForStatus(
+    ReadingStatus status,
+    int? totalPages,
+    int? currentPage,
+  ) {
+    if (status == ReadingStatus.completed && totalPages != null) {
+      return totalPages;
+    }
+    if (status.isNotStarted) {
+      return null;
+    }
+    return currentPage;
   }
 
   /// 本を削除

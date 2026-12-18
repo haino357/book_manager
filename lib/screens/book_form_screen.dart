@@ -8,6 +8,7 @@ import 'package:book_manager/widgets/book_search_dialog.dart';
 import 'package:book_manager/widgets/date_picker_field.dart';
 import 'package:book_manager/widgets/purchase_info_fields.dart';
 import 'package:book_manager/widgets/purchase_info_section.dart';
+import 'package:book_manager/widgets/reading_progress.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:book_manager/widgets/tag_selector.dart';
 import 'package:flutter/services.dart';
@@ -34,6 +35,12 @@ class BookFormScreen extends HookConsumerWidget {
     );
     final priceController = useTextEditingController(
       text: book?.price?.toString() ?? '',
+    );
+    final totalPagesController = useTextEditingController(
+      text: book?.totalPages?.toString() ?? '',
+    );
+    final currentPageController = useTextEditingController(
+      text: book?.currentPage?.toString() ?? '',
     );
 
     final selectedStatus = useState(book?.status ?? ReadingStatus.tsundoku);
@@ -79,6 +86,9 @@ class BookFormScreen extends HookConsumerWidget {
                   }
                   if (result.price != null) {
                     priceController.text = result.price.toString();
+                  }
+                  if (result.pageCount != null) {
+                    totalPagesController.text = result.pageCount.toString();
                   }
                 }
               },
@@ -166,6 +176,22 @@ class BookFormScreen extends HookConsumerWidget {
                 }
                 return null;
               },
+              textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 16),
+
+            // 総ページ数
+            TextFormField(
+              controller: totalPagesController,
+              decoration: const InputDecoration(
+                labelText: AppStrings.totalPages,
+                hintText: AppStrings.totalPagesHint,
+                suffixText: AppStrings.pageSuffix,
+                border: OutlineInputBorder(),
+              ),
+              keyboardType: TextInputType.number,
+              inputFormatters: pageInputFormatters,
+              validator: validatePageInput,
               textInputAction: TextInputAction.done,
             ),
             const SizedBox(height: 24),
@@ -237,6 +263,27 @@ class BookFormScreen extends HookConsumerWidget {
                 date: completedAt.value,
                 onDateChanged: (date) => completedAt.value = date,
               ),
+
+            // 読んだページ（読書中のみ。読了なら総ページ数まで読んだことにする）
+            if (selectedStatus.value == ReadingStatus.reading) ...[
+              TextFormField(
+                controller: currentPageController,
+                decoration: const InputDecoration(
+                  labelText: AppStrings.currentPage,
+                  hintText: AppStrings.currentPageHint,
+                  suffixText: AppStrings.pageSuffix,
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.number,
+                inputFormatters: pageInputFormatters,
+                validator: (value) => validatePageInput(
+                  value,
+                  allowZero: true,
+                  max: parsePageInput(totalPagesController.text),
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
 
             // 星評価（読了時のみ）
             if (selectedStatus.value == ReadingStatus.completed) ...[
@@ -317,6 +364,8 @@ class BookFormScreen extends HookConsumerWidget {
                       isbnController.text,
                       coverUrlController.text,
                       priceController.text,
+                      totalPagesController.text,
+                      currentPageController.text,
                       selectedStatus.value,
                       startedAt.value,
                       completedAt.value,
@@ -352,6 +401,8 @@ class BookFormScreen extends HookConsumerWidget {
     String isbn,
     String coverUrl,
     String price,
+    String totalPages,
+    String currentPage,
     ReadingStatus status,
     DateTime? startedAt,
     DateTime? completedAt,
@@ -369,6 +420,11 @@ class BookFormScreen extends HookConsumerWidget {
     try {
       final notifier = ref.read(booksProvider.notifier);
       final String bookId;
+      final total = parsePageInput(totalPages);
+      // 読んだページは読書中のときだけ入力欄から取る（読了・未読はリポジトリで合わせる）
+      final current = status == ReadingStatus.reading
+          ? parsePageInput(currentPage, allowZero: true)
+          : book?.currentPage;
 
       if (isEditing) {
         bookId = book!.id;
@@ -379,6 +435,8 @@ class BookFormScreen extends HookConsumerWidget {
             isbn: isbn.trim().isEmpty ? null : isbn.trim(),
             coverUrl: coverUrl.trim().isEmpty ? null : coverUrl.trim(),
             price: int.tryParse(price),
+            totalPages: total,
+            currentPage: current,
             status: status,
             startedAt: startedAt,
             completedAt: completedAt,
@@ -392,6 +450,8 @@ class BookFormScreen extends HookConsumerWidget {
           isbn: isbn.trim().isEmpty ? null : isbn.trim(),
           coverUrl: coverUrl.trim().isEmpty ? null : coverUrl.trim(),
           price: int.tryParse(price),
+          totalPages: total,
+          currentPage: current,
           status: status,
           startedAt: startedAt,
           completedAt: completedAt,

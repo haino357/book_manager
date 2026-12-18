@@ -116,4 +116,69 @@ void main() {
       added.startedAt?.millisecondsSinceEpoch,
     );
   });
+
+  group('ページ数', () {
+    test('読了にすると、読んだページを総ページ数に合わせる', () async {
+      final added = await repository.addBook(
+        title: 'こころ',
+        author: '',
+        status: ReadingStatus.reading,
+        totalPages: 320,
+        currentPage: 120,
+      );
+      expect(added.currentPage, 120);
+
+      await repository.updateBook(
+        added.copyWith(status: ReadingStatus.completed),
+      );
+
+      final saved = await repository.getBookById(added.id);
+      expect(saved?.totalPages, 320);
+      expect(saved?.currentPage, 320);
+    });
+
+    test('読了で登録すると、読んだページは総ページ数になる', () async {
+      final added = await repository.addBook(
+        title: 'こころ',
+        author: '',
+        status: ReadingStatus.completed,
+        totalPages: 320,
+      );
+
+      expect(added.currentPage, 320);
+    });
+
+    test('積読・未購入に戻すと読んだページをクリアし、総ページ数は残す', () async {
+      final added = await repository.addBook(
+        title: 'こころ',
+        author: '',
+        status: ReadingStatus.reading,
+        totalPages: 320,
+        currentPage: 120,
+      );
+
+      await repository.updateBook(
+        added.copyWith(status: ReadingStatus.tsundoku),
+      );
+
+      final saved = await repository.getBookById(added.id);
+      expect(saved?.currentPage, isNull);
+      expect(saved?.totalPages, 320);
+    });
+
+    test('総ページ数が分からない読了の本は、読んだページをそのまま残す', () async {
+      final added = await repository.addBook(
+        title: 'こころ',
+        author: '',
+        status: ReadingStatus.reading,
+        currentPage: 50,
+      );
+
+      await repository.updateBook(
+        added.copyWith(status: ReadingStatus.completed),
+      );
+
+      expect((await repository.getBookById(added.id))?.currentPage, 50);
+    });
+  });
 }

@@ -124,6 +124,8 @@ class _FakeBooksNotifier extends BooksNotifier {
     DateTime? completedAt,
     int? rating,
     int? price,
+    int? totalPages,
+    int? currentPage,
   }) async {
     return _book('new-book', title: title);
   }

@@ -256,6 +256,35 @@ void main() {
     expect(tags.single['book_count'], 1);
   });
 
+  test('v10 から v11 へのマイグレーションで本にページ数の列が追加される', () async {
+    final v10 = await openDatabase(
+      dbPath,
+      version: 10,
+      onCreate: (db, version) async {
+        await _createV5Schema(db, version);
+        await db.execute('ALTER TABLE books ADD COLUMN price INTEGER');
+        await db.execute(
+          'ALTER TABLE books ADD COLUMN is_favorite INTEGER NOT NULL DEFAULT 0',
+        );
+      },
+    );
+    await v10.insert('books', {..._bookRow('book-1'), 'price': 990});
+    await v10.close();
+
+    final helper = DatabaseHelper();
+    final db = await helper.database;
+    expect(await db.getVersion(), DatabaseHelper.databaseVersion);
+    final book = await helper.queryById('book-1');
+    expect(book?['price'], 990);
+    expect(book?['total_pages'], isNull);
+    expect(book?['current_page'], isNull);
+
+    await helper.update({...book!, 'total_pages': 320, 'current_page': 120});
+    final updated = await helper.queryById('book-1');
+    expect(updated?['total_pages'], 320);
+    expect(updated?['current_page'], 120);
+  });
+
   test('本を削除しても読書記録は残り、book_id が NULL になる', () async {
     final helper = DatabaseHelper();
     await helper.insert(_bookRow('book-1'));

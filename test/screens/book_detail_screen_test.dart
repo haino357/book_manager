@@ -276,4 +276,103 @@ void main() {
       expect(notifier.current.isbn, '9784101010014');
     });
   });
+
+  group('読書の進み具合', () {
+    Book readingBook({int? totalPages, int? currentPage}) {
+      return Book(
+        id: 'x',
+        title: 'こころ',
+        author: '夏目漱石',
+        status: ReadingStatus.reading,
+        createdAt: DateTime(2026),
+        startedAt: DateTime(2026, 12),
+        totalPages: totalPages,
+        currentPage: currentPage,
+      );
+    }
+
+    Future<void> enterPage(WidgetTester tester, String value) async {
+      await tester.enterText(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byType(TextFormField),
+        ),
+        value,
+      );
+      await tester.tap(
+        find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.widgetWithText(FilledButton, '保存'),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('読書中の本はページ数と％、バーを表示する', (WidgetTester tester) async {
+      await _pumpDetail(tester, readingBook(totalPages: 320, currentPage: 120));
+
+      expect(find.text('読書の進み具合'), findsOneWidget);
+      expect(find.text('120 / 320ページ（37%）'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsOneWidget);
+      expect(find.text('320ページ'), findsOneWidget);
+    });
+
+    testWidgets('読書中以外の本は進み具合を表示しない', (WidgetTester tester) async {
+      await _pumpDetail(tester, _book());
+
+      expect(find.text('読書の進み具合'), findsNothing);
+    });
+
+    testWidgets('「ページを更新」で読んだページを変えられる', (WidgetTester tester) async {
+      final notifier = await _pumpDetail(
+        tester,
+        readingBook(totalPages: 320, currentPage: 120),
+      );
+
+      await tester.tap(find.text('ページを更新'));
+      await tester.pumpAndSettle();
+      await enterPage(tester, '200');
+
+      expect(notifier.current.currentPage, 200);
+      expect(find.text('200 / 320ページ（62%）'), findsOneWidget);
+    });
+
+    testWidgets('総ページ数より大きい読んだページは保存できない', (WidgetTester tester) async {
+      final notifier = await _pumpDetail(
+        tester,
+        readingBook(totalPages: 320, currentPage: 120),
+      );
+
+      await tester.tap(find.text('ページを更新'));
+      await tester.pumpAndSettle();
+      await enterPage(tester, '321');
+
+      expect(find.text('総ページ数（320ページ）以下で入力してください'), findsOneWidget);
+      expect(notifier.current.currentPage, 120);
+    });
+
+    testWidgets('総ページ数が分からない本は、読んだページと案内を表示する', (WidgetTester tester) async {
+      await _pumpDetail(tester, readingBook(currentPage: 50));
+
+      expect(find.text('50ページまで読みました'), findsOneWidget);
+      expect(find.text('総ページ数を入れると、進み具合を％で表示できます'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+    });
+
+    testWidgets('総ページ数を読んだページより小さくすると、読んだページも合わせる', (
+      WidgetTester tester,
+    ) async {
+      final notifier = await _pumpDetail(
+        tester,
+        readingBook(totalPages: 320, currentPage: 300),
+      );
+
+      await tester.tap(find.byTooltip('総ページ数を編集'));
+      await tester.pumpAndSettle();
+      await enterPage(tester, '250');
+
+      expect(notifier.current.totalPages, 250);
+      expect(notifier.current.currentPage, 250);
+    });
+  });
 }
