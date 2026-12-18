@@ -48,7 +48,6 @@ Future<_FakeBooksNotifier> _pumpDetail(
     ProviderScope(
       overrides: [
         booksProvider.overrideWith(() => notifier),
-        bookByIdProvider(book.id).overrideWith((ref) async => notifier.current),
         bookMemosProvider(book.id).overrideWith((ref) async => []),
         readingHistoriesProvider(book.id).overrideWith((ref) async => []),
         purchaseInfosProvider(book.id).overrideWith((ref) async => purchases),
@@ -374,5 +373,26 @@ void main() {
       expect(notifier.current.totalPages, 250);
       expect(notifier.current.currentPage, 250);
     });
+  });
+
+  testWidgets('編集画面で保存して戻ると、詳細画面にすぐ反映される', (WidgetTester tester) async {
+    final notifier = await _pumpDetail(tester, _book(price: 990));
+
+    await tester.tap(find.byType(PopupMenuButton<String>));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('編集'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, 'タイトル *'),
+      'こころ（改版）',
+    );
+    await tester.enterText(find.widgetWithText(TextFormField, '価格'), '1200');
+    await tester.tap(find.widgetWithText(FilledButton, '更新'));
+    await tester.pumpAndSettle();
+
+    expect(notifier.current.title, 'こころ（改版）');
+    expect(find.byType(BookDetailScreen), findsOneWidget);
+    expect(find.text('こころ（改版）'), findsOneWidget);
+    expect(_priceValue('¥1,200'), findsOneWidget);
   });
 }

@@ -311,7 +311,6 @@ class BookDetailScreen extends ConsumerWidget {
                   await ref
                       .read(booksProvider.notifier)
                       .updateBook(updatedBook);
-                  ref.invalidate(bookByIdProvider(bookId));
                 },
               ),
             if (book.status == ReadingStatus.completed)
@@ -324,7 +323,6 @@ class BookDetailScreen extends ConsumerWidget {
                   await ref
                       .read(booksProvider.notifier)
                       .updateBook(updatedBook);
-                  ref.invalidate(bookByIdProvider(bookId));
                 },
               ),
           ],
@@ -721,7 +719,6 @@ class BookDetailScreen extends ConsumerWidget {
 
   Future<void> _saveBook(WidgetRef ref, Book book) async {
     await ref.read(booksProvider.notifier).updateBook(book);
-    ref.invalidate(bookByIdProvider(bookId));
   }
 
   Widget _buildEditableDateRow(
@@ -885,12 +882,10 @@ class BookDetailScreen extends ConsumerWidget {
     ReadingStatus status,
   ) async {
     await ref.read(booksProvider.notifier).updateBookStatus(bookId, status);
-    ref.invalidate(bookByIdProvider(bookId));
   }
 
   Future<void> _toggleFavorite(WidgetRef ref, Book book) async {
     await ref.read(booksProvider.notifier).toggleFavorite(book);
-    ref.invalidate(bookByIdProvider(bookId));
   }
 
   /// 未購入の本を購入済み（積読）にする
@@ -918,7 +913,6 @@ class BookDetailScreen extends ConsumerWidget {
     await ref
         .read(booksProvider.notifier)
         .updateBook(book.copyWith(rating: rating));
-    ref.invalidate(bookByIdProvider(bookId));
   }
 
   Future<void> _navigateToMemoForm(BuildContext context, WidgetRef ref) async {
@@ -1007,8 +1001,6 @@ class BookDetailScreen extends ConsumerWidget {
 
     if (confirmed == true) {
       await ref.read(booksProvider.notifier).reReadBook(book.id);
-      ref.invalidate(bookByIdProvider(bookId));
-      ref.invalidate(readingHistoriesProvider(bookId));
     }
   }
 }

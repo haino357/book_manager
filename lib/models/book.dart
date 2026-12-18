@@ -244,12 +244,47 @@ class Book {
     );
   }
 
+  /// 全ての項目が同じときに等しい
+  ///
+  /// ID だけで比べると、内容を更新しても Riverpod が「変わっていない」と判断し、
+  /// 画面が作り直されない（`bookByIdProvider` など）。そのため全項目で比べる。
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    return other is Book && other.id == id;
+    return other is Book &&
+        other.id == id &&
+        other.title == title &&
+        other.author == author &&
+        other.isbn == isbn &&
+        other.coverUrl == coverUrl &&
+        other.memo == memo &&
+        other.status == status &&
+        other.createdAt == createdAt &&
+        other.startedAt == startedAt &&
+        other.completedAt == completedAt &&
+        other.rating == rating &&
+        other.price == price &&
+        other.isFavorite == isFavorite &&
+        other.totalPages == totalPages &&
+        other.currentPage == currentPage;
   }
 
   @override
-  int get hashCode => id.hashCode;
+  int get hashCode => Object.hash(
+    id,
+    title,
+    author,
+    isbn,
+    coverUrl,
+    memo,
+    status,
+    createdAt,
+    startedAt,
+    completedAt,
+    rating,
+    price,
+    isFavorite,
+    totalPages,
+    currentPage,
+  );
 }

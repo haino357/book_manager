@@ -116,7 +116,9 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
         currentPage: null,
       );
       await repository.updateBook(updatedBook);
-      ref.invalidateSelf();
+      ref
+        ..invalidateSelf()
+        ..invalidate(readingHistoriesProvider(bookId));
     }
   }
 
@@ -185,10 +187,14 @@ final filteredBooksProvider = Provider<AsyncValue<List<Book>>>((ref) {
   });
 });
 
-/// 特定の本を取得するプロバイダー
-final bookByIdProvider = FutureProvider.family<Book?, String>((ref, id) async {
-  final repository = ref.read(bookRepositoryProvider);
-  return await repository.getBookById(id);
+/// 特定の本（本のリストから取り出す。見つからなければ null）
+///
+/// [booksProvider] から作るため、どの画面で本を更新・削除しても
+/// 詳細画面などにすぐ反映される（個別に読み直す必要はない）。
+final bookByIdProvider = Provider.family<AsyncValue<Book?>, String>((ref, id) {
+  return ref
+      .watch(booksProvider)
+      .whenData((books) => books.where((b) => b.id == id).firstOrNull);
 });
 
 /// 特定の本の読書履歴を取得するプロバイダー

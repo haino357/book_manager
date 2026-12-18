@@ -194,4 +194,23 @@ void main() {
       expect(pagesBook(currentPage: 120).readingProgressPercent, isNull);
     });
   });
+
+  group('Book の等しさ', () {
+    test('全ての項目が同じなら等しく、ハッシュ値も同じ', () {
+      final a = buildBook(rating: 4);
+      final b = buildBook(rating: 4);
+
+      expect(a, b);
+      expect(a.hashCode, b.hashCode);
+    });
+
+    test('ID が同じでも内容が違えば等しくない（更新を画面に反映するため）', () {
+      final book = buildBook(rating: 4);
+
+      expect(book.copyWith(title: '別のタイトル'), isNot(book));
+      expect(book.copyWith(rating: 5), isNot(book));
+      expect(book.copyWith(isFavorite: true), isNot(book));
+      expect(book.copyWith(currentPage: 10), isNot(book));
+    });
+  });
 }
