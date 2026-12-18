@@ -13,8 +13,7 @@ class DatabaseHelper {
   static const _databaseName = 'book_manager.db';
   static const _databaseVersion = 10;
 
-  /// 現在のスキーマバージョン（テストでマイグレーション後のバージョンを確認する用）
-  @visibleForTesting
+  /// 現在のスキーマバージョン（バックアップに記録し、読み込めるかの判定にも使う）
   static const databaseVersion = _databaseVersion;
 
   static const tableName = 'books';
@@ -524,6 +523,59 @@ class DatabaseHelper {
         batch.insert(bookTagsTable, {'book_id': bookId, 'tag_id': tagId});
       }
       await batch.commit(noResult: true);
+    });
+  }
+
+  /// バックアップの対象にするテーブル（親のテーブルを先に並べる）
+  ///
+  /// 復元するときはこの順に挿入し、逆の順に削除する。
+  static const backupTables = [
+    tableName,
+    tagsTable,
+    readingHistoriesTable,
+    bookMemosTable,
+    readingLogsTable,
+    purchaseInfoTable,
+    bookTagsTable,
+  ];
+
+  /// バックアップ用に、全てのテーブルの全ての行を取得する
+  Future<Map<String, List<Map<String, Object?>>>>
+  queryAllTablesForBackup() async {
+    final db = await database;
+    return {for (final table in backupTables) table: await db.query(table)};
+  }
+
+  /// 全てのテーブルの中身を [tables] で置き換える（バックアップからの復元）
+  ///
+  /// 1つのトランザクションで実行するため、途中で失敗したら元のデータのまま残る。
+  /// 今のスキーマにない列は無視し、行にない列はテーブルの初期値になる。
+  /// [tables] にないテーブルは空になる。
+  Future<void> replaceAllTablesFromBackup(
+    Map<String, List<Map<String, Object?>>> tables,
+  ) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      for (final table in backupTables.reversed) {
+        await txn.delete(table);
+      }
+      for (final table in backupTables) {
+        final rows = tables[table];
+        if (rows == null || rows.isEmpty) {
+          continue;
+        }
+        final columns = (await txn.rawQuery('PRAGMA table_info($table)'))
+            .map((column) => column['name']! as String)
+            .toSet();
+        final batch = txn.batch();
+        for (final row in rows) {
+          batch.insert(table, {
+            for (final entry in row.entries)
+              if (columns.contains(entry.key)) entry.key: entry.value,
+          });
+        }
+        await batch.commit(noResult: true);
+      }
     });
   }
 

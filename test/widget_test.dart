@@ -45,7 +45,7 @@ class _FakeBooksNotifier extends BooksNotifier {
 
 /// 設定画面の全項目が収まるよう、テスト画面を縦長にする
 void useTallSurface(WidgetTester tester) {
-  tester.view.physicalSize = const Size(800, 1400);
+  tester.view.physicalSize = const Size(800, 1800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }
@@ -126,6 +126,7 @@ void main() {
   testWidgets('Tapping settings tab shows settings screen', (
     WidgetTester tester,
   ) async {
+    useTallSurface(tester);
     await tester.pumpWidget(createTestApp());
     await tester.pumpAndSettle();
 
@@ -242,6 +243,7 @@ void main() {
   testWidgets('Tapping license opens the license page', (
     WidgetTester tester,
   ) async {
+    useTallSurface(tester);
     await tester.pumpWidget(createTestApp());
     await tester.pumpAndSettle();
 

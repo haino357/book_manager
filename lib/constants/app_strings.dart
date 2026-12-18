@@ -333,6 +333,39 @@ class AppStrings {
   static String tagFilterSemantics(String name) => 'タグ「$name」で絞り込む';
 
   // ---------------------------------------------------------------------------
+  // バックアップ（端末移行）
+  // ---------------------------------------------------------------------------
+  static const dataSection = 'データ';
+  static const exportBackup = 'バックアップを書き出す';
+  static const exportBackupDescription = '機種変更のときに、新しい端末で読み込めるファイルを作ります';
+  static const restoreBackup = 'バックアップから復元';
+  static const restoreBackupDescription = '書き出したファイルを読み込み、今のデータと置き換えます';
+  static const backupExportFailed = 'バックアップを書き出せませんでした';
+  static const backupNotJson = 'ファイルを読み込めませんでした。書き出したバックアップファイル（.json）を選んでください';
+  static const backupNotBackup = 'このアプリのバックアップファイルではありません';
+  static const backupNewerVersion =
+      '新しいバージョンのアプリで書き出されたファイルです。アプリを更新してから復元してください';
+  static const backupInvalidData = 'ファイルの中身が壊れているため復元できません';
+  static const backupReadFailed = 'ファイルを読み込めませんでした';
+  static const restoreConfirmTitle = 'バックアップから復元しますか？';
+  static String restoreConfirmFileInfo(String exportedAt, String appVersion) =>
+      '書き出した日時: $exportedAt（バージョン $appVersion）';
+  static String restoreConfirmContents({
+    required int books,
+    required int memos,
+    required int purchases,
+    required int readingLogs,
+    required int tags,
+  }) => '本 $books冊・メモ $memos件・購入情報 $purchases件・読書記録 $readingLogs件・タグ $tags個';
+  static String restoreConfirmWarning(int currentBooks) =>
+      '今のデータ（本 $currentBooks冊とそのメモ・購入情報・読書記録・タグ）はすべて消え、'
+      'このファイルの内容に置き換わります。元に戻せません。';
+  static const restore = '復元する';
+  static const restoring = '復元しています…';
+  static String restoreCompleted(int books) => '復元しました（本 $books冊）';
+  static const restoreFailed = '復元できませんでした。データは復元前のまま残っています';
+
+  // ---------------------------------------------------------------------------
   // 設定
   // ---------------------------------------------------------------------------
   static const organizeBooks = '本の整理';
