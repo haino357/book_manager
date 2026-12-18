@@ -14,7 +14,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 13;
+  static const _databaseVersion = 14;
 
   /// 現在のスキーマバージョン（バックアップに記録し、読み込めるかの判定にも使う）
   static const databaseVersion = _databaseVersion;
@@ -163,6 +163,7 @@ class DatabaseHelper {
         date INTEGER NOT NULL,
         book_id TEXT,
         created_at INTEGER NOT NULL,
+        source INTEGER NOT NULL DEFAULT 0,
         FOREIGN KEY (book_id) REFERENCES $tableName (id) ON DELETE SET NULL
       )
     ''');
@@ -275,9 +276,20 @@ class DatabaseHelper {
       await _addColumnIfMissing(db, tableName, 'series_title', 'TEXT');
       await _addColumnIfMissing(db, tableName, 'volume_number', 'REAL');
     }
+    if (oldVersion < 14) {
+      // 読書記録の付け方（0 = 手で記録、1 = 本の更新から自動で記録）
+      await _addColumnIfMissing(
+        db,
+        readingLogsTable,
+        'source',
+        'INTEGER NOT NULL DEFAULT 0',
+      );
+    }
   }
 
   /// 列が無いときだけ追加する（途中まで更新された DB でも失敗しないように）
+  ///
+  /// テーブル自体が無ければ何もしない（テーブルを作るときに列も作られる）。
   static Future<void> _addColumnIfMissing(
     Database db,
     String table,
@@ -285,7 +297,7 @@ class DatabaseHelper {
     String type,
   ) async {
     final columns = await db.rawQuery('PRAGMA table_info($table)');
-    if (columns.any((c) => c['name'] == column)) {
+    if (columns.isEmpty || columns.any((c) => c['name'] == column)) {
       return;
     }
     await db.execute('ALTER TABLE $table ADD COLUMN $column $type');
@@ -450,6 +462,23 @@ class DatabaseHelper {
       }
       return await txn.insert(readingLogsTable, row);
     });
+  }
+
+  /// 本の自動の読書記録のうち、[dates]（日付のミリ秒）の日のものを消す
+  ///
+  /// 手で付けた記録（source = 0）は消さない。消した件数を返す。
+  Future<int> deleteAutoReadingLogs(String bookId, List<int> dates) async {
+    if (dates.isEmpty) {
+      return 0;
+    }
+    final db = await database;
+    return await db.delete(
+      readingLogsTable,
+      where:
+          'source = 1 AND book_id = ? AND date IN '
+          '(${List.filled(dates.length, '?').join(', ')})',
+      whereArgs: [bookId, ...dates],
+    );
   }
 
   /// 同じ日・同じ本（本の指定なしを含む）の読書記録が複数あれば、最初の1件だけを残す

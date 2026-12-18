@@ -31,6 +31,44 @@ class ReadingLogRepository {
     );
   }
 
+  /// 本の更新から自動で読書記録を付ける
+  ///
+  /// 同じ日・同じ本の記録（手で付けたものを含む）がすでにあれば付けずに null を返す。
+  Future<ReadingLog?> addAutoLog({
+    required DateTime date,
+    required String bookId,
+  }) async {
+    final normalizedDate = ReadingLog.normalizeDate(date);
+    final now = DateTime.now();
+    final id = await _dbHelper.insertReadingLogIfAbsent({
+      'date': normalizedDate.millisecondsSinceEpoch,
+      'book_id': bookId,
+      'created_at': now.millisecondsSinceEpoch,
+      'source': ReadingLogSource.auto.value,
+    });
+    if (id == null) {
+      return null;
+    }
+    return ReadingLog(
+      id: id,
+      date: normalizedDate,
+      bookId: bookId,
+      createdAt: now,
+      source: ReadingLogSource.auto,
+    );
+  }
+
+  /// 本の自動の読書記録のうち、[dates] の日のものを消す（手で付けた記録は残す）
+  Future<int> deleteAutoLogs({
+    required String bookId,
+    required Iterable<DateTime> dates,
+  }) async {
+    return await _dbHelper.deleteAutoReadingLogs(bookId, [
+      for (final date in dates)
+        ReadingLog.normalizeDate(date).millisecondsSinceEpoch,
+    ]);
+  }
+
   /// 月単位で読書記録を取得
   Future<List<ReadingLog>> getLogsByMonth(int year, int month) async {
     // DateTime は 13 月を翌年 1 月として扱う

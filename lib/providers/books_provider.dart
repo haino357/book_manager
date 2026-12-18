@@ -1,6 +1,7 @@
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/reading_history.dart';
 import 'package:book_manager/models/shelf_entry.dart';
+import 'package:book_manager/providers/auto_reading_log_provider.dart';
 import 'package:book_manager/providers/book_sort_provider.dart';
 import 'package:book_manager/providers/shelf_settings_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
@@ -85,10 +86,15 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
 
   /// 本を更新
   Future<void> updateBook(Book book) async {
+    final before = state.valueOrNull?.where((b) => b.id == book.id).firstOrNull;
     final repository = ref.read(bookRepositoryProvider);
-    await repository.updateBook(book);
+    // リポジトリが読書開始日・読了日などをステータスに合わせるため、保存後の本でくらべる
+    final saved = await repository.updateBook(book);
     _log.info('本を更新（${book.id}）');
     ref.invalidateSelf();
+    if (before != null) {
+      await ref.read(autoReadingLoggerProvider).record(before, saved);
+    }
   }
 
   /// 本のステータスを更新
@@ -96,9 +102,11 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     final repository = ref.read(bookRepositoryProvider);
     final book = await repository.getBookById(bookId);
     if (book != null) {
-      await repository.updateBook(book.copyWith(status: status));
+      // リポジトリが読書開始日・読了日を入れるため、保存後の本でくらべる
+      final saved = await repository.updateBook(book.copyWith(status: status));
       _log.info('ステータスを変更（$bookId、${book.status.name} → ${status.name}）');
       ref.invalidateSelf();
+      await ref.read(autoReadingLoggerProvider).record(book, saved);
     }
   }
 
@@ -128,11 +136,14 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
         completedAt: null,
         currentPage: null,
       );
-      await repository.updateBook(updatedBook);
+      final saved = await repository.updateBook(updatedBook);
       _log.info('もう一度読む（$bookId）');
       ref
         ..invalidateSelf()
         ..invalidate(readingHistoriesProvider(bookId));
+      await ref
+          .read(autoReadingLoggerProvider)
+          .record(book, saved, isReRead: true);
     }
   }
 

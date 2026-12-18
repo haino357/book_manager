@@ -383,4 +383,29 @@ void main() {
       expect(repository.logs, hasLength(1));
     });
   });
+
+  testWidgets('本の更新から自動で付いた記録には「自動で記録」の印を出す', (WidgetTester tester) async {
+    final repository = _FakeReadingLogRepository([
+      _log(1, DateTime(2026, 3, 12), bookId: 'b1'),
+      ReadingLog(
+        id: 2,
+        date: DateTime(2026, 3, 12),
+        bookId: 'b2',
+        createdAt: DateTime(2026, 3, 12),
+        source: ReadingLogSource.auto,
+      ),
+    ]);
+    await tester.pumpWidget(_buildApp(repository));
+    await tester.pumpAndSettle();
+
+    expect(find.text('自動で記録'), findsOneWidget);
+    final autoTile = find.ancestor(
+      of: find.text('自動で記録'),
+      matching: find.byType(ListTile),
+    );
+    expect(
+      find.descendant(of: autoTile, matching: find.text('「こころ」')),
+      findsOneWidget,
+    );
+  });
 }
