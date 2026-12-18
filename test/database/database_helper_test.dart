@@ -316,4 +316,104 @@ void main() {
 
     expect(await helper.queryDistinctReadingLogDates(), [apr1, mar2, mar1]);
   });
+
+  group('読書記録の重複', () {
+    final mar1 = DateTime(2026, 3).millisecondsSinceEpoch;
+    final mar2 = DateTime(2026, 3, 2).millisecondsSinceEpoch;
+
+    Future<List<Map<String, Object?>>> allLogs(DatabaseHelper helper) async {
+      final db = await helper.database;
+      return db.query('reading_logs', orderBy: 'id');
+    }
+
+    test('同じ日・同じ本（本の指定なしを含む）が無いときだけ挿入する', () async {
+      final helper = DatabaseHelper();
+      await helper.insert(_bookRow('book-1'));
+      Map<String, Object?> row(int date, String? bookId) => {
+        'date': date,
+        'book_id': bookId,
+        'created_at': 0,
+      };
+
+      expect(
+        await helper.insertReadingLogIfAbsent(row(mar1, 'book-1')),
+        isNotNull,
+      );
+      expect(
+        await helper.insertReadingLogIfAbsent(row(mar1, 'book-1')),
+        isNull,
+      );
+      expect(await helper.insertReadingLogIfAbsent(row(mar1, null)), isNotNull);
+      expect(await helper.insertReadingLogIfAbsent(row(mar1, null)), isNull);
+      // 別の日なら同じ本でも記録できる
+      expect(
+        await helper.insertReadingLogIfAbsent(row(mar2, 'book-1')),
+        isNotNull,
+      );
+
+      expect(await allLogs(helper), hasLength(3));
+    });
+
+    test('v11 から v12 へのマイグレーションで、重複した記録を最初の1件にまとめる', () async {
+      final helper = DatabaseHelper();
+      await helper.insert(_bookRow('book-1'));
+      for (final (date, bookId) in [
+        (mar1, 'book-1'),
+        (mar1, 'book-1'),
+        (mar1, null),
+        (mar1, null),
+        (mar2, 'book-1'),
+      ]) {
+        await helper.insertReadingLog({
+          'date': date,
+          'book_id': bookId,
+          'created_at': 0,
+        });
+      }
+      // v11 の DB として開き直す
+      final db = await helper.database;
+      await db.setVersion(11);
+      await DatabaseHelper.resetForTest();
+
+      final reopened = DatabaseHelper();
+      expect(await (await reopened.database).getVersion(), 12);
+      final logs = await allLogs(reopened);
+      expect(logs.map((row) => (row['id'], row['date'], row['book_id'])), [
+        (1, mar1, 'book-1'),
+        (3, mar1, null),
+        (5, mar2, 'book-1'),
+      ]);
+    });
+
+    test('本を削除して「本の指定なし」が同じ日に重なったら、1件にまとめる', () async {
+      final helper = DatabaseHelper();
+      await helper.insert(_bookRow('book-1'));
+      await helper.insertReadingLog({'date': mar1, 'created_at': 0});
+      await helper.insertReadingLog({
+        'date': mar1,
+        'book_id': 'book-1',
+        'created_at': 0,
+      });
+
+      await helper.delete('book-1');
+
+      final logs = await allLogs(helper);
+      expect(logs, hasLength(1));
+      expect(logs.single['book_id'], isNull);
+    });
+
+    test('バックアップから復元したとき、重複した記録を1件にまとめる', () async {
+      final helper = DatabaseHelper();
+      await helper.replaceAllTablesFromBackup({
+        'books': [_bookRow('book-1')],
+        'reading_logs': [
+          {'id': 1, 'date': mar1, 'book_id': 'book-1', 'created_at': 0},
+          {'id': 2, 'date': mar1, 'book_id': 'book-1', 'created_at': 0},
+          {'id': 3, 'date': mar1, 'book_id': null, 'created_at': 0},
+        ],
+      });
+
+      expect((await allLogs(helper)).map((row) => row['id']), [1, 3]);
+    });
+  });
 }

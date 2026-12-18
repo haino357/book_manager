@@ -14,11 +14,13 @@ class BookPickResult {
 /// 表紙を並べて本を選ぶシートを開く（閉じただけなら null）
 ///
 /// 読書中・積読・読了の本を、この順に見出しを付けて並べる（未購入の本は読めないため出さない）。
+/// [disabledBookIds] の本（null は「本を指定しない」）は「記録済み」として選べなくする。
 Future<BookPickResult?> showBookPickerSheet(
   BuildContext context, {
   required String title,
   required String actionLabel,
   required List<Book> books,
+  Set<String?> disabledBookIds = const {},
 }) {
   return showModalBottomSheet<BookPickResult>(
     context: context,
@@ -34,6 +36,7 @@ Future<BookPickResult?> showBookPickerSheet(
         title: title,
         actionLabel: actionLabel,
         books: books,
+        disabledBookIds: disabledBookIds,
         scrollController: scrollController,
       ),
     ),
@@ -47,12 +50,16 @@ class BookPickerSheet extends HookWidget {
     required this.title,
     required this.actionLabel,
     required this.books,
+    this.disabledBookIds = const {},
     this.scrollController,
   });
 
   final String title;
   final String actionLabel;
   final List<Book> books;
+
+  /// 選べない本の ID（null は「本を指定しない」。同じ日にすでに記録した本など）
+  final Set<String?> disabledBookIds;
   final ScrollController? scrollController;
 
   /// 並べるステータスと順番
@@ -64,7 +71,12 @@ class BookPickerSheet extends HookWidget {
 
   @override
   Widget build(BuildContext context) {
-    final selectedBookId = useState<String?>(null);
+    // 選んだもの（null は何も選んでいない。中の bookId が null なら「本を指定しない」）
+    final selection = useState<({String? bookId})?>(
+      disabledBookIds.contains(null) ? null : (bookId: null),
+    );
+    bool isSelected(String? bookId) =>
+        selection.value != null && selection.value!.bookId == bookId;
     final query = useState('');
     final theme = Theme.of(context);
 
@@ -113,8 +125,9 @@ class BookPickerSheet extends HookWidget {
                 child: Padding(
                   padding: const EdgeInsets.fromLTRB(8, 8, 8, 0),
                   child: _NoBookTile(
-                    selected: selectedBookId.value == null,
-                    onTap: () => selectedBookId.value = null,
+                    selected: isSelected(null),
+                    recorded: disabledBookIds.contains(null),
+                    onTap: () => selection.value = (bookId: null),
                   ),
                 ),
               ),
@@ -150,8 +163,9 @@ class BookPickerSheet extends HookWidget {
                         final book = grouped[status]![index];
                         return _CoverTile(
                           book: book,
-                          selected: selectedBookId.value == book.id,
-                          onTap: () => selectedBookId.value = book.id,
+                          selected: isSelected(book.id),
+                          recorded: disabledBookIds.contains(book.id),
+                          onTap: () => selection.value = (bookId: book.id),
                         );
                       },
                     ),
@@ -190,9 +204,11 @@ class BookPickerSheet extends HookWidget {
                 ),
                 const SizedBox(width: 8),
                 FilledButton(
-                  onPressed: () =>
-                      Navigator.of(context)
-                          .pop(BookPickResult(bookId: selectedBookId.value)),
+                  onPressed: selection.value == null
+                      ? null
+                      : () => Navigator.of(
+                          context,
+                        ).pop(BookPickResult(bookId: selection.value!.bookId)),
                   child: Text(actionLabel),
                 ),
               ],
@@ -206,9 +222,16 @@ class BookPickerSheet extends HookWidget {
 
 /// 「本を指定しない」の項目
 class _NoBookTile extends StatelessWidget {
-  const _NoBookTile({required this.selected, required this.onTap});
+  const _NoBookTile({
+    required this.selected,
+    required this.recorded,
+    required this.onTap,
+  });
 
   final bool selected;
+
+  /// この日にすでに「本の指定なし」で記録している（選べない）
+  final bool recorded;
   final VoidCallback onTap;
 
   @override
@@ -220,7 +243,9 @@ class _NoBookTile extends StatelessWidget {
         color: selected ? colorScheme.primary : colorScheme.outline,
       ),
       title: const Text(AppStrings.doNotSpecifyBook),
+      subtitle: recorded ? const Text(AppStrings.alreadyRecorded) : null,
       selected: selected,
+      enabled: !recorded,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       onTap: onTap,
     );
@@ -232,11 +257,15 @@ class _CoverTile extends StatelessWidget {
   const _CoverTile({
     required this.book,
     required this.selected,
+    required this.recorded,
     required this.onTap,
   });
 
   final Book book;
   final bool selected;
+
+  /// この日にすでに記録している（選べない）
+  final bool recorded;
   final VoidCallback onTap;
 
   @override
@@ -245,10 +274,11 @@ class _CoverTile extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: book.title,
+      enabled: !recorded,
+      label: recorded ? AppStrings.alreadyRecordedBook(book.title) : book.title,
       excludeSemantics: true,
       child: InkWell(
-        onTap: onTap,
+        onTap: recorded ? null : onTap,
         borderRadius: BorderRadius.circular(8),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -260,8 +290,35 @@ class _CoverTile extends StatelessWidget {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
-                    child: BookCoverImage(book: book, iconSize: 28),
+                    child: Opacity(
+                      // 記録済みの本は薄くして、選べないことを示す
+                      opacity: recorded ? 0.4 : 1,
+                      child: BookCoverImage(book: book, iconSize: 28),
+                    ),
                   ),
+                  if (recorded)
+                    Positioned(
+                      left: 4,
+                      right: 4,
+                      bottom: 4,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: colorScheme.secondaryContainer,
+                          borderRadius: BorderRadius.circular(4),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 2),
+                          child: Text(
+                            AppStrings.alreadyRecorded,
+                            textAlign: TextAlign.center,
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: colorScheme.onSecondaryContainer,
+                                ),
+                          ),
+                        ),
+                      ),
+                    ),
                   // 選んだ本は枠で囲む
                   DecoratedBox(
                     decoration: BoxDecoration(

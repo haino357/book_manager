@@ -3,6 +3,7 @@ import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/reading_log.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
+import 'package:book_manager/repositories/reading_log_repository.dart';
 import 'package:book_manager/widgets/book_cover_image.dart';
 import 'package:book_manager/widgets/book_picker_sheet.dart';
 import 'package:book_manager/widgets/reading_calendar.dart';
@@ -94,11 +95,20 @@ class ReadingCalendarScreen extends HookConsumerWidget {
     DateTime day,
   ) async {
     final books = ref.read(booksProvider).valueOrNull ?? const <Book>[];
+    // 同じ日に同じ本（本の指定なしを含む）を2回記録しないよう、記録済みの本は選べなくする
+    final logs =
+        ref.read(monthlyReadingLogsProvider(monthKey(day))).valueOrNull ??
+        const <ReadingLog>[];
+    final recordedBookIds = {
+      for (final log in logs)
+        if (log.date == day) log.bookId,
+    };
     final result = await showBookPickerSheet(
       context,
       title: AppStrings.recordReadingTitle(day),
       actionLabel: AppStrings.record,
       books: books,
+      disabledBookIds: recordedBookIds,
     );
     if (result == null) {
       return;
@@ -110,6 +120,12 @@ class ReadingCalendarScreen extends HookConsumerWidget {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(content: Text(AppStrings.readingRecorded(day))),
+        );
+      }
+    } on DuplicateReadingLogException {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text(AppStrings.readingAlreadyRecorded)),
         );
       }
     } catch (e) {

@@ -29,6 +29,10 @@ class _FakeReadingLogRepository extends ReadingLogRepository {
 
   @override
   Future<ReadingLog> addLog({required DateTime date, String? bookId}) async {
+    // 本物のリポジトリと同じく、同じ日・同じ本は記録しない
+    if (logs.any((log) => log.date == date && log.bookId == bookId)) {
+      throw DuplicateReadingLogException(date: date, bookId: bookId);
+    }
     final log = ReadingLog(
       id: _nextId++,
       date: date,
@@ -298,5 +302,85 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  group('同じ日の同じ本', () {
+    testWidgets('その日に記録済みの本は「記録済み」として選べない', (WidgetTester tester) async {
+      final repository = _FakeReadingLogRepository([
+        _log(1, _today, bookId: 'b2'),
+      ]);
+      await tester.pumpWidget(_buildApp(repository));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('記録する'));
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('こころ（記録済み）'), findsOneWidget);
+      expect(find.text('記録済み'), findsOneWidget);
+
+      // 押しても選ばれず、「本を指定しない」のまま
+      await tester.tap(find.bySemanticsLabel('こころ（記録済み）'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ListTile>(find.widgetWithText(ListTile, '本を指定しない'))
+            .selected,
+        isTrue,
+      );
+    });
+
+    testWidgets('本の指定なしで記録済みなら、最初は何も選ばず、本を選ぶまで記録できない', (
+      WidgetTester tester,
+    ) async {
+      final repository = _FakeReadingLogRepository([_log(1, _today)]);
+      await tester.pumpWidget(_buildApp(repository));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('記録する'));
+      await tester.pumpAndSettle();
+
+      final noBook = tester.widget<ListTile>(
+        find.widgetWithText(ListTile, '本を指定しない'),
+      );
+      expect(noBook.enabled, isFalse);
+      expect(noBook.selected, isFalse);
+      FilledButton recordButton() =>
+          tester.widget<FilledButton>(find.widgetWithText(FilledButton, '記録'));
+      expect(recordButton().onPressed, isNull);
+
+      await tester.tap(find.bySemanticsLabel('こころ'));
+      await tester.pumpAndSettle();
+      expect(recordButton().onPressed, isNotNull);
+      await tester.tap(find.widgetWithText(FilledButton, '記録'));
+      await tester.pumpAndSettle();
+
+      expect(repository.logs.map((log) => log.bookId), [null, 'b2']);
+    });
+
+    testWidgets('別の日なら、同じ本を記録できる', (WidgetTester tester) async {
+      final repository = _FakeReadingLogRepository([
+        _log(1, DateTime(2026, 3, 11), bookId: 'b2'),
+      ]);
+      await tester.pumpWidget(_buildApp(repository));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('記録する'));
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('こころ'), findsOneWidget);
+      expect(find.text('記録済み'), findsNothing);
+    });
+
+    testWidgets('保存のときに重複が分かったら、その旨を表示する', (WidgetTester tester) async {
+      final repository = _FakeReadingLogRepository([]);
+      await tester.pumpWidget(_buildApp(repository));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('記録する'));
+      await tester.pumpAndSettle();
+      // シートを開いたあとに、別の場所で同じ記録ができた場合
+      repository.logs.add(_log(9, _today));
+      await tester.tap(find.widgetWithText(FilledButton, '記録'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('この日はすでに記録しています'), findsOneWidget);
+      expect(repository.logs, hasLength(1));
+    });
   });
 }

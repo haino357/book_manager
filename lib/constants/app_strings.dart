@@ -328,6 +328,9 @@ class AppStrings {
   static String bookPickerSection(String status, int count) =>
       '$status（$count冊）';
   static const bookPickerEmpty = '読書中・積読・読了の本がありません';
+  static const alreadyRecorded = '記録済み';
+  static String alreadyRecordedBook(String title) => '$title（記録済み）';
+  static const readingAlreadyRecorded = 'この日はすでに記録しています';
   static const previousMonth = '前の月';
   static const nextMonth = '次の月';
   static String yearMonth(DateTime date) => '${date.year}年${date.month}月';
