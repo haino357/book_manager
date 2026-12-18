@@ -10,7 +10,7 @@ enum MemoType {
   summary, // 要約・あらすじ
   review, // 感想・レビュー
   vocabulary, // 語彙・用語
-  action, // TODO・アクション
+  action, // アクション（TODO）
 }
 
 /// メモ種類の表示名・アイコンを取得
