@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book_search_result.dart';
 import 'package:book_manager/providers/book_search_provider.dart';
@@ -7,7 +9,12 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// 書籍検索ボトムシートを表示し、選択結果を返す
-Future<BookSearchResult?> showBookSearchDialog(BuildContext context) {
+///
+/// [initialQuery] を渡すと、その言葉を入れてすぐに検索する（バーコードで読んだ ISBN など）。
+Future<BookSearchResult?> showBookSearchDialog(
+  BuildContext context, {
+  String? initialQuery,
+}) {
   return showModalBottomSheet<BookSearchResult>(
     context: context,
     isScrollControlled: true,
@@ -20,21 +27,36 @@ Future<BookSearchResult?> showBookSearchDialog(BuildContext context) {
       minChildSize: 0.5,
       maxChildSize: 0.95,
       expand: false,
-      builder: (context, scrollController) =>
-          _BookSearchSheet(scrollController: scrollController),
+      builder: (context, scrollController) => _BookSearchSheet(
+        scrollController: scrollController,
+        initialQuery: initialQuery,
+      ),
     ),
   );
 }
 
 class _BookSearchSheet extends HookConsumerWidget {
-  const _BookSearchSheet({required this.scrollController});
+  const _BookSearchSheet({required this.scrollController, this.initialQuery});
 
   final ScrollController scrollController;
+  final String? initialQuery;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final searchController = useTextEditingController();
+    final searchController = useTextEditingController(text: initialQuery);
     final searchResults = ref.watch(bookSearchProvider);
+    // 最初の言葉があれば、開いたときに1回だけ検索する
+    useEffect(() {
+      final query = initialQuery?.trim() ?? '';
+      if (query.isNotEmpty) {
+        unawaited(
+          Future.microtask(
+            () => ref.read(bookSearchProvider.notifier).search(query),
+          ),
+        );
+      }
+      return null;
+    }, const []);
 
     return Column(
       children: [

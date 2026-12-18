@@ -1,9 +1,11 @@
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
+import 'package:book_manager/models/book_search_result.dart';
 import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
+import 'package:book_manager/screens/barcode_scanner_screen.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/series_guess.dart';
 import 'package:book_manager/widgets/book_search_dialog.dart';
@@ -76,6 +78,29 @@ class BookFormScreen extends HookConsumerWidget {
     // coverUrlControllerの変更を監視してリビルドをトリガー
     useListenable(coverUrlController);
 
+    /// 書籍検索で選んだ本の情報を入力欄に入れる
+    void applySearchResult(BookSearchResult result) {
+      titleController.text = result.title;
+      authorController.text = result.authors;
+      if (result.isbn != null) {
+        isbnController.text = result.isbn!;
+      }
+      if (result.coverUrl != null) {
+        coverUrlController.text = result.coverUrl!;
+      }
+      if (result.price != null) {
+        priceController.text = result.price.toString();
+      }
+      if (result.pageCount != null) {
+        totalPagesController.text = result.pageCount.toString();
+      }
+      // タイトルからシリーズ名・巻数を推測して入れておく（外れたら直せる）
+      final guess = guessSeries(result.title);
+      seriesTitleController.text = guess?.seriesTitle ?? '';
+      final volume = guess?.volumeNumber ?? result.seriesVolume;
+      volumeController.text = volume != null ? formatVolumeNumber(volume) : '';
+    }
+
     return Scaffold(
       appBar: AppBar(
         title: Text(isEditing ? AppStrings.editBook : AppStrings.addBook),
@@ -83,32 +108,34 @@ class BookFormScreen extends HookConsumerWidget {
         actions: [
           if (!isEditing)
             IconButton(
+              icon: const Icon(Icons.qr_code_scanner),
+              tooltip: AppStrings.scanBarcode,
+              onPressed: () async {
+                final isbn = await ref.read(barcodeScannerLauncherProvider)(
+                  context,
+                );
+                if (isbn == null || !context.mounted) {
+                  return;
+                }
+                // 検索で見つからなくても ISBN は残るよう、先に入れておく
+                isbnController.text = isbn;
+                final result = await showBookSearchDialog(
+                  context,
+                  initialQuery: isbn,
+                );
+                if (result != null) {
+                  applySearchResult(result);
+                }
+              },
+            ),
+          if (!isEditing)
+            IconButton(
               icon: const Icon(Icons.search),
               tooltip: AppStrings.searchBooks,
               onPressed: () async {
                 final result = await showBookSearchDialog(context);
                 if (result != null) {
-                  titleController.text = result.title;
-                  authorController.text = result.authors;
-                  if (result.isbn != null) {
-                    isbnController.text = result.isbn!;
-                  }
-                  if (result.coverUrl != null) {
-                    coverUrlController.text = result.coverUrl!;
-                  }
-                  if (result.price != null) {
-                    priceController.text = result.price.toString();
-                  }
-                  if (result.pageCount != null) {
-                    totalPagesController.text = result.pageCount.toString();
-                  }
-                  // タイトルからシリーズ名・巻数を推測して入れておく（外れたら直せる）
-                  final guess = guessSeries(result.title);
-                  seriesTitleController.text = guess?.seriesTitle ?? '';
-                  final volume = guess?.volumeNumber ?? result.seriesVolume;
-                  volumeController.text = volume != null
-                      ? formatVolumeNumber(volume)
-                      : '';
+                  applySearchResult(result);
                 }
               },
             ),

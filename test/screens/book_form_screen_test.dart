@@ -5,6 +5,7 @@ import 'package:book_manager/providers/book_search_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/repositories/purchase_info_repository.dart';
+import 'package:book_manager/screens/barcode_scanner_screen.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -98,7 +99,19 @@ var _searchResults = const [_kokoro];
 class _FakeBookSearchNotifier extends BookSearchNotifier {
   @override
   Future<List<BookSearchResult>> build() async => _searchResults;
+
+  @override
+  Future<void> search(String query) async {
+    _searchedQueries.add(query);
+    state = AsyncValue.data(_searchResults);
+  }
 }
+
+/// 検索した言葉（テストごとに空にする）
+final _searchedQueries = <String>[];
+
+/// バーコードの読み取り画面の代わりに返す ISBN（null なら閉じた扱い）
+String? _scannedIsbn;
 
 void main() {
   late _FakeBooksNotifier booksNotifier;
@@ -108,6 +121,8 @@ void main() {
     booksNotifier = _FakeBooksNotifier();
     purchaseRepository = FakePurchaseInfoRepository();
     _searchResults = const [_kokoro];
+    _searchedQueries.clear();
+    _scannedIsbn = null;
   });
 
   Future<void> pumpForm(WidgetTester tester, {Book? book}) async {
@@ -120,6 +135,10 @@ void main() {
           booksProvider.overrideWith(() => booksNotifier),
           bookSearchProvider.overrideWith(_FakeBookSearchNotifier.new),
           purchaseInfoRepositoryProvider.overrideWithValue(purchaseRepository),
+          // カメラは使えないため、読み取り画面を開かずに ISBN を返す
+          barcodeScannerLauncherProvider.overrideWithValue(
+            (context) async => _scannedIsbn,
+          ),
         ],
         child: MaterialApp(home: BookFormScreen(book: book)),
       ),
@@ -492,6 +511,81 @@ void main() {
         find.descendant(of: volumeField(), matching: find.text('22.5')),
         findsOneWidget,
       );
+    });
+  });
+
+  group('バーコードの読み取り', () {
+    testWidgets('読み取った ISBN で検索し、選んだ本の情報を入れる', (WidgetTester tester) async {
+      _scannedIsbn = '9784101010137';
+      _searchResults = const [
+        BookSearchResult(
+          title: 'こころ',
+          authors: '夏目漱石',
+          isbn: '9784101010137',
+          pageCount: 326,
+        ),
+      ];
+      await pumpForm(tester);
+
+      await tester.tap(find.byTooltip('バーコードを読み取る'));
+      await tester.pumpAndSettle();
+
+      expect(_searchedQueries, ['9784101010137']);
+      expect(
+        find.descendant(
+          of: find.byType(BottomSheet),
+          matching: find.widgetWithText(TextField, '9784101010137'),
+        ),
+        findsOneWidget,
+      );
+      await tester.tap(find.text('ISBN: 9784101010137'));
+      await tester.pumpAndSettle();
+
+      expect(find.widgetWithText(TextFormField, 'こころ'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, '夏目漱石'), findsOneWidget);
+      expect(find.widgetWithText(TextFormField, '326'), findsOneWidget);
+    });
+
+    testWidgets('検索で本を選ばなくても、ISBN は入力欄に残る', (WidgetTester tester) async {
+      _scannedIsbn = '9784101010137';
+      _searchResults = const [];
+      await pumpForm(tester);
+
+      await tester.tap(find.byTooltip('バーコードを読み取る'));
+      await tester.pumpAndSettle();
+      expect(find.text('検索結果がありません'), findsOneWidget);
+      Navigator.of(tester.element(find.byType(BottomSheet))).pop();
+      await tester.pumpAndSettle();
+
+      expect(
+        find.widgetWithText(TextFormField, '9784101010137'),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('読み取りをやめたら何もしない', (WidgetTester tester) async {
+      await pumpForm(tester);
+
+      await tester.tap(find.byTooltip('バーコードを読み取る'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BottomSheet), findsNothing);
+      expect(_searchedQueries, isEmpty);
+    });
+
+    testWidgets('編集のときはボタンを出さない', (WidgetTester tester) async {
+      await pumpForm(
+        tester,
+        book: Book(
+          id: 'b1',
+          title: 'こころ',
+          author: '',
+          status: ReadingStatus.tsundoku,
+          createdAt: DateTime(2026),
+        ),
+      );
+
+      expect(find.byTooltip('バーコードを読み取る'), findsNothing);
     });
   });
 }

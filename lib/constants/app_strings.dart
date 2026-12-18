@@ -294,6 +294,16 @@ class AppStrings {
   // ---------------------------------------------------------------------------
   // 書籍検索
   // ---------------------------------------------------------------------------
+  // バーコードの読み取り
+  static const scanBarcode = 'バーコードを読み取る';
+  static const scanBarcodeHint = '本の裏表紙の、978 または 979 から始まるバーコードを枠に写してください';
+  static const scanNotIsbnHint =
+      'ISBN ではないバーコードです。2段ある場合は、上の段（978・979 から始まる方）を写してください';
+  static const toggleTorch = 'ライトを切り替える';
+  static const cameraPermissionDenied =
+      'カメラの使用が許可されていません。\n設定アプリで Tsundoku のカメラをオンにしてください';
+  static const cameraUnavailable = 'カメラを使えませんでした';
+  static const openSettingsApp = '設定を開く';
   static const searchBooks = '書籍を検索';
   static const searchBooksHint = 'ISBN・タイトル・著者名で検索';
   static const searchBooksGuide = 'ISBN・タイトル・著者名を入力して検索';
