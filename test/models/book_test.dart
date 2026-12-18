@@ -229,4 +229,43 @@ void main() {
       expect(Book.fromMap(map).memo, isNull);
     });
   });
+
+  group('シリーズ名・巻数', () {
+    test('toMap・fromMap で残り、copyWith で変えたり空にしたりできる', () {
+      final book = buildBook().copyWith(
+        seriesTitle: 'ONE PIECE',
+        volumeNumber: 1.5,
+      );
+      final restored = Book.fromMap(book.toMap());
+      expect(restored.seriesTitle, 'ONE PIECE');
+      expect(restored.volumeNumber, 1.5);
+      expect(book.copyWith(seriesTitle: null).seriesTitle, isNull);
+      expect(book.copyWith(volumeNumber: null).volumeNumber, isNull);
+      expect(book.copyWith(title: '別').volumeNumber, 1.5);
+      expect(book.copyWith(volumeNumber: 2.0), isNot(book));
+    });
+
+    test('DB の巻数が整数で返っても小数として読む', () {
+      final map = buildBook().toMap()..['volume_number'] = 3;
+      expect(Book.fromMap(map).volumeNumber, 3.0);
+    });
+
+    test('列の無い古いデータは null', () {
+      final map = buildBook().toMap()
+        ..remove('series_title')
+        ..remove('volume_number');
+      final book = Book.fromMap(map);
+      expect(book.seriesTitle, isNull);
+      expect(book.volumeNumber, isNull);
+    });
+
+    test('seriesKey は前後の空白と英字の大文字・小文字を区別しない', () {
+      expect(buildBook().seriesKey, isNull);
+      expect(buildBook().copyWith(seriesTitle: '  ').seriesKey, isNull);
+      expect(
+        buildBook().copyWith(seriesTitle: ' One Piece ').seriesKey,
+        buildBook().copyWith(seriesTitle: 'ONE PIECE').seriesKey,
+      );
+    });
+  });
 }

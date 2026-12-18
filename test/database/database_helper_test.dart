@@ -285,6 +285,34 @@ void main() {
     expect(updated?['current_page'], 120);
   });
 
+  test('v12 から v13 へのマイグレーションで本にシリーズ名・巻数の列が追加される', () async {
+    final helper = DatabaseHelper();
+    await helper.insert(_bookRow('book-1'));
+    // 最新の DB から列を消して v12 の形にする
+    final db = await helper.database;
+    await db.execute('ALTER TABLE books DROP COLUMN series_title');
+    await db.execute('ALTER TABLE books DROP COLUMN volume_number');
+    await db.setVersion(12);
+    await DatabaseHelper.resetForTest();
+
+    final reopened = DatabaseHelper();
+    final upgraded = await reopened.database;
+    expect(await upgraded.getVersion(), DatabaseHelper.databaseVersion);
+    final book = await reopened.queryById('book-1');
+    expect(book?['title'], 'book-1');
+    expect(book?['series_title'], isNull);
+    expect(book?['volume_number'], isNull);
+
+    await reopened.update({
+      ...book!,
+      'series_title': 'ONE PIECE',
+      'volume_number': 1.5,
+    });
+    final updated = await reopened.queryById('book-1');
+    expect(updated?['series_title'], 'ONE PIECE');
+    expect(updated?['volume_number'], 1.5);
+  });
+
   test('本を削除しても読書記録は残り、book_id が NULL になる', () async {
     final helper = DatabaseHelper();
     await helper.insert(_bookRow('book-1'));
@@ -376,7 +404,10 @@ void main() {
       await DatabaseHelper.resetForTest();
 
       final reopened = DatabaseHelper();
-      expect(await (await reopened.database).getVersion(), 12);
+      expect(
+        await (await reopened.database).getVersion(),
+        DatabaseHelper.databaseVersion,
+      );
       final logs = await allLogs(reopened);
       expect(logs.map((row) => (row['id'], row['date'], row['book_id'])), [
         (1, mar1, 'book-1'),

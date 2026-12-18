@@ -5,6 +5,7 @@ import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/utils/app_logger.dart';
+import 'package:book_manager/utils/series_guess.dart';
 import 'package:book_manager/widgets/book_search_dialog.dart';
 import 'package:book_manager/widgets/date_picker_field.dart';
 import 'package:book_manager/widgets/purchase_info_fields.dart';
@@ -44,6 +45,14 @@ class BookFormScreen extends HookConsumerWidget {
     );
     final currentPageController = useTextEditingController(
       text: book?.currentPage?.toString() ?? '',
+    );
+    final seriesTitleController = useTextEditingController(
+      text: book?.seriesTitle ?? '',
+    );
+    final volumeController = useTextEditingController(
+      text: book?.volumeNumber != null
+          ? formatVolumeNumber(book!.volumeNumber!)
+          : '',
     );
 
     final selectedStatus = useState(book?.status ?? ReadingStatus.tsundoku);
@@ -93,6 +102,13 @@ class BookFormScreen extends HookConsumerWidget {
                   if (result.pageCount != null) {
                     totalPagesController.text = result.pageCount.toString();
                   }
+                  // タイトルからシリーズ名・巻数を推測して入れておく（外れたら直せる）
+                  final guess = guessSeries(result.title);
+                  seriesTitleController.text = guess?.seriesTitle ?? '';
+                  final volume = guess?.volumeNumber ?? result.seriesVolume;
+                  volumeController.text = volume != null
+                      ? formatVolumeNumber(volume)
+                      : '';
                 }
               },
             ),
@@ -130,6 +146,44 @@ class BookFormScreen extends HookConsumerWidget {
                 border: OutlineInputBorder(),
               ),
               textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 16),
+
+            // シリーズ名・巻数
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  flex: 3,
+                  child: TextFormField(
+                    controller: seriesTitleController,
+                    decoration: const InputDecoration(
+                      labelText: AppStrings.seriesTitleLabel,
+                      hintText: AppStrings.seriesTitleHint,
+                      hintMaxLines: 2,
+                      border: OutlineInputBorder(),
+                    ),
+                    textInputAction: TextInputAction.next,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: volumeController,
+                    decoration: const InputDecoration(
+                      labelText: AppStrings.volumeNumberLabel,
+                      hintText: AppStrings.volumeNumberHint,
+                      suffixText: AppStrings.volumeSuffix,
+                      border: OutlineInputBorder(),
+                    ),
+                    keyboardType: const TextInputType.numberWithOptions(
+                      decimal: true,
+                    ),
+                    validator: _validateVolume,
+                    textInputAction: TextInputAction.next,
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
 
@@ -369,6 +423,8 @@ class BookFormScreen extends HookConsumerWidget {
                       priceController.text,
                       totalPagesController.text,
                       currentPageController.text,
+                      seriesTitleController.text,
+                      volumeController.text,
                       selectedStatus.value,
                       startedAt.value,
                       completedAt.value,
@@ -406,6 +462,8 @@ class BookFormScreen extends HookConsumerWidget {
     String price,
     String totalPages,
     String currentPage,
+    String seriesTitle,
+    String volume,
     ReadingStatus status,
     DateTime? startedAt,
     DateTime? completedAt,
@@ -428,6 +486,9 @@ class BookFormScreen extends HookConsumerWidget {
       final current = status == ReadingStatus.reading
           ? parsePageInput(currentPage, allowZero: true)
           : book?.currentPage;
+      final trimmedSeries = seriesTitle.trim();
+      final series = trimmedSeries.isEmpty ? null : trimmedSeries;
+      final volumeNumber = parseVolumeInput(volume);
 
       if (isEditing) {
         bookId = book!.id;
@@ -440,6 +501,8 @@ class BookFormScreen extends HookConsumerWidget {
             price: int.tryParse(price),
             totalPages: total,
             currentPage: current,
+            seriesTitle: series,
+            volumeNumber: volumeNumber,
             status: status,
             startedAt: startedAt,
             completedAt: completedAt,
@@ -455,6 +518,8 @@ class BookFormScreen extends HookConsumerWidget {
           price: int.tryParse(price),
           totalPages: total,
           currentPage: current,
+          seriesTitle: series,
+          volumeNumber: volumeNumber,
           status: status,
           startedAt: startedAt,
           completedAt: completedAt,
@@ -495,6 +560,16 @@ class BookFormScreen extends HookConsumerWidget {
       }
     } finally {
       isLoading.value = false;
+    }
+  }
+
+  /// 巻数の入力欄の確認（空はよい。0以上の数でなければエラー）
+  static String? _validateVolume(String? value) {
+    try {
+      parseVolumeInput(value ?? '');
+      return null;
+    } on FormatException {
+      return AppStrings.volumeNumberInvalid;
     }
   }
 }

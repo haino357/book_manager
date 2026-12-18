@@ -61,4 +61,30 @@ void main() {
       expect(parse(null).pageCount, isNull);
     });
   });
+
+  group('BookSearchResult.seriesVolume', () {
+    test('seriesInfo の巻数があれば取り込む', () {
+      final result = BookSearchResult.fromGoogleBooksJson({
+        'volumeInfo': {
+          'title': 'ONE PIECE',
+          'seriesInfo': {'bookDisplayNumber': '107'},
+        },
+      });
+      expect(result.seriesVolume, 107);
+    });
+
+    test('seriesInfo が無い・数でないときは未入力', () {
+      expect(
+        BookSearchResult.fromGoogleBooksJson(_json()).seriesVolume,
+        isNull,
+      );
+      final result = BookSearchResult.fromGoogleBooksJson({
+        'volumeInfo': {
+          'title': 'こころ',
+          'seriesInfo': {'bookDisplayNumber': '上'},
+        },
+      });
+      expect(result.seriesVolume, isNull);
+    });
+  });
 }

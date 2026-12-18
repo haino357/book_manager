@@ -2,12 +2,17 @@ import 'dart:async';
 
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
+import 'package:book_manager/models/shelf_entry.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/shelf_settings_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
+import 'package:book_manager/screens/series_screen.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
+import 'package:book_manager/utils/shelf_layout_display.dart';
 import 'package:book_manager/widgets/book_card.dart';
+import 'package:book_manager/widgets/shelf_items.dart';
 import 'package:book_manager/widgets/sort_button.dart';
 import 'package:book_manager/widgets/status_filter.dart';
 import 'package:book_manager/widgets/tag_filter.dart';
@@ -25,10 +30,16 @@ class HomeScreen extends HookConsumerWidget {
       text: ref.read(searchQueryProvider),
     );
     final filteredBooks = ref.watch(filteredBooksProvider);
+    final shelfEntries = ref.watch(shelfEntriesProvider);
     final selectedStatus = ref.watch(selectedStatusFilterProvider);
+    final layout = ref.watch(shelfLayoutProvider);
 
     return Scaffold(
-      appBar: AppBar(title: const Text(AppStrings.appTitle), centerTitle: true),
+      appBar: AppBar(
+        title: const Text(AppStrings.appTitle),
+        centerTitle: true,
+        actions: const [ShelfDisplayMenu()],
+      ),
       floatingActionButton: FloatingActionButton(
         // タブの画面はほかのタブと同時に存在するため、FAB ごとに別のタグにする
         heroTag: 'add_book',
@@ -98,9 +109,9 @@ class HomeScreen extends HookConsumerWidget {
             ),
           // 本の一覧
           Expanded(
-            child: filteredBooks.when(
-              data: (books) {
-                if (books.isEmpty) {
+            child: shelfEntries.when(
+              data: (entries) {
+                if (entries.isEmpty) {
                   final hasQuery = ref
                       .read(searchQueryProvider)
                       .trim()
@@ -120,7 +131,7 @@ class HomeScreen extends HookConsumerWidget {
                   }
                   return _buildEmptyState(context);
                 }
-                return _buildBookGrid(context, ref, books);
+                return _buildShelf(context, ref, entries, layout);
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, stackTrace) => Center(
@@ -203,32 +214,135 @@ class HomeScreen extends HookConsumerWidget {
     );
   }
 
-  Widget _buildBookGrid(BuildContext context, WidgetRef ref, List<Book> books) {
-    return GridView.builder(
-      // 追加ボタンと最後の本が重ならないよう下に余白を取る
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-        crossAxisCount: 2,
-        childAspectRatio: 0.65,
-        crossAxisSpacing: 12,
-        mainAxisSpacing: 12,
-      ),
-      itemCount: books.length,
-      itemBuilder: (context, index) {
-        final book = books[index];
-        return BookCard(
-          book: book,
-          onTap: () => _navigateToDetail(context, book.id),
-          onFavoriteToggle: () =>
-              unawaited(ref.read(booksProvider.notifier).toggleFavorite(book)),
+  Widget _buildShelf(
+    BuildContext context,
+    WidgetRef ref,
+    List<ShelfEntry> entries,
+    ShelfLayout layout,
+  ) {
+    // 追加ボタンと最後の本が重ならないよう下に余白を取る
+    const bottomPadding = 88.0;
+    Widget item(int index) {
+      final entry = entries[index];
+      switch (entry) {
+        case ShelfBookEntry(:final book):
+          void open() => unawaited(_navigateToDetail(context, book.id));
+          void toggleFavorite() =>
+              unawaited(ref.read(booksProvider.notifier).toggleFavorite(book));
+          return switch (layout) {
+            ShelfLayout.largeGrid => BookCard(
+              book: book,
+              onTap: open,
+              onFavoriteToggle: toggleFavorite,
+            ),
+            ShelfLayout.smallGrid => CompactBookCard(book: book, onTap: open),
+            ShelfLayout.list => BookListTile(
+              book: book,
+              onTap: open,
+              onFavoriteToggle: toggleFavorite,
+            ),
+          };
+        case ShelfSeriesEntry():
+          void open() => unawaited(_navigateToSeries(context, entry.seriesKey));
+          return switch (layout) {
+            ShelfLayout.largeGrid => SeriesCard(series: entry, onTap: open),
+            ShelfLayout.smallGrid => CompactSeriesCard(
+              series: entry,
+              onTap: open,
+            ),
+            ShelfLayout.list => SeriesListTile(series: entry, onTap: open),
+          };
+      }
+    }
+
+    switch (layout) {
+      case ShelfLayout.list:
+        return ListView.separated(
+          padding: const EdgeInsets.only(top: 8, bottom: bottomPadding),
+          itemCount: entries.length,
+          separatorBuilder: (context, index) =>
+              const Divider(height: 1, indent: 76),
+          itemBuilder: (context, index) => item(index),
         );
-      },
+      case ShelfLayout.largeGrid:
+      case ShelfLayout.smallGrid:
+        final isLarge = layout == ShelfLayout.largeGrid;
+        return GridView.builder(
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, bottomPadding),
+          gridDelegate: isLarge
+              ? const SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: 2,
+                  childAspectRatio: 0.65,
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                )
+              // 小さく: 幅に合わせて3列以上（スマホで3〜4列）
+              : const SliverGridDelegateWithMaxCrossAxisExtent(
+                  maxCrossAxisExtent: 120,
+                  childAspectRatio: 0.52,
+                  crossAxisSpacing: 8,
+                  mainAxisSpacing: 12,
+                ),
+          itemCount: entries.length,
+          itemBuilder: (context, index) => item(index),
+        );
+    }
+  }
+
+  Future<void> _navigateToSeries(BuildContext context, String seriesKey) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => SeriesScreen(seriesKey: seriesKey),
+      ),
     );
   }
 
   Future<void> _navigateToDetail(BuildContext context, String bookId) async {
     await Navigator.of(context).push(
       MaterialPageRoute(builder: (context) => BookDetailScreen(bookId: bookId)),
+    );
+  }
+}
+
+/// メニューで「シリーズをまとめて表示」を選んだことを表す値
+const _groupSeriesToggle = Object();
+
+/// 本棚の表示方法とシリーズのまとめを切り替えるメニュー（AppBar に置く）
+class ShelfDisplayMenu extends ConsumerWidget {
+  const ShelfDisplayMenu({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final layout = ref.watch(shelfLayoutProvider);
+    final groupSeries = ref.watch(groupSeriesProvider);
+    return PopupMenuButton<Object>(
+      tooltip: AppStrings.shelfLayout,
+      icon: Icon(layout.icon),
+      onSelected: (value) {
+        if (value is ShelfLayout) {
+          unawaited(ref.read(shelfLayoutProvider.notifier).setLayout(value));
+        } else {
+          unawaited(
+            ref
+                .read(groupSeriesProvider.notifier)
+                .setEnabled(enabled: !groupSeries),
+          );
+        }
+      },
+      itemBuilder: (context) => [
+        for (final option in ShelfLayout.values)
+          CheckedPopupMenuItem<Object>(
+            value: option,
+            checked: option == layout,
+            child: Text(option.label),
+          ),
+        const PopupMenuDivider(),
+        CheckedPopupMenuItem<Object>(
+          value: _groupSeriesToggle,
+          checked: groupSeries,
+          child: const Text(AppStrings.groupSeries),
+        ),
+      ],
     );
   }
 }

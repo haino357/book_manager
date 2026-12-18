@@ -7,9 +7,11 @@ import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/screens/memo_form_screen.dart';
+import 'package:book_manager/screens/series_screen.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/date_formatter.dart';
+import 'package:book_manager/utils/series_guess.dart';
 import 'package:book_manager/widgets/book_tags_section.dart';
 import 'package:book_manager/widgets/purchase_info_section.dart';
 import 'package:book_manager/widgets/reading_progress.dart';
@@ -278,6 +280,23 @@ class BookDetailScreen extends ConsumerWidget {
                   ?.copyWith(fontWeight: FontWeight.bold),
             ),
             const Divider(),
+            _buildEditableTextRow(
+              context,
+              label: AppStrings.seriesTitleLabel,
+              value: book.seriesTitle,
+              onEdit: () => _editSeriesTitle(context, ref, book),
+            ),
+            _buildEditableTextRow(
+              context,
+              label: AppStrings.volumeNumberLabel,
+              value: book.volumeNumber != null
+                  ? AppStrings.volumeLabel(
+                      formatVolumeNumber(book.volumeNumber!),
+                    )
+                  : null,
+              onEdit: () => _editVolumeNumber(context, ref, book),
+            ),
+            _SeriesLink(book: book),
             _buildEditableTextRow(
               context,
               label: AppStrings.isbn,
@@ -697,6 +716,56 @@ class BookDetailScreen extends ConsumerWidget {
     );
   }
 
+  Future<void> _editSeriesTitle(
+    BuildContext context,
+    WidgetRef ref,
+    Book book,
+  ) async {
+    final text = await showTextEditDialog(
+      context,
+      title: AppStrings.editItem(AppStrings.seriesTitleLabel),
+      label: AppStrings.seriesTitleLabel,
+      initialValue: book.seriesTitle ?? '',
+      hintText: AppStrings.seriesTitleHint,
+    );
+    if (text == null) {
+      return;
+    }
+    await _saveBook(
+      ref,
+      book.copyWith(seriesTitle: text.isEmpty ? null : text),
+    );
+  }
+
+  Future<void> _editVolumeNumber(
+    BuildContext context,
+    WidgetRef ref,
+    Book book,
+  ) async {
+    final text = await showTextEditDialog(
+      context,
+      title: AppStrings.editItem(AppStrings.volumeNumberLabel),
+      label: AppStrings.volumeNumberLabel,
+      initialValue: book.volumeNumber != null
+          ? formatVolumeNumber(book.volumeNumber!)
+          : '',
+      hintText: AppStrings.volumeNumberHint,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      validator: (value) {
+        try {
+          parseVolumeInput(value ?? '');
+          return null;
+        } on FormatException {
+          return AppStrings.volumeNumberInvalid;
+        }
+      },
+    );
+    if (text == null) {
+      return;
+    }
+    await _saveBook(ref, book.copyWith(volumeNumber: parseVolumeInput(text)));
+  }
+
   Future<void> _editCurrentPage(
     BuildContext context,
     WidgetRef ref,
@@ -1007,5 +1076,39 @@ class BookDetailScreen extends ConsumerWidget {
     if (confirmed == true) {
       await ref.read(booksProvider.notifier).reReadBook(book.id);
     }
+  }
+}
+
+/// 同じシリーズの本が2冊以上あるとき、シリーズの画面を開くボタン
+class _SeriesLink extends ConsumerWidget {
+  const _SeriesLink({required this.book});
+
+  final Book book;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final key = book.seriesKey;
+    final count = key == null
+        ? 0
+        : ref.watch(seriesBooksProvider(key)).valueOrNull?.length ?? 0;
+    if (key == null || count < 2) {
+      return const SizedBox.shrink();
+    }
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        icon: const Icon(Icons.layers_outlined),
+        label: Text(
+          '${AppStrings.showSeriesBooks}（${AppStrings.seriesBookCount(count)}）',
+        ),
+        onPressed: () => unawaited(
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (context) => SeriesScreen(seriesKey: key),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }

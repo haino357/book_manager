@@ -14,7 +14,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 12;
+  static const _databaseVersion = 13;
 
   /// 現在のスキーマバージョン（バックアップに記録し、読み込めるかの判定にも使う）
   static const databaseVersion = _databaseVersion;
@@ -70,7 +70,9 @@ class DatabaseHelper {
         price INTEGER,
         is_favorite INTEGER NOT NULL DEFAULT 0,
         total_pages INTEGER,
-        current_page INTEGER
+        current_page INTEGER,
+        series_title TEXT,
+        volume_number REAL
       )
     ''');
     await db.execute('''
@@ -268,6 +270,25 @@ class DatabaseHelper {
         await removeDuplicateReadingLogs(db);
       }
     }
+    if (oldVersion < 13) {
+      // シリーズ（巻数違いの本）をまとめるためのシリーズ名・巻数
+      await _addColumnIfMissing(db, tableName, 'series_title', 'TEXT');
+      await _addColumnIfMissing(db, tableName, 'volume_number', 'REAL');
+    }
+  }
+
+  /// 列が無いときだけ追加する（途中まで更新された DB でも失敗しないように）
+  static Future<void> _addColumnIfMissing(
+    Database db,
+    String table,
+    String column,
+    String type,
+  ) async {
+    final columns = await db.rawQuery('PRAGMA table_info($table)');
+    if (columns.any((c) => c['name'] == column)) {
+      return;
+    }
+    await db.execute('ALTER TABLE $table ADD COLUMN $column $type');
   }
 
   /// 本を挿入
