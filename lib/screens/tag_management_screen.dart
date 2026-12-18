@@ -4,9 +4,12 @@ import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/tag.dart';
 import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/repositories/tag_repository.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/widgets/tag_selector.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _log = AppLogger('Tags');
 
 /// タグの管理画面（作成・名前の変更・削除）
 class TagManagementScreen extends ConsumerWidget {
@@ -190,7 +193,8 @@ class TagManagementScreen extends ConsumerWidget {
       if (context.mounted) {
         _showError(context, AppStrings.tagNameDuplicate);
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      _log.error('タグの操作に失敗', e, stackTrace);
       if (context.mounted) {
         _showError(context, AppStrings.errorOccurredWithDetail(e));
       }

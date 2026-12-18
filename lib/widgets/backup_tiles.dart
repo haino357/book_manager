@@ -9,10 +9,13 @@ import 'package:book_manager/providers/markdown_export_provider.dart';
 import 'package:book_manager/providers/markdown_template_provider.dart';
 import 'package:book_manager/screens/markdown_template_screen.dart';
 import 'package:book_manager/services/markdown_export_service.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _log = AppLogger('Backup');
 
 /// 設定画面の「データ」セクションの項目（バックアップの書き出し・復元）
 class BackupTiles extends HookConsumerWidget {
@@ -95,8 +98,8 @@ class BackupTiles extends HookConsumerWidget {
       await ref
           .read(markdownExportControllerProvider)
           .export(format, origin: origin);
-    } catch (e) {
-      debugPrint('Markdown の書き出しに失敗: $e');
+    } catch (e, stackTrace) {
+      _log.error('Markdown の書き出しに失敗', e, stackTrace);
       if (context.mounted) {
         _showMessage(context, AppStrings.markdownExportFailed, isError: true);
       }
@@ -118,8 +121,8 @@ class BackupTiles extends HookConsumerWidget {
     isBusy.value = true;
     try {
       await ref.read(backupControllerProvider).exportBackup(origin: origin);
-    } catch (e) {
-      debugPrint('バックアップの書き出しに失敗: $e');
+    } catch (e, stackTrace) {
+      _log.error('バックアップの書き出しに失敗', e, stackTrace);
       if (context.mounted) {
         _showMessage(context, AppStrings.backupExportFailed, isError: true);
       }
@@ -138,13 +141,13 @@ class BackupTiles extends HookConsumerWidget {
     try {
       backup = await controller.pickBackup();
     } on BackupFormatException catch (e) {
-      debugPrint('バックアップを読み込めない: $e');
+      _log.warning('バックアップとして読み込めないファイル（${e.error.name}）', e);
       if (context.mounted) {
         _showMessage(context, _formatErrorMessage(e.error), isError: true);
       }
       return;
-    } catch (e) {
-      debugPrint('バックアップファイルの読み込みに失敗: $e');
+    } catch (e, stackTrace) {
+      _log.error('バックアップファイルの読み込みに失敗', e, stackTrace);
       if (context.mounted) {
         _showMessage(context, AppStrings.backupReadFailed, isError: true);
       }
@@ -180,8 +183,8 @@ class BackupTiles extends HookConsumerWidget {
           AppStrings.restoreCompleted(backup.countOf(DatabaseHelper.tableName)),
         );
       }
-    } catch (e) {
-      debugPrint('バックアップの復元に失敗: $e');
+    } catch (e, stackTrace) {
+      _log.error('バックアップの復元に失敗', e, stackTrace);
       if (context.mounted) {
         _showMessage(context, AppStrings.restoreFailed, isError: true);
       }

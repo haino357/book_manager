@@ -1,10 +1,13 @@
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book_memo.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _log = AppLogger('Memo');
 
 /// メモの追加・編集画面
 class MemoFormScreen extends HookConsumerWidget {
@@ -255,8 +258,8 @@ class MemoFormScreen extends HookConsumerWidget {
           ),
         );
       }
-    } catch (e) {
-      debugPrint('メモ保存エラー: $e');
+    } catch (e, stackTrace) {
+      _log.error(isEditing ? 'メモの更新に失敗' : 'メモの追加に失敗', e, stackTrace);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

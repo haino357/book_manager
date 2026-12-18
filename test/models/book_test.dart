@@ -213,4 +213,20 @@ void main() {
       expect(book.copyWith(currentPage: 10), isNot(book));
     });
   });
+
+  group('Book のひとことメモ（memo）', () {
+    test('toMap・fromMap で残り、copyWith で変えたり空にしたりできる', () {
+      final book = buildBook().copyWith(memo: '読みたい');
+      expect(Book.fromMap(book.toMap()).memo, '読みたい');
+      expect(book.copyWith(memo: '読んだ').memo, '読んだ');
+      expect(book.copyWith(memo: null).memo, isNull);
+      // 渡さなければそのまま
+      expect(book.copyWith(title: '別の本').memo, '読みたい');
+    });
+
+    test('memo の無い古いデータは null', () {
+      final map = buildBook().toMap()..remove('memo');
+      expect(Book.fromMap(map).memo, isNull);
+    });
+  });
 }

@@ -4,7 +4,10 @@ import 'package:book_manager/providers/book_sort_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/repositories/book_repository.dart';
 import 'package:book_manager/repositories/reading_history_repository.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
+
+const _log = AppLogger('Books');
 
 /// リポジトリのプロバイダー
 final bookRepositoryProvider = Provider<BookRepository>((ref) {
@@ -69,6 +72,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
       totalPages: totalPages,
       currentPage: currentPage,
     );
+    _log.info('本を登録（${book.id}、${status.name}）');
     ref.invalidateSelf();
     return book;
   }
@@ -77,6 +81,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
   Future<void> updateBook(Book book) async {
     final repository = ref.read(bookRepositoryProvider);
     await repository.updateBook(book);
+    _log.info('本を更新（${book.id}）');
     ref.invalidateSelf();
   }
 
@@ -86,6 +91,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     final book = await repository.getBookById(bookId);
     if (book != null) {
       await repository.updateBook(book.copyWith(status: status));
+      _log.info('ステータスを変更（$bookId、${book.status.name} → ${status.name}）');
       ref.invalidateSelf();
     }
   }
@@ -117,6 +123,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
         currentPage: null,
       );
       await repository.updateBook(updatedBook);
+      _log.info('もう一度読む（$bookId）');
       ref
         ..invalidateSelf()
         ..invalidate(readingHistoriesProvider(bookId));
@@ -129,6 +136,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     final historyRepository = ref.read(readingHistoryRepositoryProvider);
     await historyRepository.deleteHistoriesByBookId(id);
     await repository.deleteBook(id);
+    _log.info('本を削除（$id）');
     ref.invalidateSelf();
     // 本とタグの紐付けも削除されるため、タグの冊数と絞り込みを取り直す
     ref

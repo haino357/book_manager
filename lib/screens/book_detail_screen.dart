@@ -7,6 +7,7 @@ import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/screens/memo_form_screen.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:book_manager/widgets/book_tags_section.dart';
@@ -17,6 +18,8 @@ import 'package:book_manager/widgets/text_edit_dialog.dart';
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _log = AppLogger('BookDetail');
 
 /// 本の詳細画面
 class BookDetailScreen extends ConsumerWidget {
@@ -476,7 +479,8 @@ class BookDetailScreen extends ConsumerWidget {
         final repository = ref.read(bookMemoRepositoryProvider);
         try {
           await repository.deleteMemo(memo.id);
-        } catch (e) {
+        } catch (e, stackTrace) {
+          _log.error('メモの削除に失敗', e, stackTrace);
           if (context.mounted) {
             ScaffoldMessenger.of(context).showSnackBar(
               const SnackBar(content: Text(AppStrings.memoDeleteError)),
@@ -504,7 +508,8 @@ class BookDetailScreen extends ConsumerWidget {
                         ),
                       );
                       ref.invalidate(bookMemosProvider(bookId));
-                    } catch (e) {
+                    } catch (e, stackTrace) {
+                      _log.error('TODO の切り替えに失敗', e, stackTrace);
                       if (context.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(

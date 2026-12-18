@@ -4,12 +4,15 @@ import 'package:book_manager/models/reading_log.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
 import 'package:book_manager/repositories/reading_log_repository.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/widgets/book_cover_image.dart';
 import 'package:book_manager/widgets/book_picker_sheet.dart';
 import 'package:book_manager/widgets/reading_calendar.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _log = AppLogger('ReadingCalendar');
 
 /// 読書カレンダー画面
 class ReadingCalendarScreen extends HookConsumerWidget {
@@ -128,7 +131,8 @@ class ReadingCalendarScreen extends HookConsumerWidget {
           const SnackBar(content: Text(AppStrings.readingAlreadyRecorded)),
         );
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      _log.error('読書記録の追加に失敗', e, stackTrace);
       if (context.mounted) {
         ScaffoldMessenger.of(
           context,
@@ -322,7 +326,8 @@ class _DayLogsSection extends ConsumerWidget {
       await ref
           .read(monthlyReadingLogsProvider(monthKey(log.date)).notifier)
           .deleteLog(log);
-    } catch (e) {
+    } catch (e, stackTrace) {
+      _log.error('読書記録の削除に失敗', e, stackTrace);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text(AppStrings.logDeleteError)),
