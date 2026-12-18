@@ -2,6 +2,7 @@ import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:book_manager/utils/reading_status_color.dart';
+import 'package:book_manager/widgets/book_cover_image.dart';
 import 'package:book_manager/widgets/reading_progress.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:material_ui/material_ui.dart';
@@ -45,7 +46,7 @@ class BookCard extends StatelessWidget {
                   // 未購入の本は表紙を薄くして、手元にある本と区別する
                   Opacity(
                     opacity: _isWishlist ? 0.45 : 1,
-                    child: _buildCoverImage(context),
+                    child: BookCoverImage(book: book),
                   ),
                   if (_isWishlist)
                     const Positioned(left: 4, top: 4, child: _WishlistBadge()),
@@ -171,29 +172,6 @@ class BookCard extends StatelessWidget {
             ),
           ],
         ),
-      ),
-    );
-  }
-
-  Widget _buildCoverImage(BuildContext context) {
-    if (book.coverUrl != null && book.coverUrl!.isNotEmpty) {
-      return Image.network(
-        book.coverUrl!,
-        fit: BoxFit.cover,
-        width: double.infinity,
-        errorBuilder: (context, error, stackTrace) =>
-            _buildPlaceholder(context),
-      );
-    }
-    return _buildPlaceholder(context);
-  }
-
-  Widget _buildPlaceholder(BuildContext context) {
-    final colorScheme = Theme.of(context).colorScheme;
-    return ColoredBox(
-      color: colorScheme.surfaceContainerHighest,
-      child: Center(
-        child: Icon(Icons.menu_book, size: 48, color: colorScheme.outline),
       ),
     );
   }

@@ -324,8 +324,10 @@ class AppStrings {
   static const deleteLog = '記録を削除';
   static const deleteLogConfirm = 'この読書記録を削除しますか？';
   static const logDeleteError = '記録の削除に失敗しました';
-  static const bookReadOptional = '読んだ本（任意）';
-  static const doNotSpecify = '指定しない';
+  static const doNotSpecifyBook = '本を指定しない';
+  static String bookPickerSection(String status, int count) =>
+      '$status（$count冊）';
+  static const bookPickerEmpty = '読書中・積読・読了の本がありません';
   static const previousMonth = '前の月';
   static const nextMonth = '次の月';
   static String yearMonth(DateTime date) => '${date.year}年${date.month}月';

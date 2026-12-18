@@ -3,6 +3,8 @@ import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/reading_log.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
+import 'package:book_manager/widgets/book_cover_image.dart';
+import 'package:book_manager/widgets/book_picker_sheet.dart';
 import 'package:book_manager/widgets/reading_calendar.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -91,9 +93,12 @@ class ReadingCalendarScreen extends HookConsumerWidget {
     WidgetRef ref,
     DateTime day,
   ) async {
-    final result = await showDialog<_AddLogResult>(
-      context: context,
-      builder: (context) => _AddReadingLogDialog(day: day),
+    final books = ref.read(booksProvider).valueOrNull ?? const <Book>[];
+    final result = await showBookPickerSheet(
+      context,
+      title: AppStrings.recordReadingTitle(day),
+      actionLabel: AppStrings.record,
+      books: books,
     );
     if (result == null) {
       return;
@@ -204,7 +209,7 @@ class _DayLogsSection extends ConsumerWidget {
     // 選択日が表示中の月と異なる場合もあるため、選択日の月の記録を取得する
     final logsAsync = ref.watch(monthlyReadingLogsProvider(monthKey(day)));
     final books = ref.watch(booksProvider).valueOrNull ?? const <Book>[];
-    final titles = {for (final book in books) book.id: book.title};
+    final booksById = {for (final book in books) book.id: book};
 
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -236,8 +241,8 @@ class _DayLogsSection extends ConsumerWidget {
                   for (final log in dayLogs)
                     Card(
                       child: ListTile(
-                        leading: const Icon(Icons.menu_book),
-                        title: Text(_bookLabel(log, titles)),
+                        leading: _LogLeading(book: booksById[log.bookId]),
+                        title: Text(_bookLabel(log, booksById)),
                         trailing: IconButton(
                           icon: const Icon(Icons.delete_outline),
                           tooltip: AppStrings.deleteLog,
@@ -260,12 +265,12 @@ class _DayLogsSection extends ConsumerWidget {
     );
   }
 
-  String _bookLabel(ReadingLog log, Map<String, String> titles) {
+  String _bookLabel(ReadingLog log, Map<String, Book> booksById) {
     if (log.bookId == null) {
       return AppStrings.noBookSpecified;
     }
     // 本の削除直後はキャッシュに bookId が残っている場合がある
-    final title = titles[log.bookId];
+    final title = booksById[log.bookId]?.title;
     return title != null ? '「$title」' : AppStrings.deletedBook;
   }
 
@@ -311,58 +316,29 @@ class _DayLogsSection extends ConsumerWidget {
   }
 }
 
-/// 記録追加ダイアログの結果（bookId が null なら本の指定なし）
-class _AddLogResult {
-  const _AddLogResult({this.bookId});
-  final String? bookId;
-}
+/// 記録の一覧の先頭（本があれば小さな表紙、本の指定なし・削除した本はアイコン）
+class _LogLeading extends StatelessWidget {
+  const _LogLeading({required this.book});
 
-/// 読書記録の追加ダイアログ（読んだ本を任意で選ぶ）
-class _AddReadingLogDialog extends HookConsumerWidget {
-  const _AddReadingLogDialog({required this.day});
-
-  final DateTime day;
+  final Book? book;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final selectedBookId = useState<String?>(null);
-    final books = ref.watch(booksProvider).valueOrNull ?? const <Book>[];
-    // 読書中の本を先頭に並べる
-    final sortedBooks = [
-      ...books.where((b) => b.status == ReadingStatus.reading),
-      ...books.where((b) => b.status != ReadingStatus.reading),
-    ];
-
-    return AlertDialog(
-      title: Text(AppStrings.recordReadingTitle(day)),
-      content: DropdownButtonFormField<String?>(
-        initialValue: selectedBookId.value,
-        isExpanded: true,
-        decoration: const InputDecoration(
-          labelText: AppStrings.bookReadOptional,
-        ),
-        items: [
-          const DropdownMenuItem<String?>(child: Text(AppStrings.doNotSpecify)),
-          for (final book in sortedBooks)
-            DropdownMenuItem<String?>(
-              value: book.id,
-              child: Text(book.title, overflow: TextOverflow.ellipsis),
-            ),
-        ],
-        onChanged: (value) => selectedBookId.value = value,
+  Widget build(BuildContext context) {
+    final book = this.book;
+    if (book == null) {
+      return const SizedBox(
+        width: 32,
+        height: 44,
+        child: Center(child: Icon(Icons.menu_book)),
+      );
+    }
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(4),
+      child: SizedBox(
+        width: 32,
+        height: 44,
+        child: BookCoverImage(book: book, iconSize: 18),
       ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text(AppStrings.cancel),
-        ),
-        FilledButton(
-          onPressed: () =>
-              Navigator.of(context)
-                  .pop(_AddLogResult(bookId: selectedBookId.value)),
-          child: const Text(AppStrings.record),
-        ),
-      ],
     );
   }
 }
