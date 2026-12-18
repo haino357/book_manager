@@ -2,11 +2,13 @@ import 'dart:async';
 
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/providers/package_info_provider.dart';
+import 'package:book_manager/providers/shelf_settings_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/providers/url_launcher_provider.dart';
 import 'package:book_manager/screens/tag_management_screen.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/app_urls.dart';
+import 'package:book_manager/utils/shelf_layout_display.dart';
 import 'package:book_manager/widgets/backup_tiles.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -38,6 +40,8 @@ class SettingsScreen extends ConsumerWidget {
           // 表示セクション
           const _SectionHeader(title: AppStrings.display),
           const _ThemeModeTile(),
+          const _ShelfLayoutTile(),
+          const _GroupSeriesTile(),
 
           // 本の整理セクション
           const _SectionHeader(title: AppStrings.organizeBooks),
@@ -104,6 +108,77 @@ class SettingsScreen extends ConsumerWidget {
             uri: AppUrls.contact,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 本棚の表示方法（大きく / 小さく / リスト）
+class _ShelfLayoutTile extends ConsumerWidget {
+  const _ShelfLayoutTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final layout = ref.watch(shelfLayoutProvider);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Icon(
+                Icons.auto_stories_outlined,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(width: 16),
+              Text(
+                AppStrings.shelfLayout,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: SegmentedButton<ShelfLayout>(
+              segments: [
+                for (final option in ShelfLayout.values)
+                  ButtonSegment(
+                    value: option,
+                    icon: Icon(option.icon),
+                    label: Text(option.label),
+                  ),
+              ],
+              selected: {layout},
+              showSelectedIcon: false,
+              onSelectionChanged: (selection) => unawaited(
+                ref
+                    .read(shelfLayoutProvider.notifier)
+                    .setLayout(selection.first),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// シリーズをまとめて表示するか
+class _GroupSeriesTile extends ConsumerWidget {
+  const _GroupSeriesTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(groupSeriesProvider);
+    return SwitchListTile(
+      secondary: const Icon(Icons.layers_outlined),
+      title: const Text(AppStrings.groupSeries),
+      subtitle: const Text(AppStrings.groupSeriesDescription),
+      value: enabled,
+      onChanged: (value) => unawaited(
+        ref.read(groupSeriesProvider.notifier).setEnabled(enabled: value),
       ),
     );
   }

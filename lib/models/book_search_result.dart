@@ -7,6 +7,7 @@ class BookSearchResult {
     this.coverUrl,
     this.price,
     this.pageCount,
+    this.seriesVolume,
   });
 
   /// Google Books APIのレスポンスから生成
@@ -68,6 +69,13 @@ class BookSearchResult {
         ? rawPageCount.round()
         : null;
 
+    // シリーズの巻数（Google Books の seriesInfo が取れる本だけ。例: "107"）
+    final seriesInfo = volumeInfo['seriesInfo'] as Map<String, dynamic>?;
+    final displayNumber = seriesInfo?['bookDisplayNumber'] as String?;
+    final seriesVolume = displayNumber == null
+        ? null
+        : double.tryParse(displayNumber.trim());
+
     return BookSearchResult(
       title: title,
       authors: authors,
@@ -75,6 +83,9 @@ class BookSearchResult {
       coverUrl: coverUrl,
       price: price,
       pageCount: pageCount,
+      seriesVolume: seriesVolume != null && seriesVolume >= 0
+          ? seriesVolume
+          : null,
     );
   }
 
@@ -88,4 +99,7 @@ class BookSearchResult {
 
   /// 総ページ数
   final int? pageCount;
+
+  /// シリーズの巻数（Google Books の seriesInfo から。取れなければ null）
+  final double? seriesVolume;
 }

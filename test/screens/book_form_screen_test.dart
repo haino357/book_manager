@@ -20,6 +20,8 @@ class _FakeBooksNotifier extends BooksNotifier {
           int? price,
           int? totalPages,
           int? currentPage,
+          String? seriesTitle,
+          double? volumeNumber,
         })
       >[];
 
@@ -39,6 +41,8 @@ class _FakeBooksNotifier extends BooksNotifier {
     int? price,
     int? totalPages,
     int? currentPage,
+    String? seriesTitle,
+    double? volumeNumber,
   }) async {
     added.add((
       title: title,
@@ -46,6 +50,8 @@ class _FakeBooksNotifier extends BooksNotifier {
       price: price,
       totalPages: totalPages,
       currentPage: currentPage,
+      seriesTitle: seriesTitle,
+      volumeNumber: volumeNumber,
     ));
     return Book(
       id: 'new-book',
@@ -78,17 +84,20 @@ class FakePurchaseInfoRepository extends PurchaseInfoRepository {
   }
 }
 
+const _kokoro = BookSearchResult(
+  title: 'こころ',
+  authors: '夏目漱石',
+  price: 1980,
+  pageCount: 326,
+);
+
+/// 検索結果として返す本（テストごとに変える）
+var _searchResults = const [_kokoro];
+
 /// 最初から検索結果を返すNotifier（ネットワークに触れない）
 class _FakeBookSearchNotifier extends BookSearchNotifier {
   @override
-  Future<List<BookSearchResult>> build() async => const [
-    BookSearchResult(
-      title: 'こころ',
-      authors: '夏目漱石',
-      price: 1980,
-      pageCount: 326,
-    ),
-  ];
+  Future<List<BookSearchResult>> build() async => _searchResults;
 }
 
 void main() {
@@ -98,6 +107,7 @@ void main() {
   setUp(() {
     booksNotifier = _FakeBooksNotifier();
     purchaseRepository = FakePurchaseInfoRepository();
+    _searchResults = const [_kokoro];
   });
 
   Future<void> pumpForm(WidgetTester tester, {Book? book}) async {
@@ -381,6 +391,107 @@ void main() {
       expect(find.text('購入情報'), findsOneWidget);
       expect(find.text('電子書籍（Kindle）'), findsOneWidget);
       expect(find.byTooltip('購入情報を追加'), findsOneWidget);
+    });
+  });
+
+  group('シリーズ名・巻数', () {
+    Finder seriesField() => find.widgetWithText(TextFormField, 'シリーズ名');
+    Finder volumeField() => find.widgetWithText(TextFormField, '巻数');
+
+    testWidgets('入力したシリーズ名・巻数で登録する（空白は除き、空なら未入力）', (WidgetTester tester) async {
+      await pumpForm(tester);
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'タイトル *'),
+        'ONE PIECE 107',
+      );
+      await tester.enterText(seriesField(), '  ONE PIECE ');
+      await tester.enterText(volumeField(), '107');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      expect(booksNotifier.added.single.seriesTitle, 'ONE PIECE');
+      expect(booksNotifier.added.single.volumeNumber, 107);
+    });
+
+    testWidgets('巻数が数でなければエラーを出して保存しない', (WidgetTester tester) async {
+      await pumpForm(tester);
+      await tester.enterText(find.widgetWithText(TextFormField, 'タイトル *'), '本');
+      await tester.enterText(volumeField(), '1.2.3');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('巻数は0以上の数で入力してください'), findsOneWidget);
+      expect(booksNotifier.added, isEmpty);
+    });
+
+    testWidgets('書籍検索で選んだ本のタイトルからシリーズ名・巻数を推測して入れる', (
+      WidgetTester tester,
+    ) async {
+      _searchResults = const [
+        BookSearchResult(title: '進撃の巨人(34)', authors: '諫山創'),
+      ];
+      await pumpForm(tester);
+
+      await tester.tap(find.byTooltip('書籍を検索'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('進撃の巨人(34)'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: seriesField(), matching: find.text('進撃の巨人')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: volumeField(), matching: find.text('34')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('推測できないタイトルでも、seriesInfo の巻数があれば巻数だけ入れる', (
+      WidgetTester tester,
+    ) async {
+      _searchResults = const [
+        BookSearchResult(title: 'こころ', authors: '夏目漱石', seriesVolume: 2),
+      ];
+      await pumpForm(tester);
+
+      await tester.tap(find.byTooltip('書籍を検索'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('こころ'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: volumeField(), matching: find.text('2')),
+        findsOneWidget,
+      );
+      expect(
+        tester.widget<TextFormField>(seriesField()).controller?.text,
+        isEmpty,
+      );
+    });
+
+    testWidgets('編集時は今のシリーズ名・巻数（小数を含む）を表示する', (WidgetTester tester) async {
+      await pumpForm(
+        tester,
+        book: Book(
+          id: 'x',
+          title: '外伝',
+          author: '',
+          status: ReadingStatus.tsundoku,
+          createdAt: DateTime(2026),
+          seriesTitle: 'とある魔術の禁書目録',
+          volumeNumber: 22.5,
+        ),
+      );
+
+      expect(
+        find.descendant(of: seriesField(), matching: find.text('とある魔術の禁書目録')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: volumeField(), matching: find.text('22.5')),
+        findsOneWidget,
+      );
     });
   });
 }

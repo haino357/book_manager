@@ -23,6 +23,8 @@ class BookRepository {
     int? price,
     int? totalPages,
     int? currentPage,
+    String? seriesTitle,
+    double? volumeNumber,
   }) async {
     final now = DateTime.now();
 
@@ -50,6 +52,8 @@ class BookRepository {
       price: price,
       totalPages: totalPages,
       currentPage: _pageForStatus(status, totalPages, currentPage),
+      seriesTitle: seriesTitle,
+      volumeNumber: volumeNumber,
     );
 
     await _dbHelper.insert(book.toMap());

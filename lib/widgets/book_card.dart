@@ -119,7 +119,7 @@ class BookCard extends StatelessWidget {
                     // ステータスチップ + 日付（読書中で進み具合が分かれば％）
                     Row(
                       children: [
-                        _StatusChip(status: book.status),
+                        BookStatusChip(status: book.status),
                         if (book.status == ReadingStatus.completed &&
                             book.completedAt != null) ...[
                           const SizedBox(width: 4),
@@ -177,8 +177,9 @@ class BookCard extends StatelessWidget {
   }
 }
 
-class _StatusChip extends StatelessWidget {
-  const _StatusChip({required this.status});
+/// ステータスを色付きで表す小さなチップ
+class BookStatusChip extends StatelessWidget {
+  const BookStatusChip({super.key, required this.status});
   final ReadingStatus status;
 
   @override

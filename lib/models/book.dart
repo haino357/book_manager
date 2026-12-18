@@ -82,6 +82,8 @@ class Book {
     this.isFavorite = false,
     this.totalPages,
     this.currentPage,
+    this.seriesTitle,
+    this.volumeNumber,
   }) : assert(
          rating == null || (rating >= minRating && rating <= maxRating),
          'rating must be between $minRating and $maxRating',
@@ -94,6 +96,10 @@ class Book {
        assert(
          currentPage == null || currentPage >= 0,
          'currentPage must not be negative',
+       ),
+       assert(
+         volumeNumber == null || volumeNumber >= 0,
+         'volumeNumber must not be negative',
        );
 
   /// Mapから本を作成
@@ -118,6 +124,8 @@ class Book {
       isFavorite: (map['is_favorite'] as int? ?? 0) == 1,
       totalPages: map['total_pages'] as int?,
       currentPage: map['current_page'] as int?,
+      seriesTitle: map['series_title'] as String?,
+      volumeNumber: (map['volume_number'] as num?)?.toDouble(),
     );
   }
 
@@ -152,6 +160,20 @@ class Book {
 
   /// 読んだページ（どこまで読んだか。未入力はnull）
   final int? currentPage;
+
+  /// シリーズ名（未入力はnull。同じシリーズ名の本を同じシリーズとして扱う）
+  final String? seriesTitle;
+
+  /// 巻数（「1.5巻」なども表せるよう小数。未入力はnull）
+  final double? volumeNumber;
+
+  /// シリーズとしてまとめるときのキー（シリーズ名が無ければ null）
+  ///
+  /// 前後の空白と、英字の大文字・小文字の違いは同じシリーズとみなす。
+  String? get seriesKey {
+    final title = seriesTitle?.trim();
+    return title == null || title.isEmpty ? null : title.toLowerCase();
+  }
 
   /// 読書の進み具合（0.0〜1.0）
   ///
@@ -192,13 +214,15 @@ class Book {
       'is_favorite': isFavorite ? 1 : 0,
       'total_pages': totalPages,
       'current_page': currentPage,
+      'series_title': seriesTitle,
+      'volume_number': volumeNumber,
     };
   }
 
   /// コピーを作成（一部のフィールドを変更）
   ///
   /// nullableフィールド（isbn, coverUrl, memo, startedAt, completedAt, rating, price,
-  /// totalPages, currentPage）は明示的にnullを渡すことで
+  /// totalPages, currentPage, seriesTitle, volumeNumber）は明示的にnullを渡すことで
   /// 値をクリアできます。引数を省略した場合は既存の値が維持されます。
   Book copyWith({
     String? id,
@@ -216,6 +240,8 @@ class Book {
     bool? isFavorite,
     Object? totalPages = _sentinel,
     Object? currentPage = _sentinel,
+    Object? seriesTitle = _sentinel,
+    Object? volumeNumber = _sentinel,
   }) {
     return Book(
       id: id ?? this.id,
@@ -241,6 +267,12 @@ class Book {
       currentPage: currentPage == _sentinel
           ? this.currentPage
           : currentPage as int?,
+      seriesTitle: seriesTitle == _sentinel
+          ? this.seriesTitle
+          : seriesTitle as String?,
+      volumeNumber: volumeNumber == _sentinel
+          ? this.volumeNumber
+          : volumeNumber as double?,
     );
   }
 
@@ -266,7 +298,9 @@ class Book {
         other.price == price &&
         other.isFavorite == isFavorite &&
         other.totalPages == totalPages &&
-        other.currentPage == currentPage;
+        other.currentPage == currentPage &&
+        other.seriesTitle == seriesTitle &&
+        other.volumeNumber == volumeNumber;
   }
 
   @override
@@ -286,5 +320,7 @@ class Book {
     isFavorite,
     totalPages,
     currentPage,
+    seriesTitle,
+    volumeNumber,
   );
 }

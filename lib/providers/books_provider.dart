@@ -1,6 +1,8 @@
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/reading_history.dart';
+import 'package:book_manager/models/shelf_entry.dart';
 import 'package:book_manager/providers/book_sort_provider.dart';
+import 'package:book_manager/providers/shelf_settings_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/repositories/book_repository.dart';
 import 'package:book_manager/repositories/reading_history_repository.dart';
@@ -57,6 +59,8 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     int? price,
     int? totalPages,
     int? currentPage,
+    String? seriesTitle,
+    double? volumeNumber,
   }) async {
     final repository = ref.read(bookRepositoryProvider);
     final book = await repository.addBook(
@@ -71,6 +75,8 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
       price: price,
       totalPages: totalPages,
       currentPage: currentPage,
+      seriesTitle: seriesTitle,
+      volumeNumber: volumeNumber,
     );
     _log.info('本を登録（${book.id}、${status.name}）');
     ref.invalidateSelf();
@@ -189,12 +195,40 @@ final filteredBooksProvider = Provider<AsyncValue<List<Book>>>((ref) {
           .where(
             (b) =>
                 b.title.toLowerCase().contains(query) ||
-                b.author.toLowerCase().contains(query),
+                b.author.toLowerCase().contains(query) ||
+                (b.seriesTitle?.toLowerCase().contains(query) ?? false),
           )
           .toList();
     }
     return sort.apply(filtered);
   });
+});
+
+/// 本棚に並べる枠（シリーズをまとめる設定がオンなら、同じシリーズの本を1枠にする）
+final shelfEntriesProvider = Provider<AsyncValue<List<ShelfEntry>>>((ref) {
+  final shown = ref.watch(filteredBooksProvider);
+  final all = ref.watch(booksProvider);
+  final groupSeries = ref.watch(groupSeriesProvider);
+  return shown.whenData(
+    (books) => buildShelfEntries(
+      shownBooks: books,
+      allBooks: all.valueOrNull ?? books,
+      groupSeries: groupSeries,
+    ),
+  );
+});
+
+/// 同じシリーズの本（巻数順。[seriesKey] は [Book.seriesKey]）
+final seriesBooksProvider = Provider.family<AsyncValue<List<Book>>, String>((
+  ref,
+  seriesKey,
+) {
+  return ref
+      .watch(booksProvider)
+      .whenData(
+        (books) =>
+            sortSeriesBooks(books.where((b) => b.seriesKey == seriesKey)),
+      );
 });
 
 /// 特定の本（本のリストから取り出す。見つからなければ null）

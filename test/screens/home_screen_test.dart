@@ -2,7 +2,9 @@ import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/screens/home_screen.dart';
+import 'package:book_manager/screens/series_screen.dart';
 import 'package:book_manager/widgets/book_card.dart';
+import 'package:book_manager/widgets/shelf_items.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -222,6 +224,163 @@ void main() {
 
       expect(cardTitles(tester), ['いちご', 'ぶどう', 'アップル']);
       expect(find.byTooltip('並び替え（登録日・古い順）'), findsOneWidget);
+    });
+  });
+
+  group('本棚の表示とシリーズ', () {
+    Book seriesBook(
+      String id, {
+      required String series,
+      double? volume,
+      ReadingStatus status = ReadingStatus.tsundoku,
+    }) {
+      return Book(
+        id: id,
+        title: id,
+        author: '作者',
+        status: status,
+        createdAt: DateTime(2026),
+        seriesTitle: series,
+        volumeNumber: volume,
+      );
+    }
+
+    final books = [
+      _book('こころ', ReadingStatus.reading),
+      seriesBook(
+        'ワンピ1',
+        series: 'ONE PIECE',
+        volume: 1,
+        status: ReadingStatus.completed,
+      ),
+      seriesBook(
+        'ワンピ2',
+        series: 'ONE PIECE',
+        volume: 2,
+        status: ReadingStatus.completed,
+      ),
+      seriesBook('ワンピ3', series: 'ONE PIECE', volume: 3),
+    ];
+
+    void useTallSurface(WidgetTester tester) {
+      tester.view
+        ..physicalSize = const Size(800, 1600)
+        ..devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+    }
+
+    Future<void> chooseFromMenu(WidgetTester tester, String label) async {
+      await tester.tap(find.byTooltip('本棚の表示'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('同じシリーズの本は1枚にまとめ、冊数と読んだところを出す', (WidgetTester tester) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(books));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BookCard), findsOneWidget);
+      expect(find.byType(SeriesCard), findsOneWidget);
+      expect(find.text('ワンピ1'), findsNothing);
+      expect(find.bySemanticsLabel('シリーズ「ONE PIECE」3冊'), findsOneWidget);
+      final card = tester.widget<SeriesCard>(find.byType(SeriesCard));
+      expect(seriesProgressText(card.series), '2巻まで読了');
+    });
+
+    testWidgets('シリーズを押すとシリーズの画面で巻数順に一覧し、各巻の詳細に進める', (
+      WidgetTester tester,
+    ) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(books));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byType(SeriesCard));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SeriesScreen), findsOneWidget);
+      expect(find.text('ONE PIECE'), findsWidgets);
+      expect(find.text('3冊・2巻まで読了'), findsOneWidget);
+      final titles = tester
+          .widgetList<BookListTile>(find.byType(BookListTile))
+          .map((tile) => tile.book.id)
+          .toList();
+      expect(titles, ['ワンピ1', 'ワンピ2', 'ワンピ3']);
+      expect(find.text('1巻  ワンピ1'), findsOneWidget);
+    });
+
+    testWidgets('メニューでシリーズのまとめを外すと1冊ずつ並べ、設定を保存する', (WidgetTester tester) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(books));
+      await tester.pumpAndSettle();
+
+      await chooseFromMenu(tester, 'シリーズをまとめて表示');
+
+      expect(find.byType(SeriesCard), findsNothing);
+      expect(find.byType(BookCard), findsNWidgets(4));
+      expect(_preferences.getBool('shelf_group_series'), isFalse);
+    });
+
+    testWidgets('メニューで「小さく」「リスト」に切り替え、設定を保存する', (WidgetTester tester) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(books));
+      await tester.pumpAndSettle();
+
+      await chooseFromMenu(tester, '小さく');
+      expect(find.byType(CompactBookCard), findsOneWidget);
+      expect(find.byType(CompactSeriesCard), findsOneWidget);
+      expect(find.byType(BookCard), findsNothing);
+      expect(_preferences.getString('shelf_layout'), 'smallGrid');
+
+      await chooseFromMenu(tester, 'リスト');
+      expect(find.byType(BookListTile), findsOneWidget);
+      expect(find.byType(SeriesListTile), findsOneWidget);
+      expect(_preferences.getString('shelf_layout'), 'list');
+
+      // リストでもハートでお気に入りにできる
+      await tester.tap(find.byTooltip('お気に入りに追加'));
+      await tester.pumpAndSettle();
+      expect(find.byTooltip('お気に入りから外す'), findsOneWidget);
+    });
+
+    testWidgets('保存した表示方法で開く', (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({'shelf_layout': 'list'});
+      _preferences = await SharedPreferences.getInstance();
+      useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(books));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BookListTile), findsOneWidget);
+      expect(find.byType(BookCard), findsNothing);
+    });
+
+    testWidgets('ステータスで絞り込むと、合う巻のあるシリーズだけを出す', (WidgetTester tester) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(books));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.widgetWithText(FilterChip, '積読'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SeriesCard), findsOneWidget);
+      expect(find.byType(BookCard), findsNothing);
+
+      await tester.tap(find.widgetWithText(FilterChip, '読書中'));
+      await tester.pumpAndSettle();
+      expect(find.byType(SeriesCard), findsNothing);
+      expect(find.byType(BookCard), findsOneWidget);
+    });
+
+    testWidgets('シリーズ名でも検索できる', (WidgetTester tester) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(books));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), 'one piece');
+      await tester.pumpAndSettle();
+
+      expect(find.byType(SeriesCard), findsOneWidget);
+      expect(find.text('こころ'), findsNothing);
     });
   });
 }

@@ -130,6 +130,28 @@ class AppStrings {
   static const priceTooLarge = '価格が大きすぎます';
 
   // ---------------------------------------------------------------------------
+  // シリーズ（巻数違いの本）
+  // ---------------------------------------------------------------------------
+  static const seriesLabel = 'シリーズ';
+  static const seriesTitleLabel = 'シリーズ名';
+  static const seriesTitleHint = '例: ONE PIECE（同じ名前の本をまとめます）';
+  static const volumeNumberLabel = '巻数';
+  static const volumeNumberHint = '例: 3';
+  static const volumeSuffix = '巻';
+  static const volumeNumberInvalid = '巻数は0以上の数で入力してください';
+  static String volumeLabel(String volume) => '$volume巻';
+  static String seriesWithVolume(String title, String volume) =>
+      '$title（$volume巻）';
+  static String seriesBookCount(int count) => '$count冊';
+  static String seriesReadUpTo(String volume) => '$volume巻まで読了';
+  static String seriesCompletedCount(int completed, int total) =>
+      '読了 $completed/$total冊';
+  static String seriesSemantics(String title, int count) =>
+      'シリーズ「$title」$count冊';
+  static const showSeriesBooks = 'シリーズの本を見る';
+  static const seriesEmpty = 'このシリーズの本はありません';
+
+  // ---------------------------------------------------------------------------
   // 読書ページ数の進捗
   // ---------------------------------------------------------------------------
   static const totalPages = '総ページ数';
@@ -538,6 +560,12 @@ class AppStrings {
   static const themeSystem = 'システム';
   static const themeLight = 'ライト';
   static const themeDark = 'ダーク';
+  static const shelfLayout = '本棚の表示';
+  static const shelfLayoutLargeGrid = '大きく';
+  static const shelfLayoutSmallGrid = '小さく';
+  static const shelfLayoutList = 'リスト';
+  static const groupSeries = 'シリーズをまとめて表示';
+  static const groupSeriesDescription = '同じシリーズ名の本を1枚にまとめます';
   static const appInfo = 'アプリ情報';
   static const appName = 'アプリ名';
   static const version = 'バージョン';

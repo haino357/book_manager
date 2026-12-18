@@ -128,6 +128,8 @@ class _FakeBooksNotifier extends BooksNotifier {
     int? price,
     int? totalPages,
     int? currentPage,
+    String? seriesTitle,
+    double? volumeNumber,
   }) async {
     return _book('new-book', title: title);
   }
