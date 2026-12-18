@@ -1,8 +1,10 @@
 import 'dart:convert';
 
 import 'package:archive/archive.dart';
+import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/services/markdown_export_service.dart';
+import 'package:book_manager/utils/markdown_template.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 int _ms(int year, int month, int day) =>
@@ -290,5 +292,100 @@ void main() {
     );
     expect(zip.fileName, 'tsundoku-books-20261218-0905.zip');
     expect(zip.mimeType, 'application/zip');
+  });
+
+  group('自分のテンプレート', () {
+    test('標準のテンプレートは書き方が正しく、使える項目だけを使う', () {
+      final template = MarkdownTemplate.parse(
+        MarkdownExportService.defaultTemplate,
+      );
+      expect(
+        template.variableNames.difference(MarkdownTemplateFields.names),
+        isEmpty,
+      );
+    });
+
+    test('テンプレートに渡す値と、使える項目の一覧・説明が揃っている', () {
+      final context = MarkdownExportService.templateContext(entries.last);
+      expect(
+        context.keys.toSet(),
+        MarkdownTemplateFields.all.map((f) => f.name).toSet(),
+      );
+      for (final field in MarkdownTemplateFields.all) {
+        expect(
+          AppStrings.templateFieldDescriptions,
+          contains(field.name),
+          reason: field.name,
+        );
+        for (final child in field.children) {
+          expect(
+            AppStrings.templateFieldDescriptions,
+            contains('${field.name}.${child.name}'),
+          );
+          // 一覧の要素には、項目の一覧のとおりの値がある
+          final items = context[field.name]! as List<Map<String, Object?>>;
+          for (final item in items) {
+            expect(item, contains(child.name));
+          }
+        }
+      }
+    });
+
+    test('1冊分の値を入れる（未設定は null、日付は YYYY-MM-DD）', () {
+      final kokoro = MarkdownExportService.templateContext(entries.last);
+      expect(kokoro['title'], 'こころ');
+      expect(kokoro['stars'], '★★★★☆');
+      expect(kokoro['price'], '¥1,980');
+      expect(kokoro['progress'], 37);
+      expect(kokoro['started_at'], '2026-12-01');
+      expect(kokoro['completed_at'], isNull);
+      expect(kokoro['reading_days'], 2);
+      expect((kokoro['tags']! as List).first, {
+        'name': 'Japanese Novel',
+        'tag': 'Japanese_Novel',
+      });
+
+      final sanshiro = MarkdownExportService.templateContext(entries.first);
+      expect(sanshiro['author'], isNull);
+      expect(sanshiro['reading_days'], isNull);
+      expect(sanshiro['progress'], isNull);
+    });
+
+    test('標準のテンプレートで1冊分を書く', () {
+      final note = MarkdownExportService.renderBook(
+        MarkdownTemplate.parse(MarkdownExportService.defaultTemplate),
+        entries.last,
+      );
+      expect(note, startsWith('---\ntitle: "こころ"\nauthor: "夏目漱石"\n'));
+      expect(
+        note,
+        contains('tags:\n  - book\n  - Japanese_Novel\n  - 純文学\n---'),
+      );
+      expect(note, contains('- 進み具合: 120 / 320ページ（37%）'));
+      expect(note, contains('- 購入: 電子書籍・Kindle・2026-11-30・¥0'));
+      expect(note, contains('## フレーズ（p.123）\n\n向上心のないものは馬鹿だ'));
+      // 未設定の項目の行は出さない
+      expect(note, isNot(contains('completed_at')));
+    });
+
+    test('1冊ずつのファイルと1つのファイルの両方で、テンプレートを使う', () {
+      final template = MarkdownTemplate.parse('# {{title}}');
+
+      final files = MarkdownExportService.buildPerBookFiles(
+        entries,
+        template: template,
+      );
+      expect(files['こころ.md'], '# こころ\n');
+
+      final single = MarkdownExportService.buildSingleFile(
+        entries,
+        now: now,
+        template: template,
+      );
+      // 先頭の説明は残し、本ごとの部分だけをテンプレートで書く
+      expect(single, startsWith('# 本棚の記録（Tsundoku から書き出し）'));
+      expect(single, endsWith('\n# 三四郎\n\n# こころ\n'));
+      expect(single, isNot(contains('- 著者: 夏目漱石')));
+    });
   });
 }

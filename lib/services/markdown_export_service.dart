@@ -11,6 +11,7 @@ import 'package:book_manager/models/reading_log.dart';
 import 'package:book_manager/models/tag.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/date_formatter.dart';
+import 'package:book_manager/utils/markdown_template.dart';
 
 /// Markdown の書き出し方
 enum MarkdownExportFormat {
@@ -74,21 +75,26 @@ class MarkdownExportService {
   }
 
   /// 書き出し方に合わせてファイルを作る
+  ///
+  /// [template] を渡すと、1冊分をそのテンプレートで書く（自分のテンプレート）。
   MarkdownExportFile buildFile(
     List<MarkdownBookEntry> entries,
     MarkdownExportFormat format, {
     required DateTime now,
+    MarkdownTemplate? template,
   }) {
     final stamp = _fileStamp(now);
     return switch (format) {
       MarkdownExportFormat.singleFile => MarkdownExportFile(
         fileName: 'tsundoku-books-$stamp.md',
-        bytes: utf8.encode(buildSingleFile(entries, now: now)),
+        bytes: utf8.encode(
+          buildSingleFile(entries, now: now, template: template),
+        ),
         mimeType: 'text/markdown',
       ),
       MarkdownExportFormat.perBookZip => MarkdownExportFile(
         fileName: 'tsundoku-books-$stamp.zip',
-        bytes: buildZip(entries),
+        bytes: buildZip(entries, template: template),
         mimeType: 'application/zip',
       ),
     };
@@ -178,6 +184,7 @@ class MarkdownExportService {
   static String buildSingleFile(
     List<MarkdownBookEntry> entries, {
     required DateTime now,
+    MarkdownTemplate? template,
   }) {
     final buffer = StringBuffer()
       ..writeln('# 本棚の記録（Tsundoku から書き出し）')
@@ -195,11 +202,18 @@ class MarkdownExportService {
       ..writeln('- 「メモ」は読みながら書き留めたもので、種類（フレーズ・要約・感想など）とページを付けています');
 
     for (final entry in entries) {
-      buffer
-        ..writeln()
-        ..writeln('---')
-        ..writeln();
-      _writeBookForAi(buffer, entry);
+      if (template != null) {
+        // 自分のテンプレートは --- を含むことがあるため、区切りは空行だけにする
+        buffer
+          ..writeln()
+          ..write(_ensureTrailingNewline(renderBook(template, entry)));
+      } else {
+        buffer
+          ..writeln()
+          ..writeln('---')
+          ..writeln();
+        _writeBookForAi(buffer, entry);
+      }
     }
     return _normalizeNewlines(buffer.toString());
   }
@@ -276,10 +290,14 @@ class MarkdownExportService {
   // ---------------------------------------------------------------------------
 
   /// 1冊ずつの Markdown を ZIP にまとめる（Obsidian などのメモアプリ用）
-  static Uint8List buildZip(List<MarkdownBookEntry> entries) {
+  static Uint8List buildZip(
+    List<MarkdownBookEntry> entries, {
+    MarkdownTemplate? template,
+  }) {
     final archive = Archive();
     for (final MapEntry(key: name, value: content) in buildPerBookFiles(
       entries,
+      template: template,
     ).entries) {
       archive.addFile(ArchiveFile.string('books/$name', content));
     }
@@ -288,8 +306,9 @@ class MarkdownExportService {
 
   /// 1冊ずつの Markdown を作る（キーはファイル名）
   static Map<String, String> buildPerBookFiles(
-    List<MarkdownBookEntry> entries,
-  ) {
+    List<MarkdownBookEntry> entries, {
+    MarkdownTemplate? template,
+  }) {
     final files = <String, String>{};
     final usedNames = <String>{};
     for (final entry in entries) {
@@ -302,7 +321,11 @@ class MarkdownExportService {
         suffix++;
       }
       usedNames.add(name.toLowerCase());
-      files[name] = buildBookNote(entry);
+      files[name] = template == null
+          ? buildBookNote(entry)
+          : _normalizeNewlines(
+              _ensureTrailingNewline(renderBook(template, entry)),
+            );
     }
     return files;
   }
@@ -461,6 +484,129 @@ class MarkdownExportService {
     return _normalizeNewlines(buffer.toString());
   }
 
+  // ---------------------------------------------------------------------------
+  // 自分のテンプレート
+  // ---------------------------------------------------------------------------
+
+  /// 1冊分をテンプレートで書く
+  static String renderBook(MarkdownTemplate template, MarkdownBookEntry entry) {
+    return template.render(templateContext(entry));
+  }
+
+  /// テンプレートに渡す1冊分の値
+  ///
+  /// 未設定の項目は null にする（`{{#name}}…{{/name}}` で「あるときだけ」書けるように）。
+  /// 項目の一覧は [MarkdownTemplateFields] にまとめている。
+  static Map<String, Object?> templateContext(MarkdownBookEntry entry) {
+    final book = entry.book;
+    String? date(DateTime? value) => value == null ? null : _isoDate(value);
+    final isReading = book.status == ReadingStatus.reading;
+    return {
+      'title': _singleLine(book.title),
+      'author': _nonEmpty(book.author),
+      'isbn': _nonEmpty(book.isbn),
+      'status': book.status.displayName,
+      'rating': book.rating,
+      'stars': book.rating == null ? null : _stars(book.rating!),
+      'price': book.price == null ? null : formatYen(book.price!),
+      'total_pages': book.totalPages,
+      'current_page': isReading ? book.currentPage : null,
+      'progress': isReading ? book.readingProgressPercent : null,
+      'favorite': book.isFavorite,
+      'cover_url': _nonEmpty(book.coverUrl),
+      'created_at': date(book.createdAt),
+      'started_at': date(book.startedAt),
+      'completed_at': date(book.completedAt),
+      'reading_days': entry.readingDays == 0 ? null : entry.readingDays,
+      'note': _nonEmpty(book.memo),
+      'tags': [
+        for (final tag in entry.tags)
+          {'name': tag.name, 'tag': _obsidianTag(tag.name)},
+      ],
+      'memos': [
+        for (final memo in entry.memos)
+          {
+            'type': memo.type.displayName,
+            'content': memo.content.trim(),
+            'page': memo.page,
+            'section': _nonEmpty(memo.section),
+            'created_at': date(memo.createdAt),
+            'done': memo.isCompleted,
+          },
+      ],
+      'purchases': [
+        for (final purchase in entry.purchases)
+          {
+            'format': purchase.format.displayName,
+            'platform': purchase.platformLabel,
+            'subscription': purchase.subscription.isSubscription
+                ? purchase.subscription.displayName
+                : null,
+            'purchased_at': date(purchase.purchasedAt),
+            'price': purchase.price == null ? null : formatYen(purchase.price!),
+            'note': _nonEmpty(purchase.note),
+          },
+      ],
+      'histories': [
+        for (final history in entry.histories)
+          {
+            'started_at': date(history.startedAt),
+            'completed_at': date(history.completedAt),
+          },
+      ],
+    };
+  }
+
+  /// 「標準のテンプレートを入れる」で入れるテンプレート（Obsidian 向けのノート）
+  static const defaultTemplate = '''---
+title: "{{title}}"
+{{#author}}
+author: "{{author}}"
+{{/author}}
+status: "{{status}}"
+created_at: {{created_at}}
+{{#started_at}}
+started_at: {{started_at}}
+{{/started_at}}
+{{#completed_at}}
+completed_at: {{completed_at}}
+{{/completed_at}}
+{{#rating}}
+rating: {{rating}}
+{{/rating}}
+{{#total_pages}}
+total_pages: {{total_pages}}
+{{/total_pages}}
+tags:
+  - book
+{{#tags}}
+  - {{tag}}
+{{/tags}}
+---
+
+# {{title}}
+
+{{#author}}
+- 著者: {{author}}
+{{/author}}
+- ステータス: {{status}}
+{{#stars}}
+- 評価: {{stars}}
+{{/stars}}
+{{#progress}}
+- 進み具合: {{current_page}} / {{total_pages}}ページ（{{progress}}%）
+{{/progress}}
+{{#purchases}}
+- 購入: {{format}}{{#platform}}・{{platform}}{{/platform}}{{#purchased_at}}・{{purchased_at}}{{/purchased_at}}{{#price}}・{{price}}{{/price}}
+{{/purchases}}
+{{#memos}}
+
+## {{type}}{{#page}}（p.{{page}}）{{/page}}
+
+{{content}}
+{{/memos}}
+''';
+
   /// ファイル名に使えない文字を「_」にする（空や長すぎる名前も直す）
   static String safeFileName(String title) {
     var name = _singleLine(title)
@@ -572,6 +718,85 @@ class MarkdownExportService {
   static String _tableCell(String value) =>
       _singleLine(value).replaceAll('|', r'\|');
 
+  static String _ensureTrailingNewline(String value) =>
+      value.endsWith('\n') ? value : '$value\n';
+
   static String _normalizeNewlines(String value) =>
       value.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
+}
+
+/// テンプレートで使える項目
+class MarkdownTemplateField {
+  const MarkdownTemplateField(this.name, {this.children = const []});
+
+  final String name;
+
+  /// くり返しの中で使える項目（一覧の項目のときだけ）
+  final List<MarkdownTemplateField> children;
+
+  bool get isList => children.isNotEmpty;
+}
+
+/// テンプレートで使える項目の一覧（[MarkdownExportService.templateContext] と合わせる）
+abstract final class MarkdownTemplateFields {
+  static const all = [
+    MarkdownTemplateField('title'),
+    MarkdownTemplateField('author'),
+    MarkdownTemplateField('isbn'),
+    MarkdownTemplateField('status'),
+    MarkdownTemplateField('rating'),
+    MarkdownTemplateField('stars'),
+    MarkdownTemplateField('price'),
+    MarkdownTemplateField('total_pages'),
+    MarkdownTemplateField('current_page'),
+    MarkdownTemplateField('progress'),
+    MarkdownTemplateField('favorite'),
+    MarkdownTemplateField('cover_url'),
+    MarkdownTemplateField('created_at'),
+    MarkdownTemplateField('started_at'),
+    MarkdownTemplateField('completed_at'),
+    MarkdownTemplateField('reading_days'),
+    MarkdownTemplateField('note'),
+    MarkdownTemplateField(
+      'tags',
+      children: [MarkdownTemplateField('name'), MarkdownTemplateField('tag')],
+    ),
+    MarkdownTemplateField(
+      'memos',
+      children: [
+        MarkdownTemplateField('type'),
+        MarkdownTemplateField('content'),
+        MarkdownTemplateField('page'),
+        MarkdownTemplateField('section'),
+        MarkdownTemplateField('created_at'),
+        MarkdownTemplateField('done'),
+      ],
+    ),
+    MarkdownTemplateField(
+      'purchases',
+      children: [
+        MarkdownTemplateField('format'),
+        MarkdownTemplateField('platform'),
+        MarkdownTemplateField('subscription'),
+        MarkdownTemplateField('purchased_at'),
+        MarkdownTemplateField('price'),
+        MarkdownTemplateField('note'),
+      ],
+    ),
+    MarkdownTemplateField(
+      'histories',
+      children: [
+        MarkdownTemplateField('started_at'),
+        MarkdownTemplateField('completed_at'),
+      ],
+    ),
+  ];
+
+  /// テンプレートで使える全ての項目名（くり返しの中の項目も含む）
+  static final Set<String> names = {
+    for (final field in all) ...[
+      field.name,
+      for (final child in field.children) child.name,
+    ],
+  };
 }

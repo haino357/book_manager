@@ -1,4 +1,5 @@
 import 'package:book_manager/providers/backup_provider.dart';
+import 'package:book_manager/providers/markdown_template_provider.dart';
 import 'package:book_manager/services/markdown_export_service.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -23,7 +24,12 @@ class MarkdownExportController {
   Future<void> export(MarkdownExportFormat format, {Rect? origin}) async {
     final service = _ref.read(markdownExportServiceProvider);
     final entries = await service.loadEntries();
-    final file = service.buildFile(entries, format, now: DateTime.now());
+    final file = service.buildFile(
+      entries,
+      format,
+      now: DateTime.now(),
+      template: _ref.read(markdownTemplateProvider).activeTemplate,
+    );
     await _ref
         .read(backupFileHandlerProvider)
         .shareBytes(

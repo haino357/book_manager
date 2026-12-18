@@ -6,6 +6,8 @@ import 'package:book_manager/models/backup_data.dart';
 import 'package:book_manager/providers/backup_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/markdown_export_provider.dart';
+import 'package:book_manager/providers/markdown_template_provider.dart';
+import 'package:book_manager/screens/markdown_template_screen.dart';
 import 'package:book_manager/services/markdown_export_service.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -48,6 +50,23 @@ class BackupTiles extends HookConsumerWidget {
             onTap: () => unawaited(_exportMarkdown(tileContext, ref, isBusy)),
           ),
         ),
+        ListTile(
+          leading: const Icon(Icons.edit_note_outlined),
+          title: const Text(AppStrings.markdownTemplate),
+          subtitle: Text(
+            ref.watch(markdownTemplateProvider).enabled
+                ? AppStrings.markdownTemplateOn
+                : AppStrings.markdownTemplateOff,
+          ),
+          trailing: const Icon(Icons.chevron_right),
+          onTap: () => unawaited(
+            Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (context) => const MarkdownTemplateScreen(),
+              ),
+            ),
+          ),
+        ),
       ],
     );
   }
@@ -57,9 +76,11 @@ class BackupTiles extends HookConsumerWidget {
     WidgetRef ref,
     ValueNotifier<bool> isBusy,
   ) async {
+    final usesTemplate =
+        ref.read(markdownTemplateProvider).activeTemplate != null;
     final format = await showDialog<MarkdownExportFormat>(
       context: context,
-      builder: (context) => const _MarkdownFormatDialog(),
+      builder: (context) => _MarkdownFormatDialog(usesTemplate: usesTemplate),
     );
     if (format == null || !context.mounted) {
       return;
@@ -257,7 +278,10 @@ class _RestoreConfirmDialog extends StatelessWidget {
 
 /// Markdown の書き出す形を選ぶダイアログ
 class _MarkdownFormatDialog extends StatelessWidget {
-  const _MarkdownFormatDialog();
+  const _MarkdownFormatDialog({required this.usesTemplate});
+
+  /// 1冊分を自分のテンプレートで書き出すか
+  final bool usesTemplate;
 
   @override
   Widget build(BuildContext context) {
@@ -283,6 +307,16 @@ class _MarkdownFormatDialog extends StatelessWidget {
               onTap: () =>
                   Navigator.of(context).pop(MarkdownExportFormat.perBookZip),
             ),
+            if (usesTemplate)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Text(
+                  AppStrings.markdownUsingCustomTemplate,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+              ),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
               child: Text(
