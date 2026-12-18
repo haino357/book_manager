@@ -1,6 +1,9 @@
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:flutter/foundation.dart';
 import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
+
+const _log = AppLogger('Database');
 
 /// SQLiteデータベースヘルパー
 class DatabaseHelper {
@@ -36,6 +39,7 @@ class DatabaseHelper {
   Future<Database> _initDatabase() async {
     final databasesPath = await getDatabasesPath();
     final path = join(databasesPath, _databaseName);
+    _log.info('データベースを開く（v$_databaseVersion）');
 
     return await openDatabase(
       path,
@@ -49,6 +53,7 @@ class DatabaseHelper {
   }
 
   Future<void> _onCreate(Database db, int version) async {
+    _log.info('データベースを新しく作る（v$version）');
     await db.execute('''
       CREATE TABLE $tableName (
         id TEXT PRIMARY KEY,
@@ -165,6 +170,7 @@ class DatabaseHelper {
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    _log.info('データベースを更新する（v$oldVersion → v$newVersion）');
     if (oldVersion < 2) {
       await db.execute('ALTER TABLE $tableName ADD COLUMN started_at INTEGER');
       await db.execute('''
@@ -617,6 +623,10 @@ class DatabaseHelper {
     Map<String, List<Map<String, Object?>>> tables,
   ) async {
     final db = await database;
+    _log.info(
+      'バックアップから復元する（'
+      '${[for (final table in backupTables) '$table: ${tables[table]?.length ?? 0}'].join('、')}）',
+    );
     await db.transaction((txn) async {
       for (final table in backupTables.reversed) {
         await txn.delete(table);

@@ -2,11 +2,14 @@ import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/screens/purchase_info_form_screen.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:book_manager/widgets/purchase_info_fields.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _log = AppLogger('PurchaseInfo');
 
 /// 本の詳細画面の「購入情報」セクション
 class PurchaseInfoSection extends ConsumerWidget {
@@ -239,7 +242,8 @@ class _PurchaseInfoTile extends ConsumerWidget {
           const SnackBar(content: Text(AppStrings.purchaseInfoDeleted)),
         );
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      _log.error('購入情報の削除に失敗', e, stackTrace);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text(AppStrings.purchaseInfoDeleteError)),

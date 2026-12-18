@@ -7,10 +7,13 @@ import 'package:book_manager/models/tag.dart';
 import 'package:book_manager/providers/markdown_export_provider.dart';
 import 'package:book_manager/providers/markdown_template_provider.dart';
 import 'package:book_manager/services/markdown_export_service.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/markdown_template.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _log = AppLogger('MarkdownTemplate');
 
 /// 等幅のフォント（iOS は Menlo、Android は monospace）
 const _monospace = TextStyle(
@@ -228,8 +231,8 @@ class MarkdownTemplateScreen extends HookConsumerWidget {
     final entries = await ref
         .read(markdownExportServiceProvider)
         .loadEntries()
-        .catchError((Object e) {
-          debugPrint('プレビュー用の本の読み込みに失敗: $e');
+        .catchError((Object e, StackTrace stackTrace) {
+          _log.warning('プレビュー用の本の読み込みに失敗', e, stackTrace);
           return <MarkdownBookEntry>[];
         });
     final entry = entries.isNotEmpty ? entries.first : _sampleEntry();

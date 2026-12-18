@@ -2,7 +2,10 @@ import 'dart:convert';
 
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book_search_result.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:http/http.dart' as http;
+
+const _log = AppLogger('BookSearch');
 
 /// 書籍検索の失敗を表す例外
 class BookSearchException implements Exception {
@@ -63,14 +66,18 @@ class BookSearchService {
       },
     );
 
+    // URL には API キーが入るため、ログには書かない
+    _log.debug('書籍を検索する（${trimmed.length}文字）');
     final http.Response response;
     try {
       response = await _client.get(uri);
-    } on Exception {
+    } on Exception catch (e, stackTrace) {
+      _log.warning('書籍検索の通信に失敗', e, stackTrace);
       throw const BookSearchException(AppStrings.searchNetworkError);
     }
 
     if (response.statusCode != 200) {
+      _log.warning('書籍検索がエラーを返した（HTTP ${response.statusCode}）');
       throw BookSearchException(
         _messageForStatus(response.statusCode),
         statusCode: response.statusCode,
@@ -80,6 +87,7 @@ class BookSearchService {
     final json = jsonDecode(response.body) as Map<String, dynamic>;
     final items = json['items'] as List<dynamic>?;
 
+    _log.debug('書籍検索の結果: ${items?.length ?? 0}件');
     if (items == null) {
       return [];
     }

@@ -1,10 +1,13 @@
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/widgets/purchase_info_fields.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _log = AppLogger('PurchaseInfo');
 
 /// 購入情報の追加・編集画面
 class PurchaseInfoFormScreen extends HookConsumerWidget {
@@ -98,8 +101,8 @@ class PurchaseInfoFormScreen extends HookConsumerWidget {
           ),
         );
       }
-    } catch (e) {
-      debugPrint('購入情報の保存エラー: $e');
+    } catch (e, stackTrace) {
+      _log.error('購入情報の保存に失敗', e, stackTrace);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

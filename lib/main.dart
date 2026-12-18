@@ -1,13 +1,17 @@
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/screens/main_screen.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/app_theme.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+const _log = AppLogger('App');
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  _recordUncaughtErrors();
   // 最初の画面から保存済みのテーマで表示するため、先に読み込んでおく
   final preferences = await SharedPreferences.getInstance();
   runApp(
@@ -16,6 +20,20 @@ Future<void> main() async {
       child: const BookManagerApp(),
     ),
   );
+}
+
+/// 捕まえていない例外をログに残す（画面の作成中の例外と、非同期処理の例外）
+void _recordUncaughtErrors() {
+  final presentError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    _log.error('画面の処理で例外が発生', details.exception, details.stack);
+    presentError?.call(details);
+  };
+  WidgetsBinding.instance.platformDispatcher.onError = (error, stackTrace) {
+    _log.error('捕まえていない例外が発生', error, stackTrace);
+    // ログに残したので処理済みとする（同じ内容を二重に出さない）
+    return true;
+  };
 }
 
 class BookManagerApp extends ConsumerWidget {

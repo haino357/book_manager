@@ -5,10 +5,13 @@ import 'package:book_manager/providers/package_info_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/providers/url_launcher_provider.dart';
 import 'package:book_manager/screens/tag_management_screen.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/app_urls.dart';
 import 'package:book_manager/widgets/backup_tiles.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _log = AppLogger('Settings');
 
 /// 設定画面
 class SettingsScreen extends ConsumerWidget {
@@ -210,8 +213,8 @@ class _LinkTile extends ConsumerWidget {
     bool opened;
     try {
       opened = await launcher(uri);
-    } on Exception catch (e) {
-      debugPrint('URLを開けませんでした: $uri ($e)');
+    } on Exception catch (e, stackTrace) {
+      _log.warning('URLを開けなかった: $uri', e, stackTrace);
       opened = false;
     }
     if (!opened) {

@@ -4,6 +4,7 @@ import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/widgets/book_search_dialog.dart';
 import 'package:book_manager/widgets/date_picker_field.dart';
 import 'package:book_manager/widgets/purchase_info_fields.dart';
@@ -15,6 +16,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+
+const _log = AppLogger('BookForm');
 
 /// 本の登録・編集画面
 class BookFormScreen extends HookConsumerWidget {
@@ -480,7 +483,8 @@ class BookFormScreen extends HookConsumerWidget {
           ),
         );
       }
-    } catch (e) {
+    } catch (e, stackTrace) {
+      _log.error(isEditing ? '本の更新に失敗' : '本の登録に失敗', e, stackTrace);
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(

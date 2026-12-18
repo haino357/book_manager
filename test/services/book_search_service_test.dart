@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:book_manager/services/book_search_service.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
@@ -152,6 +153,62 @@ void main() {
               .having((e) => e.message, 'message', contains('通信')),
         ),
       );
+    });
+  });
+
+  group('ログ', () {
+    late List<LogRecord> records;
+
+    setUp(() {
+      records = [];
+      AppLogger.minLevel = LogLevel.debug;
+      AppLogger.output = records.add;
+    });
+
+    tearDown(AppLogger.resetForTest);
+
+    test('API キーと検索した言葉はログに書かない', () async {
+      final service = BookSearchService(
+        apiKey: 'secret-key-123',
+        client: MockClient((request) async => http.Response('{}', 200)),
+      );
+
+      await service.search('ひみつの本');
+
+      expect(records, isNotEmpty);
+      for (final record in records) {
+        expect(record.format(), isNot(contains('secret-key-123')));
+        expect(record.format(), isNot(contains('ひみつの本')));
+      }
+    });
+
+    test('エラーの応答と通信の失敗を warning で残す', () async {
+      final failing = BookSearchService(
+        apiKey: 'secret-key-123',
+        client: MockClient((request) async => http.Response('', 429)),
+      );
+      await expectLater(
+        failing.search('本'),
+        throwsA(isA<BookSearchException>()),
+      );
+      expect(
+        records.where((r) => r.level == LogLevel.warning).single.message,
+        contains('HTTP 429'),
+      );
+
+      final offline = BookSearchService(
+        apiKey: 'secret-key-123',
+        client: MockClient((request) async {
+          throw http.ClientException('offline');
+        }),
+      );
+      await expectLater(
+        offline.search('本'),
+        throwsA(isA<BookSearchException>()),
+      );
+      final networkLog = records.lastWhere((r) => r.level == LogLevel.warning);
+      expect(networkLog.error, isA<http.ClientException>());
+      expect(networkLog.stackTrace, isNotNull);
     });
   });
 }

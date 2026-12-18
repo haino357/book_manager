@@ -60,7 +60,7 @@ Screen → `ref.watch(provider)` → Provider → `ref.read(xxxRepositoryProvide
 - 戻り値型を常に宣言
 - `@override` アノテーション必須
 - `super` パラメータを使用（`super.key`）
-- `print()` 禁止 → `debugPrint()` を使用
+- `print()` 禁止 → ログは `AppLogger`（`lib/utils/app_logger.dart`）を使う。ファイルごとに `const _log = AppLogger('タグ');` を置き、`_log.info()` / `_log.error('…', e, stackTrace)` のように書く（リリース版は warning 以上だけを出す）。API キーやメモの本文などはログに書かない
 - strict-casts / strict-raw-types 有効
 
 ### 非同期処理
@@ -126,5 +126,5 @@ Book copyWith({Object? memo = _sentinel}) {
 
 - コード（変数名・関数名・クラス名）: **英語**
 - UIテキスト・コメント・ドキュメント・PRレビュー: **日本語**
-- 画面に表示する文言は `lib/constants/app_strings.dart` の `AppStrings` に定義し、コードに直接書かない（値を埋め込む文言は関数にする。`debugPrint` / `assert` のメッセージは対象外）
+- 画面に表示する文言は `lib/constants/app_strings.dart` の `AppStrings` に定義し、コードに直接書かない（値を埋め込む文言は関数にする。ログ（`AppLogger`）/ `assert` のメッセージは対象外）
 - 色は `Theme.of(context).colorScheme` の役割の色（`onSurfaceVariant`・`outline` など）を使い、`Colors.grey` などを直接使わない（ダークモードで読めなくなるため。テーマは `lib/utils/app_theme.dart`。表紙の上に重ねる黒・白などテーマに関係なく同じ色にしたいものは除く）
