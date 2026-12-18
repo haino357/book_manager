@@ -9,14 +9,20 @@ class ReadingLogRepository {
   final DatabaseHelper _dbHelper;
 
   /// 読書記録を追加
+  ///
+  /// 同じ日・同じ本（本の指定なしを含む）の記録がすでにあれば
+  /// [DuplicateReadingLogException] を投げる。
   Future<ReadingLog> addLog({required DateTime date, String? bookId}) async {
     final normalizedDate = ReadingLog.normalizeDate(date);
     final now = DateTime.now();
-    final id = await _dbHelper.insertReadingLog({
+    final id = await _dbHelper.insertReadingLogIfAbsent({
       'date': normalizedDate.millisecondsSinceEpoch,
       'book_id': bookId,
       'created_at': now.millisecondsSinceEpoch,
     });
+    if (id == null) {
+      throw DuplicateReadingLogException(date: normalizedDate, bookId: bookId);
+    }
     return ReadingLog(
       id: id,
       date: normalizedDate,
@@ -56,4 +62,17 @@ class ReadingLogRepository {
       today: today ?? DateTime.now(),
     );
   }
+}
+
+/// 同じ日・同じ本の読書記録がすでにある
+class DuplicateReadingLogException implements Exception {
+  const DuplicateReadingLogException({required this.date, this.bookId});
+
+  final DateTime date;
+
+  /// 本の ID（null は本の指定なし）
+  final String? bookId;
+
+  @override
+  String toString() => 'DuplicateReadingLogException($date, $bookId)';
 }

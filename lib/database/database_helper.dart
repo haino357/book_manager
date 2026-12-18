@@ -11,7 +11,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 11;
+  static const _databaseVersion = 12;
 
   /// 現在のスキーマバージョン（バックアップに記録し、読み込めるかの判定にも使う）
   static const databaseVersion = _databaseVersion;
@@ -252,6 +252,16 @@ class DatabaseHelper {
         'ALTER TABLE $tableName ADD COLUMN current_page INTEGER',
       );
     }
+    if (oldVersion < 12) {
+      // 同じ日・同じ本の読書記録は1件だけにする（今までに重複して記録したものをまとめる）
+      final hasReadingLogs = await db.rawQuery(
+        "SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = ?",
+        [readingLogsTable],
+      );
+      if (hasReadingLogs.isNotEmpty) {
+        await removeDuplicateReadingLogs(db);
+      }
+    }
   }
 
   /// 本を挿入
@@ -292,9 +302,20 @@ class DatabaseHelper {
   }
 
   /// 本を削除
+  ///
+  /// 読書記録の本は「本の指定なし」になるため、同じ日に「本の指定なし」の記録が
+  /// 重なったら1件にまとめる。
   Future<int> delete(String id) async {
     final db = await database;
-    return await db.delete(tableName, where: 'id = ?', whereArgs: [id]);
+    return await db.transaction((txn) async {
+      final count = await txn.delete(
+        tableName,
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      await removeDuplicateReadingLogs(txn);
+      return count;
+    });
   }
 
   /// 読書履歴を挿入
@@ -381,6 +402,38 @@ class DatabaseHelper {
   Future<int> insertReadingLog(Map<String, dynamic> row) async {
     final db = await database;
     return await db.insert(readingLogsTable, row);
+  }
+
+  /// 同じ日・同じ本（本の指定なしを含む）の記録が無ければ挿入する
+  ///
+  /// 挿入したら ID、すでにあれば null を返す。確認と挿入は1つのトランザクションで行う。
+  Future<int?> insertReadingLogIfAbsent(Map<String, Object?> row) async {
+    final db = await database;
+    return await db.transaction((txn) async {
+      // IS は NULL 同士も同じとみなす（本の指定なしの重複も防ぐ）
+      final existing = await txn.query(
+        readingLogsTable,
+        columns: ['id'],
+        where: 'date = ? AND book_id IS ?',
+        whereArgs: [row['date'], row['book_id']],
+        limit: 1,
+      );
+      if (existing.isNotEmpty) {
+        return null;
+      }
+      return await txn.insert(readingLogsTable, row);
+    });
+  }
+
+  /// 同じ日・同じ本（本の指定なしを含む）の読書記録が複数あれば、最初の1件だけを残す
+  static Future<void> removeDuplicateReadingLogs(DatabaseExecutor db) async {
+    await db.execute('''
+      DELETE FROM $readingLogsTable
+      WHERE id NOT IN (
+        SELECT MIN(id) FROM $readingLogsTable
+        GROUP BY date, IFNULL(book_id, '')
+      )
+    ''');
   }
 
   /// 日付範囲で読書記録を取得（start 以上 end 未満、ミリ秒）
@@ -585,6 +638,8 @@ class DatabaseHelper {
         }
         await batch.commit(noResult: true);
       }
+      // 古いバックアップには、同じ日・同じ本の記録が重なっていることがある
+      await removeDuplicateReadingLogs(txn);
     });
   }
 

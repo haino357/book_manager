@@ -5,6 +5,7 @@ import 'package:book_manager/providers/reading_log_provider.dart';
 import 'package:book_manager/repositories/reading_log_repository.dart';
 import 'package:book_manager/screens/reading_calendar_screen.dart';
 import 'package:book_manager/utils/reading_streak.dart';
+import 'package:book_manager/widgets/book_cover_image.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -28,6 +29,10 @@ class _FakeReadingLogRepository extends ReadingLogRepository {
 
   @override
   Future<ReadingLog> addLog({required DateTime date, String? bookId}) async {
+    // 本物のリポジトリと同じく、同じ日・同じ本は記録しない
+    if (logs.any((log) => log.date == date && log.bookId == bookId)) {
+      throw DuplicateReadingLogException(date: date, bookId: bookId);
+    }
     final log = ReadingLog(
       id: _nextId++,
       date: date,
@@ -77,6 +82,8 @@ Widget _buildApp(_FakeReadingLogRepository repository) {
         () => _FakeBooksNotifier([
           _book('b1', '吾輩は猫である', ReadingStatus.completed),
           _book('b2', 'こころ', ReadingStatus.reading),
+          _book('b3', '三四郎', ReadingStatus.tsundoku),
+          _book('b4', '坊っちゃん', ReadingStatus.wishlist),
         ]),
       ),
       readingLogRepositoryProvider.overrideWithValue(repository),
@@ -151,11 +158,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('3/12の読書を記録'), findsOneWidget);
 
-    await tester.tap(find.text('指定しない'));
+    await tester.tap(find.bySemanticsLabel('こころ'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('こころ').last);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('記録'));
+    await tester.tap(find.widgetWithText(FilledButton, '記録'));
     await tester.pumpAndSettle();
 
     expect(repository.logs.single.bookId, 'b2');
@@ -194,5 +199,188 @@ void main() {
     expect(find.text('2026年2月'), findsOneWidget);
     expect(find.text('2月の読書'), findsOneWidget);
     expect(find.text('1日'), findsOneWidget);
+  });
+
+  group('本を選ぶシート', () {
+    testWidgets('読書中・積読・読了の順に見出しを付けて並べ、未購入の本は出さない', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(_buildApp(_FakeReadingLogRepository([])));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('記録する'));
+      await tester.pumpAndSettle();
+
+      final reading = tester.getTopLeft(find.text('読書中（1冊）')).dy;
+      final tsundoku = tester.getTopLeft(find.text('積読（1冊）')).dy;
+      final completed = tester.getTopLeft(find.text('読了（1冊）')).dy;
+      expect(reading, lessThan(tsundoku));
+      expect(tsundoku, lessThan(completed));
+      expect(find.bySemanticsLabel('三四郎'), findsOneWidget);
+      expect(find.bySemanticsLabel('坊っちゃん'), findsNothing);
+      // 最初は「本を指定しない」を選んでいる
+      expect(
+        tester
+            .widget<ListTile>(find.widgetWithText(ListTile, '本を指定しない'))
+            .selected,
+        isTrue,
+      );
+    });
+
+    testWidgets('「本を指定しない」のまま記録できる', (WidgetTester tester) async {
+      final repository = _FakeReadingLogRepository([]);
+      await tester.pumpWidget(_buildApp(repository));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('記録する'));
+      await tester.pumpAndSettle();
+
+      // 本を選んでから「本を指定しない」に戻す
+      await tester.tap(find.bySemanticsLabel('こころ'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('本を指定しない'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(FilledButton, '記録'));
+      await tester.pumpAndSettle();
+
+      expect(repository.logs.single.bookId, isNull);
+      expect(find.text('本の指定なし'), findsOneWidget);
+    });
+
+    testWidgets('タイトルで絞り込める', (WidgetTester tester) async {
+      await tester.pumpWidget(_buildApp(_FakeReadingLogRepository([])));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('記録する'));
+      await tester.pumpAndSettle();
+
+      await tester.enterText(find.byType(TextField), '三四');
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel('三四郎'), findsOneWidget);
+      expect(find.bySemanticsLabel('こころ'), findsNothing);
+      expect(find.text('読書中（1冊）'), findsNothing);
+
+      await tester.enterText(find.byType(TextField), 'ない本');
+      await tester.pumpAndSettle();
+      expect(find.text('該当する本が見つかりません'), findsOneWidget);
+    });
+
+    testWidgets('キャンセルしたら記録しない', (WidgetTester tester) async {
+      final repository = _FakeReadingLogRepository([]);
+      await tester.pumpWidget(_buildApp(repository));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('記録する'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('キャンセル'));
+      await tester.pumpAndSettle();
+
+      expect(repository.logs, isEmpty);
+    });
+  });
+
+  testWidgets('記録の一覧で、本がある記録は表紙、本の指定なしはアイコンを出す', (WidgetTester tester) async {
+    await tester.pumpWidget(
+      _buildApp(
+        _FakeReadingLogRepository([
+          _log(1, _today, bookId: 'b1'),
+          _log(2, _today),
+        ]),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final listTiles = find.ancestor(
+      of: find.byType(BookCoverImage),
+      matching: find.byType(ListTile),
+    );
+    expect(listTiles, findsOneWidget);
+    expect(
+      find.descendant(of: listTiles, matching: find.text('「吾輩は猫である」')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(
+        of: find.widgetWithText(ListTile, '本の指定なし'),
+        matching: find.byIcon(Icons.menu_book),
+      ),
+      findsOneWidget,
+    );
+  });
+
+  group('同じ日の同じ本', () {
+    testWidgets('その日に記録済みの本は「記録済み」として選べない', (WidgetTester tester) async {
+      final repository = _FakeReadingLogRepository([
+        _log(1, _today, bookId: 'b2'),
+      ]);
+      await tester.pumpWidget(_buildApp(repository));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('記録する'));
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('こころ（記録済み）'), findsOneWidget);
+      expect(find.text('記録済み'), findsOneWidget);
+
+      // 押しても選ばれず、「本を指定しない」のまま
+      await tester.tap(find.bySemanticsLabel('こころ（記録済み）'));
+      await tester.pumpAndSettle();
+      expect(
+        tester
+            .widget<ListTile>(find.widgetWithText(ListTile, '本を指定しない'))
+            .selected,
+        isTrue,
+      );
+    });
+
+    testWidgets('本の指定なしで記録済みなら、最初は何も選ばず、本を選ぶまで記録できない', (
+      WidgetTester tester,
+    ) async {
+      final repository = _FakeReadingLogRepository([_log(1, _today)]);
+      await tester.pumpWidget(_buildApp(repository));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('記録する'));
+      await tester.pumpAndSettle();
+
+      final noBook = tester.widget<ListTile>(
+        find.widgetWithText(ListTile, '本を指定しない'),
+      );
+      expect(noBook.enabled, isFalse);
+      expect(noBook.selected, isFalse);
+      FilledButton recordButton() =>
+          tester.widget<FilledButton>(find.widgetWithText(FilledButton, '記録'));
+      expect(recordButton().onPressed, isNull);
+
+      await tester.tap(find.bySemanticsLabel('こころ'));
+      await tester.pumpAndSettle();
+      expect(recordButton().onPressed, isNotNull);
+      await tester.tap(find.widgetWithText(FilledButton, '記録'));
+      await tester.pumpAndSettle();
+
+      expect(repository.logs.map((log) => log.bookId), [null, 'b2']);
+    });
+
+    testWidgets('別の日なら、同じ本を記録できる', (WidgetTester tester) async {
+      final repository = _FakeReadingLogRepository([
+        _log(1, DateTime(2026, 3, 11), bookId: 'b2'),
+      ]);
+      await tester.pumpWidget(_buildApp(repository));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('記録する'));
+      await tester.pumpAndSettle();
+
+      expect(find.bySemanticsLabel('こころ'), findsOneWidget);
+      expect(find.text('記録済み'), findsNothing);
+    });
+
+    testWidgets('保存のときに重複が分かったら、その旨を表示する', (WidgetTester tester) async {
+      final repository = _FakeReadingLogRepository([]);
+      await tester.pumpWidget(_buildApp(repository));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('記録する'));
+      await tester.pumpAndSettle();
+      // シートを開いたあとに、別の場所で同じ記録ができた場合
+      repository.logs.add(_log(9, _today));
+      await tester.tap(find.widgetWithText(FilledButton, '記録'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('この日はすでに記録しています'), findsOneWidget);
+      expect(repository.logs, hasLength(1));
+    });
   });
 }
