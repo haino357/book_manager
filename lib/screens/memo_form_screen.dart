@@ -118,7 +118,7 @@ class MemoFormScreen extends HookConsumerWidget {
               },
             ),
 
-            // TODO完了チェック（actionタイプの場合のみ）
+            // 完了チェック（action タイプの場合のみ）
             if (selectedType.value == MemoType.action) ...[
               const SizedBox(height: 16),
               CheckboxListTile(

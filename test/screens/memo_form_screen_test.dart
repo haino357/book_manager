@@ -133,7 +133,7 @@ void main() {
     expect(find.text(AppStrings.pageLabel), findsNothing);
     expect(find.text(AppStrings.sectionLabel), findsNothing);
 
-    // TODO: 完了のチェック
+    // アクション（TODO）: 完了のチェック
     await tester.tap(_chip(MemoType.action));
     await tester.pumpAndSettle();
     expect(find.text(AppStrings.pageLabel), findsOneWidget);
