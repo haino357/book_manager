@@ -1,5 +1,6 @@
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/reading_history.dart';
+import 'package:book_manager/providers/book_sort_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/repositories/book_repository.dart';
 import 'package:book_manager/repositories/reading_history_repository.dart';
@@ -141,13 +142,14 @@ final booksProvider = AsyncNotifierProvider<BooksNotifier, List<Book>>(() {
   return BooksNotifier();
 });
 
-/// フィルタリングされた本のリスト
+/// 絞り込み・並び替えをした本のリスト
 final filteredBooksProvider = Provider<AsyncValue<List<Book>>>((ref) {
   final booksAsync = ref.watch(booksProvider);
   final selectedStatus = ref.watch(selectedStatusFilterProvider);
   final favoriteOnly = ref.watch(favoriteOnlyFilterProvider);
   final query = ref.watch(searchQueryProvider).trim().toLowerCase();
   final selectedTagId = ref.watch(selectedTagFilterProvider);
+  final sort = ref.watch(bookSortProvider);
   // タグで絞り込むときだけ、本とタグの紐付けを読み込む
   final tagIdsByBook = selectedTagId == null
       ? const AsyncData<Map<String, Set<int>>>({})
@@ -183,7 +185,7 @@ final filteredBooksProvider = Provider<AsyncValue<List<Book>>>((ref) {
           )
           .toList();
     }
-    return filtered;
+    return sort.apply(filtered);
   });
 });
 
