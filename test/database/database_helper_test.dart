@@ -313,6 +313,51 @@ void main() {
     expect(updated?['volume_number'], 1.5);
   });
 
+  test('v13 から v14 へのマイグレーションで、今までの読書記録は手で付けた記録になる', () async {
+    final helper = DatabaseHelper();
+    final db = await helper.database;
+    await db.execute('ALTER TABLE reading_logs DROP COLUMN source');
+    await db.insert('reading_logs', {'date': 0, 'created_at': 0});
+    await db.setVersion(13);
+    await DatabaseHelper.resetForTest();
+
+    final reopened = DatabaseHelper();
+    final upgraded = await reopened.database;
+    expect(await upgraded.getVersion(), DatabaseHelper.databaseVersion);
+    final rows = await upgraded.query('reading_logs');
+    expect(rows.single['source'], 0);
+  });
+
+  test('自動の記録を消すときは、手で付けた記録と別の本・別の日の記録を残す', () async {
+    final helper = DatabaseHelper();
+    await helper.insert(_bookRow('book-1'));
+    await helper.insert(_bookRow('book-2'));
+    final db = await helper.database;
+    for (final (date, bookId, source) in [
+      (1, 'book-1', 1),
+      (1, 'book-2', 1),
+      (2, 'book-1', 1),
+      (3, 'book-1', 0),
+    ]) {
+      await db.insert('reading_logs', {
+        'date': date,
+        'book_id': bookId,
+        'created_at': 0,
+        'source': source,
+      });
+    }
+
+    final deleted = await helper.deleteAutoReadingLogs('book-1', [1, 3]);
+
+    expect(deleted, 1);
+    final rows = await db.query('reading_logs', orderBy: 'id');
+    expect(rows.map((r) => (r['date'], r['book_id'], r['source'])), [
+      (1, 'book-2', 1),
+      (2, 'book-1', 1),
+      (3, 'book-1', 0),
+    ]);
+  });
+
   test('本を削除しても読書記録は残り、book_id が NULL になる', () async {
     final helper = DatabaseHelper();
     await helper.insert(_bookRow('book-1'));

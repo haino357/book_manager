@@ -263,6 +263,10 @@ class _DayLogsSection extends ConsumerWidget {
                       child: ListTile(
                         leading: _LogLeading(book: booksById[log.bookId]),
                         title: Text(_bookLabel(log, booksById)),
+                        // 本の更新から自動で付いた記録は小さな印を出す
+                        subtitle: log.source == ReadingLogSource.auto
+                            ? const _AutoLoggedLabel()
+                            : null,
                         trailing: IconButton(
                           icon: const Icon(Icons.delete_outline),
                           tooltip: AppStrings.deleteLog,
@@ -334,6 +338,26 @@ class _DayLogsSection extends ConsumerWidget {
         );
       }
     }
+  }
+}
+
+/// 自動で付いた記録の印
+class _AutoLoggedLabel extends StatelessWidget {
+  const _AutoLoggedLabel();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.onSurfaceVariant;
+    return Row(
+      children: [
+        Icon(Icons.auto_awesome, size: 14, color: color),
+        const SizedBox(width: 4),
+        Text(
+          AppStrings.autoLogged,
+          style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color),
+        ),
+      ],
+    );
   }
 }
 

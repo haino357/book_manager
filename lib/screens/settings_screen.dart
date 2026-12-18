@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:book_manager/constants/app_strings.dart';
+import 'package:book_manager/providers/auto_reading_log_provider.dart';
 import 'package:book_manager/providers/package_info_provider.dart';
 import 'package:book_manager/providers/shelf_settings_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
@@ -45,6 +46,7 @@ class SettingsScreen extends ConsumerWidget {
 
           // 本の整理セクション
           const _SectionHeader(title: AppStrings.organizeBooks),
+          const _AutoReadingLogTile(),
           ListTile(
             leading: const Icon(Icons.sell_outlined),
             title: const Text(AppStrings.tagManagement),
@@ -160,6 +162,27 @@ class _ShelfLayoutTile extends ConsumerWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// 本の更新から読書記録を自動で付けるか
+class _AutoReadingLogTile extends ConsumerWidget {
+  const _AutoReadingLogTile();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final enabled = ref.watch(autoReadingLogEnabledProvider);
+    return SwitchListTile(
+      secondary: const Icon(Icons.event_available_outlined),
+      title: const Text(AppStrings.autoReadingLogSetting),
+      subtitle: const Text(AppStrings.autoReadingLogDescription),
+      value: enabled,
+      onChanged: (value) => unawaited(
+        ref
+            .read(autoReadingLogEnabledProvider.notifier)
+            .setEnabled(enabled: value),
       ),
     );
   }

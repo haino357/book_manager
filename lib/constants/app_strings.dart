@@ -372,6 +372,13 @@ class AppStrings {
   static const noBookSpecified = '本の指定なし';
   static const deletedBook = '削除された本';
   static const deleteLog = '記録を削除';
+  static const autoLogged = '自動で記録';
+  static const undo = '取り消す';
+  static String autoReadingLogged(List<DateTime> days) => days.length == 1
+      ? '${days.single.month}/${days.single.day}の読書をカレンダーに記録しました'
+      : '読書をカレンダーに${days.length}日分記録しました';
+  static const autoReadingLogSetting = '読書を自動でカレンダーに記録';
+  static const autoReadingLogDescription = '読んだページを進めたときや、読書中・読了にしたときに記録します';
   static const deleteLogConfirm = 'この読書記録を削除しますか？';
   static const logDeleteError = '記録の削除に失敗しました';
   static const doNotSpecifyBook = '本を指定しない';

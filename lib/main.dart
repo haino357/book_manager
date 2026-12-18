@@ -3,6 +3,7 @@ import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/screens/main_screen.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/app_theme.dart';
+import 'package:book_manager/widgets/auto_reading_log_listener.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -48,6 +49,9 @@ class BookManagerApp extends ConsumerWidget {
       darkTheme: buildAppTheme(Brightness.dark),
       themeMode: ref.watch(themeModeProvider),
       home: const MainScreen(),
+      // 本の更新から読書記録を自動で付けたことを、どの画面でも知らせる
+      builder: (context, child) =>
+          AutoReadingLogListener(child: child ?? const SizedBox.shrink()),
     );
   }
 }

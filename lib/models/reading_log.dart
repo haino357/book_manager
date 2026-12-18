@@ -1,6 +1,24 @@
 /// copyWithでnullableフィールドをnullにクリアするためのsentinel値
 const _sentinel = Object();
 
+/// 読書記録の付け方
+enum ReadingLogSource {
+  /// カレンダーの「記録する」から手で付けた
+  manual(0),
+
+  /// 読んだページの更新や読了など、本の更新から自動で付けた
+  auto(1);
+
+  const ReadingLogSource(this.value);
+
+  /// DB に保存する値
+  final int value;
+
+  /// DB の値から変換する（知らない値は手で記録とみなす）
+  static ReadingLogSource fromValue(int? value) =>
+      value == auto.value ? auto : manual;
+}
+
 /// 読書記録モデル（ある日に読書したことの記録）
 class ReadingLog {
   ReadingLog({
@@ -8,6 +26,7 @@ class ReadingLog {
     required DateTime date,
     this.bookId,
     required this.createdAt,
+    this.source = ReadingLogSource.manual,
   }) : date = normalizeDate(date);
 
   /// Mapから読書記録を作成
@@ -17,6 +36,7 @@ class ReadingLog {
       date: DateTime.fromMillisecondsSinceEpoch(map['date'] as int),
       bookId: map['book_id'] as String?,
       createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
+      source: ReadingLogSource.fromValue(map['source'] as int?),
     );
   }
 
@@ -34,6 +54,9 @@ class ReadingLog {
   final String? bookId;
   final DateTime createdAt;
 
+  /// 記録の付け方（手で記録 / 自動）
+  final ReadingLogSource source;
+
   /// データベース用のMapに変換
   Map<String, dynamic> toMap() {
     return {
@@ -41,6 +64,7 @@ class ReadingLog {
       'date': date.millisecondsSinceEpoch,
       'book_id': bookId,
       'created_at': createdAt.millisecondsSinceEpoch,
+      'source': source.value,
     };
   }
 
@@ -50,12 +74,14 @@ class ReadingLog {
     DateTime? date,
     Object? bookId = _sentinel,
     DateTime? createdAt,
+    ReadingLogSource? source,
   }) {
     return ReadingLog(
       id: id ?? this.id,
       date: date ?? this.date,
       bookId: bookId == _sentinel ? this.bookId : bookId as String?,
       createdAt: createdAt ?? this.createdAt,
+      source: source ?? this.source,
     );
   }
 
