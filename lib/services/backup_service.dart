@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:book_manager/database/database_helper.dart';
@@ -66,12 +67,27 @@ class BackupFileHandler {
     required String content,
     Rect? origin,
   }) async {
+    await shareBytes(
+      fileName: fileName,
+      bytes: utf8.encode(content),
+      mimeType: 'application/json',
+      origin: origin,
+    );
+  }
+
+  /// バイト列をファイルとして一時フォルダに書き、共有シートで渡す
+  Future<void> shareBytes({
+    required String fileName,
+    required List<int> bytes,
+    required String mimeType,
+    Rect? origin,
+  }) async {
     final directory = await getTemporaryDirectory();
     final file = File(p.join(directory.path, fileName));
-    await file.writeAsString(content, flush: true);
+    await file.writeAsBytes(bytes, flush: true);
     await SharePlus.instance.share(
       ShareParams(
-        files: [XFile(file.path, mimeType: 'application/json')],
+        files: [XFile(file.path, mimeType: mimeType)],
         sharePositionOrigin: origin,
       ),
     );

@@ -23,6 +23,7 @@ class AppStrings {
   static const edit = '編集';
   static const retry = '再試行';
   static const save = '保存';
+  static const close = '閉じる';
   static const update = '更新';
   static const notSet = '未設定';
   static const unknown = '不明';
@@ -386,6 +387,99 @@ class AppStrings {
   static const restoring = '復元しています…';
   static String restoreCompleted(int books) => '復元しました（本 $books冊）';
   static const restoreFailed = '復元できませんでした。データは復元前のまま残っています';
+
+  // ---------------------------------------------------------------------------
+  // Markdown の書き出し（AI・メモアプリ用）
+  // ---------------------------------------------------------------------------
+  static const exportMarkdown = 'Markdown で書き出す';
+  static const exportMarkdownDescription = '本とメモを、AI やメモアプリで読める形で書き出します';
+  static const markdownFormatTitle = '書き出す形を選んでください';
+  static const markdownSingleFile = '1つのファイルにまとめる';
+  static const markdownSingleFileDescription = 'AI に渡して、本棚全体について質問するのに向いています';
+  static const markdownPerBook = '1冊ずつのファイル（ZIP）';
+  static const markdownPerBookDescription = 'Obsidian などのメモアプリに取り込むのに向いています';
+  static const markdownPrivacyNote =
+      '書き出したファイルにはメモも入ります。AI のサービスに渡すときは、渡してよい内容か確かめてください。';
+  static const markdownExportFailed = 'Markdown を書き出せませんでした';
+  static const markdownUsingCustomTemplate = '1冊分は自分のテンプレートで書き出します';
+
+  // Markdown のテンプレート
+  static const markdownTemplate = 'Markdown のテンプレート';
+  static const markdownTemplateOn = '自分のテンプレートを使う';
+  static const markdownTemplateOff = '標準の形で書き出す';
+  static const markdownTemplateUse = '自分のテンプレートを使う';
+  static const markdownTemplateUseDescription = 'オンにすると、1冊分をこのテンプレートで書き出します';
+  static const markdownTemplateLabel = 'テンプレート（1冊分）';
+  static const markdownTemplateHint = '例: # {{title}}';
+  static const markdownTemplateInsertDefault = '標準のテンプレートを入れる';
+  static const markdownTemplateInsertDefaultConfirm =
+      '今のテンプレートを標準のテンプレートに置き換えますか？';
+  static const markdownTemplateReplace = '置き換える';
+  static const markdownTemplatePreview = 'プレビュー';
+  static const markdownTemplatePreviewSample = '登録した本が無いため、見本の本で表示しています';
+  static const markdownTemplateSaved = 'テンプレートを保存しました';
+  static const markdownTemplateEmpty = 'テンプレートを入力してください';
+  static const markdownTemplateDiscardTitle = '変更を破棄しますか？';
+  static const markdownTemplateDiscardMessage = '保存していない変更は消えます';
+  static const markdownTemplateDiscard = '破棄する';
+  static const markdownTemplateFieldsTitle = '使える項目（押すと入力欄に入ります）';
+  static const markdownTemplateListFieldsTitle =
+      'くり返す項目（中の項目は {{#…}} と {{/…}} の間で使います）';
+  static const markdownTemplateSyntaxHelp =
+      '{{項目}} で値を入れます。{{#項目}}…{{/項目}} は、値があるときだけ書き、'
+      '一覧（メモ・タグなど）ならくり返します。{{^項目}}…{{/項目}} は値が無いときだけ書きます。'
+      '日付は 2026-12-18 の形です。';
+  static String markdownTemplateUnknownFields(String names) =>
+      '使えない項目があります（空になります）: $names';
+  static String markdownTemplateUnclosedTag(int line) =>
+      '$line行目: 「{{」を「}}」で閉じてください';
+  static String markdownTemplateEmptyName(int line) =>
+      '$line行目: {{ }} の中に項目名を書いてください';
+  static String markdownTemplateUnclosedSection(int line, String name) =>
+      '$line行目: {{#$name}} に対応する {{/$name}} がありません';
+  static String markdownTemplateUnexpectedClose(int line, String name) =>
+      '$line行目: {{/$name}} に対応する {{#$name}} がありません';
+
+  // テンプレートの項目の説明
+  static const templateFieldDescriptions = {
+    'title': 'タイトル',
+    'author': '著者',
+    'isbn': 'ISBN',
+    'status': 'ステータス（未購入・積読・読書中・読了）',
+    'rating': '評価（1〜5の数）',
+    'stars': '評価（★★★★☆）',
+    'price': '定価（¥1,980）',
+    'total_pages': '総ページ数',
+    'current_page': '読んだページ（読書中のみ）',
+    'progress': '進み具合の％（読書中で総ページ数があるときのみ）',
+    'favorite': 'お気に入りか（{{#favorite}}…{{/favorite}} で使う）',
+    'cover_url': '表紙画像のURL',
+    'created_at': '登録日',
+    'started_at': '読書開始日',
+    'completed_at': '読了日',
+    'reading_days': '読書カレンダーに記録した日数',
+    'note': 'ひとことメモ',
+    'tags': 'タグ',
+    'tags.name': 'タグ名',
+    'tags.tag': 'Obsidian のタグに使える形（空白などを _ にしたもの）',
+    'memos': 'メモ',
+    'memos.type': '種類（フレーズ・要約・感想など）',
+    'memos.content': '本文',
+    'memos.page': 'ページ',
+    'memos.section': '章',
+    'memos.created_at': '書いた日',
+    'memos.done': 'TODO が済んだか（{{#done}}…{{/done}}）',
+    'purchases': '購入情報',
+    'purchases.format': '形態（紙の本・電子書籍など）',
+    'purchases.platform': '購入先',
+    'purchases.subscription': '読み放題のサービス',
+    'purchases.purchased_at': '購入日',
+    'purchases.price': '支払額',
+    'purchases.note': 'メモ',
+    'histories': '過去の読書（「もう一度読む」の前）',
+    'histories.started_at': '読書開始日',
+    'histories.completed_at': '読了日',
+  };
 
   // ---------------------------------------------------------------------------
   // 設定

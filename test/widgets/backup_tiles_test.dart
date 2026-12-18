@@ -1,14 +1,20 @@
+import 'dart:convert';
+
 import 'package:book_manager/models/backup_data.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/backup_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/markdown_export_provider.dart';
 import 'package:book_manager/providers/package_info_provider.dart';
+import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/services/backup_service.dart';
+import 'package:book_manager/services/markdown_export_service.dart';
 import 'package:book_manager/widgets/backup_tiles.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// 共有したファイルを記録し、選ぶファイルの中身を決めておけるハンドラー
 class _FakeFileHandler extends BackupFileHandler {
@@ -17,6 +23,7 @@ class _FakeFileHandler extends BackupFileHandler {
   /// ファイル選択で返す中身（null は選ばなかった）
   final String? picked;
   final shared = <({String fileName, String content})>[];
+  final sharedBytes = <({String fileName, String mimeType, String text})>[];
 
   @override
   Future<void> share({
@@ -25,6 +32,21 @@ class _FakeFileHandler extends BackupFileHandler {
     Rect? origin,
   }) async {
     shared.add((fileName: fileName, content: content));
+  }
+
+  @override
+  Future<void> shareBytes({
+    required String fileName,
+    required List<int> bytes,
+    required String mimeType,
+    Rect? origin,
+  }) async {
+    sharedBytes.add((
+      fileName: fileName,
+      mimeType: mimeType,
+      // ZIP は中身を確かめないため、文字として読めるときだけ記録する
+      text: mimeType == 'text/markdown' ? utf8.decode(bytes) : '',
+    ));
   }
 
   @override
@@ -52,6 +74,31 @@ class _FakeBackupService extends BackupService {
       throw Exception('restore failed');
     }
     restored.add(backup);
+  }
+}
+
+/// DB に触れず、決まった本を返す Markdown の書き出しサービス
+class _FakeMarkdownService extends MarkdownExportService {
+  _FakeMarkdownService({this.fail = false});
+
+  final bool fail;
+
+  @override
+  Future<List<MarkdownBookEntry>> loadEntries() async {
+    if (fail) {
+      throw Exception('load failed');
+    }
+    return [
+      MarkdownBookEntry(
+        book: Book(
+          id: 'a',
+          title: 'こころ',
+          author: '夏目漱石',
+          status: ReadingStatus.completed,
+          createdAt: DateTime(2026),
+        ),
+      ),
+    ];
   }
 }
 
@@ -100,12 +147,20 @@ Future<void> _pump(
   WidgetTester tester, {
   required _FakeFileHandler handler,
   required _FakeBackupService service,
+  _FakeMarkdownService? markdownService,
+  Map<String, Object> preferences = const {},
 }) async {
+  SharedPreferences.setMockInitialValues(preferences);
+  final sharedPreferences = await SharedPreferences.getInstance();
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         backupFileHandlerProvider.overrideWithValue(handler),
         backupServiceProvider.overrideWithValue(service),
+        sharedPreferencesProvider.overrideWithValue(sharedPreferences),
+        markdownExportServiceProvider.overrideWithValue(
+          markdownService ?? _FakeMarkdownService(),
+        ),
         booksProvider.overrideWith(_FakeBooksNotifier.new),
         packageInfoProvider.overrideWith(
           (ref) async => PackageInfo(
@@ -227,5 +282,115 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('復元できませんでした。データは復元前のまま残っています'), findsOneWidget);
+  });
+
+  group('Markdown の書き出し', () {
+    testWidgets('形を選ぶと、その形のファイルを共有シートに渡す', (WidgetTester tester) async {
+      final handler = _FakeFileHandler();
+      await _pump(tester, handler: handler, service: _FakeBackupService());
+
+      await tester.tap(find.text('Markdown で書き出す'));
+      await tester.pumpAndSettle();
+      expect(find.text('書き出す形を選んでください'), findsOneWidget);
+      expect(find.textContaining('メモも入ります'), findsOneWidget);
+
+      await tester.tap(find.text('1つのファイルにまとめる'));
+      await tester.pumpAndSettle();
+
+      final single = handler.sharedBytes.single;
+      expect(
+        single.fileName,
+        matches(RegExp(r'^tsundoku-books-\d{8}-\d{4}\.md$')),
+      );
+      expect(single.mimeType, 'text/markdown');
+
+      await tester.tap(find.text('Markdown で書き出す'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('1冊ずつのファイル（ZIP）'));
+      await tester.pumpAndSettle();
+
+      expect(handler.sharedBytes.last.fileName, endsWith('.zip'));
+      expect(handler.sharedBytes.last.mimeType, 'application/zip');
+    });
+
+    testWidgets('キャンセルしたら何も書き出さない', (WidgetTester tester) async {
+      final handler = _FakeFileHandler();
+      await _pump(tester, handler: handler, service: _FakeBackupService());
+
+      await tester.tap(find.text('Markdown で書き出す'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('キャンセル'));
+      await tester.pumpAndSettle();
+
+      expect(handler.sharedBytes, isEmpty);
+    });
+
+    testWidgets('書き出せなかったらその旨を表示する', (WidgetTester tester) async {
+      final handler = _FakeFileHandler();
+      await _pump(
+        tester,
+        handler: handler,
+        service: _FakeBackupService(),
+        markdownService: _FakeMarkdownService(fail: true),
+      );
+
+      await tester.tap(find.text('Markdown で書き出す'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('1つのファイルにまとめる'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Markdown を書き出せませんでした'), findsOneWidget);
+      expect(handler.sharedBytes, isEmpty);
+    });
+  });
+
+  group('自分のテンプレート', () {
+    testWidgets('オンなら、書き出しの画面でそのことを伝え、テンプレートで書き出す', (
+      WidgetTester tester,
+    ) async {
+      final handler = _FakeFileHandler();
+      await _pump(
+        tester,
+        handler: handler,
+        service: _FakeBackupService(),
+        preferences: {
+          'markdown_template_enabled': true,
+          'markdown_template': '## {{title}} / {{author}}',
+        },
+      );
+      expect(find.text('自分のテンプレートを使う'), findsOneWidget);
+
+      await tester.tap(find.text('Markdown で書き出す'));
+      await tester.pumpAndSettle();
+      expect(find.text('1冊分は自分のテンプレートで書き出します'), findsOneWidget);
+      await tester.tap(find.text('1つのファイルにまとめる'));
+      await tester.pumpAndSettle();
+
+      expect(handler.sharedBytes.single.text, contains('## こころ / 夏目漱石'));
+    });
+
+    testWidgets('オフなら標準の形で書き出す', (WidgetTester tester) async {
+      final handler = _FakeFileHandler();
+      await _pump(
+        tester,
+        handler: handler,
+        service: _FakeBackupService(),
+        preferences: {
+          'markdown_template_enabled': false,
+          'markdown_template': '## {{title}} / {{author}}',
+        },
+      );
+      expect(find.text('標準の形で書き出す'), findsOneWidget);
+
+      await tester.tap(find.text('Markdown で書き出す'));
+      await tester.pumpAndSettle();
+      expect(find.text('1冊分は自分のテンプレートで書き出します'), findsNothing);
+      await tester.tap(find.text('1つのファイルにまとめる'));
+      await tester.pumpAndSettle();
+
+      final text = handler.sharedBytes.single.text;
+      expect(text, contains('- 著者: 夏目漱石'));
+      expect(text, isNot(contains('## こころ / 夏目漱石')));
+    });
   });
 }
