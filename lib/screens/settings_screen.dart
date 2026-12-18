@@ -6,6 +6,7 @@ import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/providers/url_launcher_provider.dart';
 import 'package:book_manager/screens/tag_management_screen.dart';
 import 'package:book_manager/utils/app_urls.dart';
+import 'package:book_manager/widgets/backup_tiles.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,6 +50,10 @@ class SettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
+
+          // データセクション（端末移行用のバックアップ）
+          const _SectionHeader(title: AppStrings.dataSection),
+          const BackupTiles(),
 
           // アプリ情報セクション
           const _SectionHeader(title: AppStrings.appInfo),
