@@ -141,4 +141,69 @@ void main() {
     expect(tags.single.tag.name, '小説');
     expect(tags.single.bookCount, 0);
   });
+
+  group('複数の本にまとめて付ける・外す', () {
+    test('付けるタグは全ての本に付き、すでに付いている本でも重複しない', () async {
+      final manga = await repository.addTag('漫画');
+      final books = [
+        for (final title in ['1巻', '2巻', '3巻'])
+          await bookRepository.addBook(title: title, author: ''),
+      ];
+      await repository.setBookTags(books[0].id, [manga.id]);
+
+      await repository.updateTagsOfBooks(
+        bookIds: books.map((b) => b.id),
+        add: [manga.id],
+      );
+
+      final tags = await repository.getAllTags();
+      expect(tags.single.bookCount, 3);
+      for (final book in books) {
+        expect((await repository.getTagsByBookId(book.id)).map((t) => t.id), [
+          manga.id,
+        ]);
+      }
+    });
+
+    test('外すタグは全ての本から外れ、触っていないタグとほかの本は残る', () async {
+      final manga = await repository.addTag('漫画');
+      final done = await repository.addTag('完結済み');
+      final favorite = await repository.addTag('お気に入り');
+      final vol1 = await bookRepository.addBook(title: '1巻', author: '');
+      final vol2 = await bookRepository.addBook(title: '2巻', author: '');
+      final other = await bookRepository.addBook(title: '別の本', author: '');
+      await repository.setBookTags(vol1.id, [manga.id, favorite.id]);
+      await repository.setBookTags(vol2.id, [manga.id]);
+      await repository.setBookTags(other.id, [manga.id]);
+
+      await repository.updateTagsOfBooks(
+        bookIds: [vol1.id, vol2.id],
+        add: [done.id],
+        remove: [manga.id],
+      );
+
+      final byBook = await repository.getTagIdsByBook();
+      expect(byBook[vol1.id], {done.id, favorite.id});
+      expect(byBook[vol2.id], {done.id});
+      expect(byBook[other.id], {manga.id});
+    });
+
+    test('途中で失敗したら、どの本も変えない', () async {
+      final manga = await repository.addTag('漫画');
+      final vol1 = await bookRepository.addBook(title: '1巻', author: '');
+      await repository.setBookTags(vol1.id, [manga.id]);
+
+      // 存在しないタグを付けようとすると外部キーで失敗する
+      await expectLater(
+        repository.updateTagsOfBooks(
+          bookIds: [vol1.id],
+          add: [9999],
+          remove: [manga.id],
+        ),
+        throwsA(anything),
+      );
+
+      expect((await repository.getTagIdsByBook())[vol1.id], {manga.id});
+    });
+  });
 }
