@@ -17,9 +17,26 @@ class ReadingCalendarScreen extends HookConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final todayDate = ReadingLog.normalizeDate(today ?? DateTime.now());
+    // タブとして開いたままになるため、アプリに戻ったときに日付が変わっていれば
+    // 今日・表示中の月・選択中の日・連続読書日数を新しい日付に合わせる
+    final now = useState(DateTime.now());
+    final todayDate = ReadingLog.normalizeDate(today ?? now.value);
     final focusedMonth = useState(monthKey(todayDate));
     final selectedDay = useState(todayDate);
+    useOnAppLifecycleStateChange((previous, state) {
+      if (state != AppLifecycleState.resumed || today != null) {
+        return;
+      }
+      final current = DateTime.now();
+      final newToday = ReadingLog.normalizeDate(current);
+      if (newToday == ReadingLog.normalizeDate(now.value)) {
+        return;
+      }
+      now.value = current;
+      focusedMonth.value = monthKey(newToday);
+      selectedDay.value = newToday;
+      ref.invalidate(readingStreakProvider);
+    });
 
     final monthLogs = ref.watch(monthlyReadingLogsProvider(focusedMonth.value));
     final logsByDay = <DateTime, List<ReadingLog>>{};
@@ -33,6 +50,8 @@ class ReadingCalendarScreen extends HookConsumerWidget {
         centerTitle: true,
       ),
       floatingActionButton: FloatingActionButton.extended(
+        // タブの画面はほかのタブと同時に存在するため、FAB ごとに別のタグにする
+        heroTag: 'record_reading',
         onPressed: () => _showAddDialog(context, ref, selectedDay.value),
         icon: const Icon(Icons.edit_calendar),
         label: const Text(AppStrings.recordReading),

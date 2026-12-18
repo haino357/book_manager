@@ -5,7 +5,7 @@ import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
-import 'package:book_manager/screens/reading_calendar_screen.dart';
+import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/widgets/book_card.dart';
 import 'package:book_manager/widgets/status_filter.dart';
@@ -27,22 +27,19 @@ class HomeScreen extends HookConsumerWidget {
     final selectedStatus = ref.watch(selectedStatusFilterProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text(AppStrings.appTitle),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.calendar_month),
-            tooltip: AppStrings.readingCalendar,
-            onPressed: () => unawaited(
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (context) => const ReadingCalendarScreen(),
-                ),
-              ),
+      appBar: AppBar(title: const Text(AppStrings.appTitle), centerTitle: true),
+      floatingActionButton: FloatingActionButton(
+        // タブの画面はほかのタブと同時に存在するため、FAB ごとに別のタグにする
+        heroTag: 'add_book',
+        tooltip: AppStrings.addBook,
+        onPressed: () => unawaited(
+          Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (context) => const BookFormScreen(),
             ),
           ),
-        ],
+        ),
+        child: const Icon(Icons.add),
       ),
       body: Column(
         children: [
@@ -198,7 +195,8 @@ class HomeScreen extends HookConsumerWidget {
 
   Widget _buildBookGrid(BuildContext context, WidgetRef ref, List<Book> books) {
     return GridView.builder(
-      padding: const EdgeInsets.all(16),
+      // 追加ボタンと最後の本が重ならないよう下に余白を取る
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
         crossAxisCount: 2,
         childAspectRatio: 0.65,

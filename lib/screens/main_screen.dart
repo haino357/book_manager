@@ -1,8 +1,6 @@
-import 'dart:async';
-
 import 'package:book_manager/constants/app_strings.dart';
-import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/screens/home_screen.dart';
+import 'package:book_manager/screens/reading_calendar_screen.dart';
 import 'package:book_manager/screens/settings_screen.dart';
 import 'package:book_manager/screens/statistics_screen.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
@@ -10,40 +8,29 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// メイン画面（ボトムナビゲーション付き）
+///
+/// ナビゲーションには切り替えて見る画面だけを置く。本の追加は本棚の画面のボタンから行う。
 class MainScreen extends HookConsumerWidget {
   const MainScreen({super.key});
-
-  // 追加ボタン（index 2）は画面遷移専用でIndexedStackに含まない
-  static const _addIndex = 2;
-
-  /// ナビゲーションバーのインデックスをIndexedStackのインデックスに変換
-  static int _toStackIndex(int navIndex) {
-    assert(navIndex != _addIndex, '追加ボタンはIndexedStackに対応しません');
-    return navIndex > _addIndex ? navIndex - 1 : navIndex;
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final selectedIndex = useState(0);
 
     return Scaffold(
+      // タブを切り替えても各画面の状態（検索文字・表示中の月など）を保つ
       body: IndexedStack(
-        index: _toStackIndex(selectedIndex.value),
-        children: const [HomeScreen(), StatisticsScreen(), SettingsScreen()],
+        index: selectedIndex.value,
+        children: const [
+          HomeScreen(),
+          ReadingCalendarScreen(),
+          StatisticsScreen(),
+          SettingsScreen(),
+        ],
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex.value,
-        onDestinationSelected: (index) {
-          if (index == _addIndex) {
-            unawaited(
-              Navigator.of(context).push(
-                MaterialPageRoute(builder: (context) => const BookFormScreen()),
-              ),
-            );
-            return;
-          }
-          selectedIndex.value = index;
-        },
+        onDestinationSelected: (index) => selectedIndex.value = index,
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.library_books_outlined),
@@ -51,14 +38,14 @@ class MainScreen extends HookConsumerWidget {
             label: AppStrings.navBookshelf,
           ),
           NavigationDestination(
+            icon: Icon(Icons.calendar_month_outlined),
+            selectedIcon: Icon(Icons.calendar_month),
+            label: AppStrings.navCalendar,
+          ),
+          NavigationDestination(
             icon: Icon(Icons.bar_chart_outlined),
             selectedIcon: Icon(Icons.bar_chart),
             label: AppStrings.navStatistics,
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.add_circle_outline, size: 32),
-            selectedIcon: Icon(Icons.add_circle_outline, size: 32),
-            label: AppStrings.navAdd,
           ),
           NavigationDestination(
             icon: Icon(Icons.settings_outlined),

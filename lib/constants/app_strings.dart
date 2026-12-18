@@ -36,7 +36,7 @@ class AppStrings {
   // ---------------------------------------------------------------------------
   static const navBookshelf = '本棚';
   static const navStatistics = '統計';
-  static const navAdd = '追加';
+  static const navCalendar = 'カレンダー';
   static const navSettings = '設定';
 
   // ---------------------------------------------------------------------------
