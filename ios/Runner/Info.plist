@@ -70,5 +70,16 @@
 	</array>
 	<key>UIStatusBarHidden</key>
 	<false/>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>io.github.haino357.tsundoku</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>tsundoku</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

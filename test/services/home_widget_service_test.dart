@@ -7,6 +7,15 @@ void main() {
       bookIdFromWidgetUri(Uri.parse('tsundoku://book/abc-123')),
       'abc-123',
     );
+    // iOS は home_widget が受け取れるよう homeWidget を付けて渡す
+    expect(
+      bookIdFromWidgetUri(Uri.parse('tsundoku://book/abc-123?homeWidget')),
+      'abc-123',
+    );
+    expect(
+      bookIdFromWidgetUri(Uri.parse('tsundoku://home?homeWidget')),
+      isNull,
+    );
     expect(bookIdFromWidgetUri(Uri.parse('tsundoku://book/')), isNull);
     expect(bookIdFromWidgetUri(Uri.parse('tsundoku://other/abc')), isNull);
     expect(bookIdFromWidgetUri(Uri.parse('https://book/abc')), isNull);
