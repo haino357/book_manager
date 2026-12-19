@@ -8,7 +8,7 @@ DEFINE_ARGS := --dart-define-from-file=$(DART_DEFINES)
 .DEFAULT_GOAL := help
 
 .PHONY: help setup get analyze format test gen check run run-release \
-	build-ipa build-ios build-apk build-aab clean check-defines
+	build-ipa build-ios build-apk build-aab install-ios after-merge clean check-defines
 
 help: ## コマンド一覧を表示
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -56,6 +56,12 @@ build-apk: check-defines ## Android の .apk ビルド
 
 build-aab: check-defines ## Android の配布用ビルド（.aab）
 	$(FLUTTER) build appbundle $(DEFINE_ARGS)
+
+install-ios: check-defines ## iPhone にリリース版を上書きで入れる（データは残す。端末指定: make install-ios DEVICE=<デバイスID>）
+	scripts/after_merge.sh install
+
+after-merge: check-defines ## PR のマージ後: develop を最新にし、マージ済みのブランチを消し、iPhone にリリース版を入れる
+	scripts/after_merge.sh
 
 clean: ## ビルド成果物を削除して依存パッケージを取り直す
 	$(FLUTTER) clean
