@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ホーム画面のウィジェットの文言（ウィジェットはアプリが動いていなくても描き直すため、Android 側に置く） -->
+<resources>
+    <string name="widget_small_name">連続読書日数</string>
+    <string name="widget_small_description">連続読書日数と、今日読んだかどうかを表示します</string>
+    <string name="widget_medium_name">読書中の本</string>
+    <string name="widget_medium_description">読書中の本の進み具合と、連続読書日数を表示します</string>
+    <string name="widget_streak_label">連続読書</string>
+    <string name="widget_streak_days">%1$d日</string>
+    <string name="widget_streak_days_inline">連続 %1$d日</string>
+    <string name="widget_read_today">今日も読みました</string>
+    <string name="widget_not_read_today">今日はまだ読んでいません</string>
+    <string name="widget_no_streak">今日から始めましょう</string>
+    <string name="widget_no_reading_book">読書中の本はありません</string>
+    <string name="widget_cover_description">表紙</string>
+</resources>

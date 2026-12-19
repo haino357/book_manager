@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 小（2×2）: 連続読書日数と、今日読んだかどうか -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_background"
+    android:gravity="center"
+    android:orientation="vertical"
+    android:padding="12dp">
+
+    <TextView
+        android:id="@+id/streak_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="@string/widget_streak_label"
+        android:textColor="@color/widget_subtext"
+        android:textSize="13sp" />
+
+    <TextView
+        android:id="@+id/streak_days"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="0日"
+        android:textColor="@color/widget_accent"
+        android:textSize="34sp"
+        android:textStyle="bold" />
+
+    <TextView
+        android:id="@+id/today_status"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:maxLines="2"
+        android:text="@string/widget_no_streak"
+        android:textColor="@color/widget_subtext"
+        android:textSize="12sp" />
+</LinearLayout>

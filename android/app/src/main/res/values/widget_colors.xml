@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ホーム画面のウィジェットの色（アプリのテーマ indigo に合わせる。ダークは values-night） -->
+<resources>
+    <color name="widget_background">#FFFBF8FF</color>
+    <color name="widget_text">#FF1B1B21</color>
+    <color name="widget_subtext">#FF46464F</color>
+    <color name="widget_accent">#FF4A5491</color>
+    <color name="widget_accent_container">#FFDEE0FF</color>
+    <color name="widget_streak_off">#FF777680</color>
+</resources>

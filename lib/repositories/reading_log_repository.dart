@@ -92,6 +92,12 @@ class ReadingLogRepository {
     await _dbHelper.deleteReadingLog(id);
   }
 
+  /// 読書を記録した日（重複なし）
+  Future<List<DateTime>> getReadDates() async {
+    final dates = await _dbHelper.queryDistinctReadingLogDates();
+    return dates.map(DateTime.fromMillisecondsSinceEpoch).toList();
+  }
+
   /// 連続読書日数を計算
   Future<int> getStreakDays({DateTime? today}) async {
     final dates = await _dbHelper.queryDistinctReadingLogDates();
