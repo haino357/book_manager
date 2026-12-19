@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:book_manager/constants/app_strings.dart';
+import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
+import 'package:book_manager/providers/tutorial_provider.dart';
 import 'package:book_manager/screens/main_screen.dart';
+import 'package:book_manager/screens/tutorial_screen.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/app_theme.dart';
 import 'package:book_manager/widgets/auto_reading_log_listener.dart';
@@ -37,6 +42,34 @@ void _recordUncaughtErrors() {
   };
 }
 
+/// 最初の画面（初めて起動したときは使い方、それ以外は本棚）
+class _AppHome extends ConsumerWidget {
+  const _AppHome();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (ref.watch(tutorialSeenProvider)) {
+      return const MainScreen();
+    }
+    void finish() =>
+        unawaited(ref.read(tutorialSeenProvider.notifier).markSeen());
+    // この機能を入れる前から使っている人（本がすでにある）には出さない
+    return ref
+        .watch(booksProvider)
+        .when(
+          data: (books) {
+            if (books.isNotEmpty) {
+              WidgetsBinding.instance.addPostFrameCallback((_) => finish());
+              return const MainScreen();
+            }
+            return TutorialScreen(onFinished: finish);
+          },
+          loading: () => const Scaffold(),
+          error: (error, stackTrace) => TutorialScreen(onFinished: finish),
+        );
+  }
+}
+
 class BookManagerApp extends ConsumerWidget {
   const BookManagerApp({super.key});
 
@@ -48,7 +81,7 @@ class BookManagerApp extends ConsumerWidget {
       theme: buildAppTheme(Brightness.light),
       darkTheme: buildAppTheme(Brightness.dark),
       themeMode: ref.watch(themeModeProvider),
-      home: const MainScreen(),
+      home: const _AppHome(),
       // 本の更新から読書記録を自動で付けたことを、どの画面でも知らせる
       builder: (context, child) =>
           AutoReadingLogListener(child: child ?? const SizedBox.shrink()),

@@ -16,11 +16,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 late SharedPreferences _preferences;
 
 /// テスト用のProviderScope（実DBやプラットフォームAPIに依存しない）
-ProviderScope createTestApp({UrlLauncher? urlLauncher}) {
+ProviderScope createTestApp({
+  UrlLauncher? urlLauncher,
+  List<Book> books = const [],
+}) {
   return ProviderScope(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(_preferences),
-      booksProvider.overrideWith(() => _FakeBooksNotifier()),
+      booksProvider.overrideWith(() => _FakeBooksNotifier(books)),
       packageInfoProvider.overrideWith((ref) async {
         return PackageInfo(
           appName: 'Tsundoku',
@@ -35,11 +38,14 @@ ProviderScope createTestApp({UrlLauncher? urlLauncher}) {
   );
 }
 
-/// テスト用のBooksNotifier（空のリストを返す）
+/// テスト用のBooksNotifier（渡した本を返す。DBに触れない）
 class _FakeBooksNotifier extends BooksNotifier {
+  _FakeBooksNotifier(this._books);
+  final List<Book> _books;
+
   @override
   Future<List<Book>> build() async {
-    return [];
+    return _books;
   }
 }
 
@@ -57,8 +63,101 @@ MaterialApp _materialApp(WidgetTester tester) {
 
 void main() {
   setUp(() async {
-    SharedPreferences.setMockInitialValues({});
+    // 使い方は見終えた状態から始める（使い方のテストは別に用意する）
+    SharedPreferences.setMockInitialValues({'tutorial_seen': true});
     _preferences = await SharedPreferences.getInstance();
+  });
+
+  group('使い方（チュートリアル）', () {
+    Future<void> firstLaunch(
+      WidgetTester tester, {
+      List<Book> books = const [],
+    }) async {
+      SharedPreferences.setMockInitialValues({});
+      _preferences = await SharedPreferences.getInstance();
+      await tester.pumpWidget(createTestApp(books: books));
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('初めて起動したら使い方を出し、最後まで進めて「はじめる」で本棚に移る', (tester) async {
+      await firstLaunch(tester);
+
+      expect(find.text('Tsundoku へようこそ'), findsOneWidget);
+      expect(find.byType(NavigationBar), findsNothing);
+      for (var i = 0; i < 5; i++) {
+        await tester.tap(find.text('次へ'));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('データはこの端末の中に'), findsOneWidget);
+      expect(find.text('スキップ').hitTestable(), findsNothing);
+
+      await tester.tap(find.text('はじめる'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(_preferences.getBool('tutorial_seen'), isTrue);
+    });
+
+    testWidgets('ステータスのページでは4つのステータスを順に並べる', (tester) async {
+      await firstLaunch(tester);
+      await tester.tap(find.text('次へ'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('次へ'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('4つのステータスで管理'), findsOneWidget);
+      for (final name in ['未購入', '積読', '読書中', '読了']) {
+        expect(find.text(name), findsOneWidget);
+      }
+    });
+
+    testWidgets('「スキップ」でも見終えたことになり、次からは出さない', (tester) async {
+      await firstLaunch(tester);
+
+      await tester.tap(find.text('スキップ'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NavigationBar), findsOneWidget);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pumpWidget(createTestApp());
+      await tester.pumpAndSettle();
+      expect(find.text('Tsundoku へようこそ'), findsNothing);
+    });
+
+    testWidgets('この機能より前から使っている人（本がある）には出さない', (tester) async {
+      await firstLaunch(
+        tester,
+        books: [
+          Book(
+            id: 'b1',
+            title: 'こころ',
+            author: '',
+            status: ReadingStatus.tsundoku,
+            createdAt: DateTime(2026),
+          ),
+        ],
+      );
+
+      expect(find.text('Tsundoku へようこそ'), findsNothing);
+      expect(find.byType(NavigationBar), findsOneWidget);
+      expect(_preferences.getBool('tutorial_seen'), isTrue);
+    });
+
+    testWidgets('設定の「使い方を見る」から何度でも開け、「スキップ」で設定に戻る', (tester) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(createTestApp());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('設定'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('使い方を見る'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tsundoku へようこそ'), findsOneWidget);
+
+      await tester.tap(find.text('スキップ'));
+      await tester.pumpAndSettle();
+      expect(find.text('使い方を見る'), findsOneWidget);
+    });
   });
 
   testWidgets('App loads with home screen', (WidgetTester tester) async {
@@ -299,7 +398,10 @@ void main() {
     });
 
     testWidgets('保存したテーマで起動する', (WidgetTester tester) async {
-      SharedPreferences.setMockInitialValues({'theme_mode': 'dark'});
+      SharedPreferences.setMockInitialValues({
+        'theme_mode': 'dark',
+        'tutorial_seen': true,
+      });
       _preferences = await SharedPreferences.getInstance();
 
       await tester.pumpWidget(createTestApp());
@@ -309,7 +411,10 @@ void main() {
     });
 
     testWidgets('保存値が不正ならシステム設定に合わせる', (WidgetTester tester) async {
-      SharedPreferences.setMockInitialValues({'theme_mode': 'unknown'});
+      SharedPreferences.setMockInitialValues({
+        'theme_mode': 'unknown',
+        'tutorial_seen': true,
+      });
       _preferences = await SharedPreferences.getInstance();
 
       await tester.pumpWidget(createTestApp());
@@ -320,7 +425,10 @@ void main() {
 
     testWidgets('ダークでも各タブがエラーなく表示できる', (WidgetTester tester) async {
       useTallSurface(tester);
-      SharedPreferences.setMockInitialValues({'theme_mode': 'dark'});
+      SharedPreferences.setMockInitialValues({
+        'theme_mode': 'dark',
+        'tutorial_seen': true,
+      });
       _preferences = await SharedPreferences.getInstance();
 
       await tester.pumpWidget(createTestApp());
