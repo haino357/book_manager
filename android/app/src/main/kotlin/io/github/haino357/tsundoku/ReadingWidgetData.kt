@@ -1,4 +1,4 @@
-package com.book_manager.book_manager
+package io.github.haino357.tsundoku
 
 import android.content.SharedPreferences
 import java.text.SimpleDateFormat

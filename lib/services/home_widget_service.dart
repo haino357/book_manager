@@ -14,8 +14,8 @@ const _log = AppLogger('HomeWidget');
 class HomeWidgetService {
   /// Android の AppWidgetProvider のクラス名（パッケージ名を含む）
   static const _providers = [
-    'com.book_manager.book_manager.ReadingWidgetSmallProvider',
-    'com.book_manager.book_manager.ReadingWidgetMediumProvider',
+    'io.github.haino357.tsundoku.ReadingWidgetSmallProvider',
+    'io.github.haino357.tsundoku.ReadingWidgetMediumProvider',
   ];
 
   /// 表紙の画像の幅（ウィジェットの表示に十分な大きさに縮める）
