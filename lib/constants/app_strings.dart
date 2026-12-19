@@ -294,6 +294,32 @@ class AppStrings {
   // ---------------------------------------------------------------------------
   // 書籍検索
   // ---------------------------------------------------------------------------
+  // 使い方（チュートリアル）
+  static const tutorialSkip = 'スキップ';
+  static const tutorialNext = '次へ';
+  static const tutorialStart = 'はじめる';
+  static String tutorialPageSemantics(int current, int total) =>
+      '$total ページ中 $current ページ目';
+  static const showTutorial = '使い方を見る';
+  static const tutorialWelcomeTitle = 'Tsundoku へようこそ';
+  static const tutorialWelcomeBody =
+      '買った本、気になる本、読み終えた本。\n積読も読書の記録も、\nひとつの本棚で管理できます。';
+  static const tutorialAddTitle = '本をかんたんに登録';
+  static const tutorialAddBody =
+      '本棚の右下の ＋ から登録します。\nタイトルや ISBN で検索するか、裏表紙のバーコードを読み取れば、書名・著者・表紙が自動で入ります。';
+  static const tutorialStatusTitle = '4つのステータスで管理';
+  static const tutorialStatusBody =
+      '本の詳細画面でステータスを切り替えます。\n欲しい本は「未購入」で登録しておき、買ったら「購入した」で積読に移せます。';
+  static const tutorialRecordTitle = '読んだ日を記録';
+  static const tutorialRecordBody =
+      '読んだページを進めたり読了にしたりすると、読書カレンダーにその日の記録が自動で付きます。\n連続読書日数も、カレンダーで確認できます。';
+  static const tutorialOrganizeTitle = 'タグ・シリーズで整理';
+  static const tutorialOrganizeBody =
+      'タグで分類したり、巻数のある本をシリーズとしてまとめたりできます。\n統計の画面では、読んだ冊数や使った金額を振り返れます。';
+  static const tutorialDataTitle = 'データはこの端末の中に';
+  static const tutorialDataBody =
+      '登録した本はこの端末にだけ保存され、サーバーには送られません。\n機種変更のときは、設定の「バックアップを書き出す」で引き継げます。';
+
   // バーコードの読み取り
   static const scanBarcode = 'バーコードを読み取る';
   static const scanBarcodeHint = '本の裏表紙の、978 または 979 から始まるバーコードを枠に写してください';

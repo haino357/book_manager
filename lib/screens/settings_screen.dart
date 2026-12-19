@@ -7,6 +7,7 @@ import 'package:book_manager/providers/shelf_settings_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/providers/url_launcher_provider.dart';
 import 'package:book_manager/screens/tag_management_screen.dart';
+import 'package:book_manager/screens/tutorial_screen.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/app_urls.dart';
 import 'package:book_manager/utils/shelf_layout_display.dart';
@@ -89,6 +90,21 @@ class SettingsScreen extends ConsumerWidget {
 
           // サポートセクション
           const _SectionHeader(title: AppStrings.support),
+          ListTile(
+            leading: const Icon(Icons.school_outlined),
+            title: const Text(AppStrings.showTutorial),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => unawaited(
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  fullscreenDialog: true,
+                  builder: (context) => TutorialScreen(
+                    onFinished: () => Navigator.of(context).pop(),
+                  ),
+                ),
+              ),
+            ),
+          ),
           _LinkTile(
             icon: Icons.privacy_tip_outlined,
             title: AppStrings.privacyPolicy,
