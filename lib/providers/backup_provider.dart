@@ -12,7 +12,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// バックアップサービスのプロバイダー
 final backupServiceProvider = Provider<BackupService>((ref) {
-  return BackupService();
+  return BackupService(imageStorage: ref.read(memoImageStorageProvider));
 });
 
 /// バックアップファイルのやり取り（共有シート・ファイル選択）のプロバイダー
@@ -40,9 +40,10 @@ class BackupController {
         .createBackup(appVersion: packageInfo.version, now: now);
     await _ref
         .read(backupFileHandlerProvider)
-        .share(
+        .shareBytes(
           fileName: BackupService.fileName(now),
-          content: backup.toJson(),
+          bytes: BackupService.encode(backup),
+          mimeType: 'application/zip',
           origin: origin,
         );
   }
@@ -51,11 +52,11 @@ class BackupController {
   ///
   /// 読み込めないファイルなら [BackupFormatException] を投げる。
   Future<BackupData?> pickBackup() async {
-    final json = await _ref.read(backupFileHandlerProvider).pickJson();
-    if (json == null) {
+    final bytes = await _ref.read(backupFileHandlerProvider).pickBackupFile();
+    if (bytes == null) {
       return null;
     }
-    return _ref.read(backupServiceProvider).parse(json);
+    return _ref.read(backupServiceProvider).decode(bytes);
   }
 
   /// 今の全てのデータをバックアップの内容で置き換え、画面のデータを読み込み直す

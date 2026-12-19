@@ -224,6 +224,19 @@ class AppStrings {
   static const memoCommentHint = '気になった理由や自分の考えを入力（任意）';
   static const addQuote = '引用を追加';
 
+  // メモの写真
+  static const memoImagesLabel = '写真';
+  static String memoImagesCount(int count, int max) => '写真（$count / $max枚）';
+  static const takePhoto = '写真を撮る';
+  static const pickPhotos = '写真を選ぶ';
+  static String memoImageLimit(int max) => '写真は$max枚まで付けられます';
+  static const memoImageReorderHint = '長押しして動かすと並べ替えられます';
+  static const removeMemoImage = '写真を外す';
+  static const memoImagePickFailed = '写真を読み込めませんでした';
+  static const contentOrImageRequired = '入力するか、写真を付けてください';
+  static String memoImageOpen(int index) => '写真 $index を開く';
+  static String memoImagePosition(int index, int count) => '$index / $count';
+
   /// 引用の出どころ（例: p.123・第3章）。ページも章も無ければ空
   static String quoteSource({int? page, String? section}) =>
       [if (page != null) 'p.$page', ?section].join('・');
@@ -490,7 +503,8 @@ class AppStrings {
   static const restoreBackup = 'バックアップから復元';
   static const restoreBackupDescription = '書き出したファイルを読み込み、今のデータと置き換えます';
   static const backupExportFailed = 'バックアップを書き出せませんでした';
-  static const backupNotJson = 'ファイルを読み込めませんでした。書き出したバックアップファイル（.json）を選んでください';
+  static const backupNotJson =
+      'ファイルを読み込めませんでした。書き出したバックアップファイル（.zip または .json）を選んでください';
   static const backupNotBackup = 'このアプリのバックアップファイルではありません';
   static const backupNewerVersion =
       '新しいバージョンのアプリで書き出されたファイルです。アプリを更新してから復元してください';
@@ -505,7 +519,10 @@ class AppStrings {
     required int purchases,
     required int readingLogs,
     required int tags,
-  }) => '本 $books冊・メモ $memos件・購入情報 $purchases件・読書記録 $readingLogs件・タグ $tags個';
+    int images = 0,
+  }) =>
+      '本 $books冊・メモ $memos件・購入情報 $purchases件・読書記録 $readingLogs件・タグ $tags個'
+      '${images > 0 ? '・写真 $images枚' : ''}';
   static String restoreConfirmWarning(int currentBooks) =>
       '今のデータ（本 $currentBooks冊とそのメモ・購入情報・読書記録・タグ）はすべて消え、'
       'このファイルの内容に置き換わります。元に戻せません。';
@@ -594,6 +611,8 @@ class AppStrings {
     'memos.comment': '引用に付けたコメント',
     'memos.quote': '引用か（{{#quote}}…{{/quote}}）',
     'memos.quote_block': '引用文の各行の頭に > を付けたもの（ページ・章も続ける）',
+    'memos.images': '写真を表示する ![](images/…)（1冊1ファイルの ZIP のときだけ）',
+    'memos.image_count': '付けた写真の枚数',
     'memos.page': 'ページ',
     'memos.section': '章',
     'memos.created_at': '書いた日',

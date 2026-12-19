@@ -1,12 +1,16 @@
 import 'package:book_manager/database/database_helper.dart';
 import 'package:book_manager/models/book_memo.dart';
+import 'package:book_manager/models/memo_image.dart';
+import 'package:book_manager/services/memo_image_storage.dart';
 
 /// メモのリポジトリ（データアクセス層）
 class BookMemoRepository {
-  BookMemoRepository({DatabaseHelper? dbHelper})
-    : _dbHelper = dbHelper ?? DatabaseHelper();
+  BookMemoRepository({DatabaseHelper? dbHelper, MemoImageStorage? imageStorage})
+    : _dbHelper = dbHelper ?? DatabaseHelper(),
+      _imageStorage = imageStorage ?? MemoImageStorage();
 
   final DatabaseHelper _dbHelper;
+  final MemoImageStorage _imageStorage;
 
   /// メモを追加
   Future<BookMemo> addMemo({
@@ -38,10 +42,19 @@ class BookMemoRepository {
     return memo.copyWith(id: id);
   }
 
-  /// 本IDでメモを取得
+  /// 本IDでメモを取得（付けた画像も一緒に）
   Future<List<BookMemo>> getMemosByBookId(String bookId) async {
     final maps = await _dbHelper.queryMemosByBookId(bookId);
-    return maps.map((map) => BookMemo.fromMap(map)).toList();
+    final imagesByMemo = <int, List<MemoImage>>{};
+    for (final row in await _dbHelper.queryMemoImagesByBookId(bookId)) {
+      final image = MemoImage.fromMap(row);
+      (imagesByMemo[image.memoId] ??= []).add(image);
+    }
+    return [
+      for (final map in maps)
+        BookMemo.fromMap(map)
+            .copyWith(images: imagesByMemo[map['id'] as int] ?? const []),
+    ];
   }
 
   /// メモを更新
@@ -51,13 +64,38 @@ class BookMemoRepository {
     return updatedMemo;
   }
 
-  /// メモを削除
-  Future<void> deleteMemo(int id) async {
-    await _dbHelper.deleteMemo(id);
+  /// 選んだ・撮った画像（一時ファイル）をアプリのフォルダに写し、ファイル名を返す
+  Future<String> saveImageFile(String sourcePath) {
+    return _imageStorage.save(sourcePath);
   }
 
-  /// 本IDでメモを全削除
+  /// メモの画像を [fileNames] の並びにし、使わなくなった画像のファイルを消す
+  Future<void> setImages(int memoId, List<String> fileNames) async {
+    await _dbHelper.replaceMemoImages(
+      memoId,
+      fileNames,
+      createdAt: DateTime.now().millisecondsSinceEpoch,
+    );
+    _imageStorage.markAttached(fileNames);
+    await cleanUpImageFiles();
+  }
+
+  /// メモを削除（付けた画像のファイルも消す）
+  Future<void> deleteMemo(int id) async {
+    await _dbHelper.deleteMemo(id);
+    await cleanUpImageFiles();
+  }
+
+  /// 本IDでメモを全削除（付けた画像のファイルも消す）
   Future<void> deleteMemosByBookId(String bookId) async {
     await _dbHelper.deleteMemosByBookId(bookId);
+    await cleanUpImageFiles();
+  }
+
+  /// どのメモにも付いていない画像のファイルを消す
+  Future<void> cleanUpImageFiles() async {
+    await _imageStorage.removeUnused(
+      await _dbHelper.queryAllMemoImageFileNames(),
+    );
   }
 }

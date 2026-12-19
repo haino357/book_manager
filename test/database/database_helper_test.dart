@@ -358,6 +358,36 @@ void main() {
     expect(updated['comment'], '自分の考え');
   });
 
+  test('v15 から v16 へのマイグレーションでメモの画像のテーブルが追加され、メモを消すと画像の行も消える', () async {
+    final helper = DatabaseHelper();
+    await helper.insert(_bookRow('book-1'));
+    final memoId = await helper.insertMemo({
+      'book_id': 'book-1',
+      'content': 'メモ',
+      'created_at': 0,
+      'updated_at': 0,
+    });
+    // 最新の DB からテーブルを消して v15 の形にする
+    final db = await helper.database;
+    await db.execute('DROP TABLE memo_images');
+    await db.setVersion(15);
+    await DatabaseHelper.resetForTest();
+
+    final reopened = DatabaseHelper();
+    final upgraded = await reopened.database;
+    expect(await upgraded.getVersion(), DatabaseHelper.databaseVersion);
+    expect((await reopened.queryMemosByBookId('book-1')).single['id'], memoId);
+
+    await reopened.replaceMemoImages(memoId, ['b.jpg', 'a.jpg'], createdAt: 1);
+    final images = await reopened.queryMemoImagesByBookId('book-1');
+    expect(images.map((r) => r['path']), ['b.jpg', 'a.jpg']);
+    expect(images.map((r) => r['sort_order']), [0, 1]);
+    expect(await reopened.queryAllMemoImageFileNames(), {'a.jpg', 'b.jpg'});
+
+    await reopened.deleteMemo(memoId);
+    expect(await reopened.queryAllMemoImageFileNames(), isEmpty);
+  });
+
   test('自動の記録を消すときは、手で付けた記録と別の本・別の日の記録を残す', () async {
     final helper = DatabaseHelper();
     await helper.insert(_bookRow('book-1'));

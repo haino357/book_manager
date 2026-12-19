@@ -14,7 +14,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 15;
+  static const _databaseVersion = 16;
 
   /// 現在のスキーマバージョン（バックアップに記録し、読み込めるかの判定にも使う）
   static const databaseVersion = _databaseVersion;
@@ -26,6 +26,7 @@ class DatabaseHelper {
   static const purchaseInfoTable = 'purchase_info';
   static const tagsTable = 'tags';
   static const bookTagsTable = 'book_tags';
+  static const memoImagesTable = 'memo_images';
 
   // シングルトンインスタンス
   static DatabaseHelper? _instance;
@@ -99,6 +100,7 @@ class DatabaseHelper {
         FOREIGN KEY (book_id) REFERENCES $tableName (id) ON DELETE CASCADE
       )
     ''');
+    await _createMemoImagesTable(db);
     await _createReadingLogsTable(db);
     await _createPurchaseInfoTable(db);
     await _createTagTables(db);
@@ -290,6 +292,28 @@ class DatabaseHelper {
       // 引用のメモに付ける自分のコメント（引用文は今までどおり content に入れる）
       await _addColumnIfMissing(db, bookMemosTable, 'comment', 'TEXT');
     }
+    if (oldVersion < 16) {
+      // メモに付ける画像（ファイルはアプリのフォルダに置き、ここにはファイル名を持つ）
+      await _createMemoImagesTable(db);
+    }
+  }
+
+  /// メモの画像のテーブル（メモを消すと一緒に消える）
+  static Future<void> _createMemoImagesTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $memoImagesTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        memo_id INTEGER NOT NULL,
+        path TEXT NOT NULL,
+        sort_order INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY (memo_id) REFERENCES $bookMemosTable (id) ON DELETE CASCADE
+      )
+    ''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS idx_memo_images_memo_id '
+      'ON $memoImagesTable (memo_id)',
+    );
   }
 
   /// 列が無いときだけ追加する（途中まで更新された DB でも失敗しないように）
@@ -430,6 +454,50 @@ class DatabaseHelper {
   Future<int> deleteMemo(int id) async {
     final db = await database;
     return await db.delete(bookMemosTable, where: 'id = ?', whereArgs: [id]);
+  }
+
+  /// 本のメモに付いた画像を、メモの ID ごとに並び順どおりに取得
+  Future<List<Map<String, dynamic>>> queryMemoImagesByBookId(
+    String bookId,
+  ) async {
+    final db = await database;
+    return await db.rawQuery(
+      'SELECT i.* FROM $memoImagesTable i '
+      'JOIN $bookMemosTable m ON m.id = i.memo_id '
+      'WHERE m.book_id = ? ORDER BY i.memo_id, i.sort_order',
+      [bookId],
+    );
+  }
+
+  /// メモの画像を [fileNames] の並びに置き換える
+  Future<void> replaceMemoImages(
+    int memoId,
+    List<String> fileNames, {
+    required int createdAt,
+  }) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.delete(
+        memoImagesTable,
+        where: 'memo_id = ?',
+        whereArgs: [memoId],
+      );
+      for (final (index, fileName) in fileNames.indexed) {
+        await txn.insert(memoImagesTable, {
+          'memo_id': memoId,
+          'path': fileName,
+          'sort_order': index,
+          'created_at': createdAt,
+        });
+      }
+    });
+  }
+
+  /// 使っている全てのメモの画像のファイル名（使わなくなったファイルを消すため）
+  Future<Set<String>> queryAllMemoImageFileNames() async {
+    final db = await database;
+    final rows = await db.query(memoImagesTable, columns: ['path']);
+    return {for (final row in rows) row['path']! as String};
   }
 
   /// 本IDでメモを全削除
@@ -697,6 +765,7 @@ class DatabaseHelper {
     tagsTable,
     readingHistoriesTable,
     bookMemosTable,
+    memoImagesTable,
     readingLogsTable,
     purchaseInfoTable,
     bookTagsTable,

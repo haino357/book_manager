@@ -1,4 +1,5 @@
 import 'package:book_manager/constants/app_strings.dart';
+import 'package:book_manager/models/memo_image.dart';
 
 /// copyWithでnullableフィールドをnullにクリアするためのsentinel値
 const _sentinel = Object();
@@ -97,6 +98,7 @@ class BookMemo {
     this.section,
     this.isCompleted,
     this.comment,
+    this.images = const [],
     required this.createdAt,
     required this.updatedAt,
   });
@@ -119,6 +121,9 @@ class BookMemo {
     );
   }
 
+  /// 1件のメモに付けられる画像の数
+  static const maxImages = 4;
+
   final int id;
   final String bookId;
   final MemoType type;
@@ -129,6 +134,9 @@ class BookMemo {
 
   /// 引用に付ける自分のコメント（引用のメモのときだけ使う）
   final String? comment;
+
+  /// 付けた画像（並び順どおり。DB では memo_images テーブルに持つ）
+  final List<MemoImage> images;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -158,6 +166,7 @@ class BookMemo {
     Object? section = _sentinel,
     Object? isCompleted = _sentinel,
     Object? comment = _sentinel,
+    List<MemoImage>? images,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -172,6 +181,7 @@ class BookMemo {
           ? this.isCompleted
           : isCompleted as bool?,
       comment: comment == _sentinel ? this.comment : comment as String?,
+      images: images ?? this.images,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

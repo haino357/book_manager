@@ -22,20 +22,22 @@ class MemoQuoteView extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Container(
-          padding: const EdgeInsets.only(left: 10, top: 2, bottom: 2),
-          decoration: BoxDecoration(
-            border: Border(
-              left: BorderSide(color: colorScheme.primary, width: 3),
+        // 写真だけ付けた引用は、引用文が空のことがある
+        if (memo.content.trim().isNotEmpty)
+          Container(
+            padding: const EdgeInsets.only(left: 10, top: 2, bottom: 2),
+            decoration: BoxDecoration(
+              border: Border(
+                left: BorderSide(color: colorScheme.primary, width: 3),
+              ),
+            ),
+            child: Text(
+              memo.content,
+              style: theme.textTheme.bodyMedium,
+              maxLines: 4,
+              overflow: TextOverflow.ellipsis,
             ),
           ),
-          child: Text(
-            memo.content,
-            style: theme.textTheme.bodyMedium,
-            maxLines: 4,
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
         if (comment != null && comment.isNotEmpty) ...[
           const SizedBox(height: 4),
           Text(

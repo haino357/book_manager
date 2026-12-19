@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 /// バックアップファイルを読み込めなかった理由
 enum BackupFormatError {
@@ -29,9 +30,11 @@ class BackupFormatException implements Exception {
       'BackupFormatException($error${detail == null ? '' : ': $detail'})';
 }
 
-/// 端末移行用のバックアップ（全てのテーブルの全ての行）
+/// 端末移行用のバックアップ（全てのテーブルの全ての行と、メモの画像）
 ///
-/// ファイルは次の形の JSON。テーブルの行は DB の列名・値のまま入れる
+/// ファイルは ZIP で、`backup.json` と、メモの画像（`memo_images/` の中）を入れる
+/// （画像を付けられるようになる前は JSON のファイルだけだった。そのファイルも読み込める）。
+/// `backup.json` は次の形の JSON。テーブルの行は DB の列名・値のまま入れる
 /// （日時はミリ秒、真偽値は 0 / 1）。
 ///
 /// ```json
@@ -51,6 +54,7 @@ class BackupData {
     required this.appVersion,
     required this.exportedAt,
     required this.tables,
+    this.images = const {},
   });
 
   /// JSON の文字列から読み込む
@@ -129,6 +133,21 @@ class BackupData {
 
   /// テーブル名ごとの全ての行
   final Map<String, List<Map<String, Object?>>> tables;
+
+  /// メモの画像（ファイル名と中身。JSON には入れず、ZIP に入れる）
+  final Map<String, Uint8List> images;
+
+  /// 画像を加えたバックアップ
+  BackupData withImages(Map<String, Uint8List> images) {
+    return BackupData(
+      formatVersion: formatVersion,
+      databaseVersion: databaseVersion,
+      appVersion: appVersion,
+      exportedAt: exportedAt,
+      tables: tables,
+      images: images,
+    );
+  }
 
   /// テーブルの行数（テーブルがなければ 0）
   int countOf(String table) => tables[table]?.length ?? 0;

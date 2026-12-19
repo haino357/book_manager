@@ -1,7 +1,9 @@
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book_memo.dart';
+import 'package:book_manager/models/memo_image.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/utils/app_logger.dart';
+import 'package:book_manager/widgets/memo_image_editor.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -46,6 +48,10 @@ class MemoFormScreen extends HookConsumerWidget {
     final selectedType = useState(memo?.type ?? initialType);
     final usesSection = _usesSection(selectedType.value);
     final isCompleted = useState(memo?.isCompleted ?? false);
+    final images = useState<List<MemoImageDraft>>([
+      for (final image in memo?.images ?? const <MemoImage>[])
+        MemoImageDraft.saved(image.fileName),
+    ]);
     final isLoading = useState(false);
 
     return Scaffold(
@@ -122,8 +128,10 @@ class MemoFormScreen extends HookConsumerWidget {
               maxLines: 5,
               textInputAction: TextInputAction.newline,
               validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return AppStrings.contentRequired;
+                // 写真を付けていれば、本文は空でもよい
+                if ((value == null || value.trim().isEmpty) &&
+                    images.value.isEmpty) {
+                  return AppStrings.contentOrImageRequired;
                 }
                 return null;
               },
@@ -159,6 +167,13 @@ class MemoFormScreen extends HookConsumerWidget {
             ],
             const SizedBox(height: 24),
 
+            // 写真（撮る・選ぶ・外す・並べ替える）
+            MemoImageEditor(
+              images: images.value,
+              onChanged: (value) => images.value = value,
+            ),
+            const SizedBox(height: 24),
+
             // 保存ボタン
             FilledButton.icon(
               onPressed: isLoading.value
@@ -173,6 +188,7 @@ class MemoFormScreen extends HookConsumerWidget {
                       sectionController.text,
                       commentController.text,
                       isCompleted.value,
+                      images.value,
                       isLoading,
                     ),
               icon: isLoading.value
@@ -238,6 +254,7 @@ class MemoFormScreen extends HookConsumerWidget {
     String section,
     String comment,
     bool isCompleted,
+    List<MemoImageDraft> images,
     ValueNotifier<bool> isLoading,
   ) async {
     if (!formKey.currentState!.validate()) {
@@ -259,7 +276,15 @@ class MemoFormScreen extends HookConsumerWidget {
           ? comment.trim()
           : null;
 
+      // 撮った・選んだ画像を先にアプリのフォルダに写す（失敗したらメモも保存しない）
+      final imageFileNames = [
+        for (final image in images)
+          image.fileName ?? await repository.saveImageFile(image.tempPath!),
+      ];
+
+      final int memoId;
       if (isEditing) {
+        memoId = memo!.id;
         await repository.updateMemo(
           memo!.copyWith(
             type: type,
@@ -271,7 +296,7 @@ class MemoFormScreen extends HookConsumerWidget {
           ),
         );
       } else {
-        await repository.addMemo(
+        final added = await repository.addMemo(
           bookId: bookId,
           type: type,
           content: content.trim(),
@@ -280,6 +305,11 @@ class MemoFormScreen extends HookConsumerWidget {
           isCompleted: type == MemoType.action ? isCompleted : null,
           comment: trimmedComment,
         );
+        memoId = added.id;
+      }
+      // 画像を外したときは、使わなくなったファイルも消える
+      if (isEditing || imageFileNames.isNotEmpty) {
+        await repository.setImages(memoId, imageFileNames);
       }
 
       ref.invalidate(bookMemosProvider(bookId));

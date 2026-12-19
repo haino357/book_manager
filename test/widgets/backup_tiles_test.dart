@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:book_manager/models/backup_data.dart';
 import 'package:book_manager/models/book.dart';
@@ -18,21 +19,15 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// 共有したファイルを記録し、選ぶファイルの中身を決めておけるハンドラー
 class _FakeFileHandler extends BackupFileHandler {
-  _FakeFileHandler({this.picked});
+  _FakeFileHandler({this.picked, this.pickedBytes});
 
-  /// ファイル選択で返す中身（null は選ばなかった）
+  /// ファイル選択で返す中身（前の形の JSON の文字列。null は選ばなかった）
   final String? picked;
-  final shared = <({String fileName, String content})>[];
-  final sharedBytes = <({String fileName, String mimeType, String text})>[];
 
-  @override
-  Future<void> share({
-    required String fileName,
-    required String content,
-    Rect? origin,
-  }) async {
-    shared.add((fileName: fileName, content: content));
-  }
+  /// ファイル選択で返す中身（ZIP などのバイト列。picked より優先）
+  final Uint8List? pickedBytes;
+  final sharedBytes =
+      <({String fileName, String mimeType, String text, List<int> bytes})>[];
 
   @override
   Future<void> shareBytes({
@@ -46,11 +41,13 @@ class _FakeFileHandler extends BackupFileHandler {
       mimeType: mimeType,
       // ZIP は中身を確かめないため、文字として読めるときだけ記録する
       text: mimeType == 'text/markdown' ? utf8.decode(bytes) : '',
+      bytes: bytes,
     ));
   }
 
   @override
-  Future<String?> pickJson() async => picked;
+  Future<Uint8List?> pickBackupFile() async =>
+      pickedBytes ?? (picked == null ? null : utf8.encode(picked!));
 }
 
 /// DB に触れず、作るバックアップと復元した内容を記録するサービス
@@ -185,12 +182,13 @@ void main() {
     await tester.tap(find.text('バックアップを書き出す'));
     await tester.pumpAndSettle();
 
-    final shared = handler.shared.single;
+    final shared = handler.sharedBytes.single;
     expect(
       shared.fileName,
-      matches(RegExp(r'^tsundoku-backup-\d{8}-\d{4}\.json$')),
+      matches(RegExp(r'^tsundoku-backup-\d{8}-\d{4}\.zip$')),
     );
-    final backup = BackupData.fromJson(shared.content, maxDatabaseVersion: 10);
+    expect(shared.mimeType, 'application/zip');
+    final backup = BackupService().decode(shared.bytes);
     expect(backup.appVersion, '1.2.3');
   });
 
@@ -218,6 +216,51 @@ void main() {
 
     expect(service.restored, hasLength(1));
     expect(find.text('復元しました（本 2冊）'), findsOneWidget);
+  });
+
+  testWidgets('ZIP のバックアップを選ぶと、写真の枚数も確認に出して復元する', (WidgetTester tester) async {
+    final base = _backup();
+    final withImages = BackupData(
+      formatVersion: base.formatVersion,
+      databaseVersion: base.databaseVersion,
+      appVersion: base.appVersion,
+      exportedAt: base.exportedAt,
+      tables: {
+        ...base.tables,
+        'memo_images': [
+          for (final (i, name) in ['a.jpg', 'b.jpg'].indexed)
+            {
+              'id': i + 1,
+              'memo_id': 1,
+              'path': name,
+              'sort_order': i,
+              'created_at': 0,
+            },
+        ],
+      },
+      images: {
+        'a.jpg': Uint8List.fromList([1]),
+        'b.jpg': Uint8List.fromList([2]),
+      },
+    );
+    final service = _FakeBackupService();
+    await _pump(
+      tester,
+      handler: _FakeFileHandler(pickedBytes: BackupService.encode(withImages)),
+      service: service,
+    );
+
+    await tester.tap(find.text('バックアップから復元'));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.textContaining('本 2冊・メモ 1件・購入情報 0件・読書記録 0件・タグ 1個・写真 2枚'),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('復元する'));
+    await tester.pumpAndSettle();
+
+    expect(service.restored.single.images.keys, ['a.jpg', 'b.jpg']);
   });
 
   testWidgets('確認でキャンセルしたら復元しない', (WidgetTester tester) async {
@@ -250,7 +293,7 @@ void main() {
   testWidgets('読み込めないファイルは理由を伝え、確認を出さない', (WidgetTester tester) async {
     final cases = {
       '{"books": []}': 'このアプリのバックアップファイルではありません',
-      'abc': 'ファイルを読み込めませんでした。書き出したバックアップファイル（.json）を選んでください',
+      'abc': 'ファイルを読み込めませんでした。書き出したバックアップファイル（.zip または .json）を選んでください',
       _backup(databaseVersion: 99).toJson():
           '新しいバージョンのアプリで書き出されたファイルです。アプリを更新してから復元してください',
     };

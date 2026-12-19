@@ -13,6 +13,7 @@ import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:book_manager/utils/series_guess.dart';
 import 'package:book_manager/widgets/book_tags_section.dart';
+import 'package:book_manager/widgets/memo_image_thumbnail.dart';
 import 'package:book_manager/widgets/memo_quote_view.dart';
 import 'package:book_manager/widgets/purchase_info_section.dart';
 import 'package:book_manager/widgets/reading_progress.dart';
@@ -566,28 +567,39 @@ class BookDetailScreen extends ConsumerWidget {
                   ),
                 ),
               if (memo.type == MemoType.action) const SizedBox(width: 8),
-              if (memo.type == MemoType.quote)
-                Expanded(child: MemoQuoteView(memo: memo))
-              else
-                Expanded(
-                  child: Text(
-                    '$prefix${memo.content}',
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      decoration:
-                          memo.type == MemoType.action &&
-                              memo.isCompleted == true
-                          ? TextDecoration.lineThrough
-                          : null,
-                      color:
-                          memo.type == MemoType.action &&
-                              memo.isCompleted == true
-                          ? Theme.of(context).colorScheme.outline
-                          : null,
-                    ),
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (memo.type == MemoType.quote)
+                      MemoQuoteView(memo: memo)
+                    // 写真だけのメモは本文が空のことがある
+                    else if (memo.content.trim().isNotEmpty ||
+                        prefix.isNotEmpty)
+                      Text(
+                        '$prefix${memo.content}',
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          decoration:
+                              memo.type == MemoType.action &&
+                                  memo.isCompleted == true
+                              ? TextDecoration.lineThrough
+                              : null,
+                          color:
+                              memo.type == MemoType.action &&
+                                  memo.isCompleted == true
+                              ? Theme.of(context).colorScheme.outline
+                              : null,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    if (memo.images.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      MemoImageStrip(images: memo.images),
+                    ],
+                  ],
                 ),
+              ),
             ],
           ),
         ),

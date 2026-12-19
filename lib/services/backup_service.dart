@@ -1,8 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 
+import 'package:archive/archive.dart';
 import 'package:book_manager/database/database_helper.dart';
 import 'package:book_manager/models/backup_data.dart';
+import 'package:book_manager/services/memo_image_storage.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -11,26 +14,89 @@ import 'package:share_plus/share_plus.dart';
 
 /// 端末移行用のバックアップを作成・復元するサービス
 class BackupService {
-  BackupService({DatabaseHelper? dbHelper})
-    : _dbHelper = dbHelper ?? DatabaseHelper();
+  BackupService({DatabaseHelper? dbHelper, MemoImageStorage? imageStorage})
+    : _dbHelper = dbHelper ?? DatabaseHelper(),
+      _imageStorage = imageStorage ?? MemoImageStorage();
 
   final DatabaseHelper _dbHelper;
+  final MemoImageStorage _imageStorage;
 
-  /// 今の全てのデータからバックアップを作る
+  /// ZIP の中の JSON のファイル名
+  static const jsonEntryName = 'backup.json';
+
+  /// ZIP の中のメモの画像のフォルダ
+  static const imagesFolder = 'memo_images';
+
+  /// 今の全てのデータ（メモの画像も）からバックアップを作る
   Future<BackupData> createBackup({
     required String appVersion,
     DateTime? now,
   }) async {
+    final tables = await _dbHelper.queryAllTablesForBackup();
+    final fileNames = {
+      for (final row
+          in tables[DatabaseHelper.memoImagesTable] ??
+              const <Map<String, Object?>>[])
+        row['path']! as String,
+    };
     return BackupData(
       formatVersion: BackupData.currentFormatVersion,
       databaseVersion: DatabaseHelper.databaseVersion,
       appVersion: appVersion,
       exportedAt: now ?? DateTime.now(),
-      tables: await _dbHelper.queryAllTablesForBackup(),
+      tables: tables,
+      images: await _imageStorage.readAll(fileNames),
     );
   }
 
+  /// バックアップを ZIP（backup.json とメモの画像）にする
+  static Uint8List encode(BackupData backup) {
+    final archive = Archive()
+      ..addFile(ArchiveFile.string(jsonEntryName, backup.toJson()));
+    for (final MapEntry(key: name, value: bytes) in backup.images.entries) {
+      // JPEG は縮まないので、そのまま入れる
+      archive.addFile(
+        ArchiveFile.noCompress('$imagesFolder/$name', bytes.length, bytes),
+      );
+    }
+    return ZipEncoder().encodeBytes(archive);
+  }
+
   /// バックアップファイルの中身を読み込む（読めなければ [BackupFormatException]）
+  ///
+  /// ZIP（今の形）と JSON（画像を付けられるようになる前の形）のどちらも読める。
+  BackupData decode(List<int> bytes) {
+    if (!_isZip(bytes)) {
+      final String json;
+      try {
+        json = utf8.decode(bytes);
+      } on FormatException catch (e) {
+        throw BackupFormatException(BackupFormatError.notJson, e.message);
+      }
+      return parse(json);
+    }
+
+    final Archive archive;
+    try {
+      archive = ZipDecoder().decodeBytes(bytes);
+    } on Object catch (e) {
+      throw BackupFormatException(BackupFormatError.notBackup, '$e');
+    }
+    final jsonFile = archive.findFile(jsonEntryName);
+    if (jsonFile == null || !jsonFile.isFile) {
+      throw const BackupFormatException(BackupFormatError.notBackup);
+    }
+    final backup = parse(utf8.decode(jsonFile.content, allowMalformed: true));
+    final images = <String, Uint8List>{
+      for (final file in archive.files)
+        if (file.isFile && p.posix.dirname(file.name) == imagesFolder)
+          // 「../」などで画像のフォルダの外に書かないよう、ファイル名だけを使う
+          p.posix.basename(file.name): file.content,
+    };
+    return backup.withImages(images);
+  }
+
+  /// JSON の文字列を読み込む（読めなければ [BackupFormatException]）
   BackupData parse(String json) {
     return BackupData.fromJson(
       json,
@@ -40,17 +106,30 @@ class BackupService {
 
   /// 今の全てのデータをバックアップの内容で置き換える
   ///
-  /// 失敗したら元のデータのまま残る（1つのトランザクションで実行するため）。
+  /// データは1つのトランザクションで置き換えるため、失敗したら元のデータのまま残る。
+  /// 画像は先に書いておき、データを置き換えたあとで使わなくなった画像を消す。
   Future<void> restore(BackupData backup) async {
+    await _imageStorage.writeAll(backup.images);
     await _dbHelper.replaceAllTablesFromBackup(backup.tables);
+    await _imageStorage.removeUnused(
+      await _dbHelper.queryAllMemoImageFileNames(),
+    );
   }
 
-  /// バックアップのファイル名（例: tsundoku-backup-20261218-1530.json）
+  /// バックアップのファイル名（例: tsundoku-backup-20261218-1530.zip）
   static String fileName(DateTime time) {
     String two(int n) => n.toString().padLeft(2, '0');
     return 'tsundoku-backup-${time.year}${two(time.month)}${two(time.day)}'
-        '-${two(time.hour)}${two(time.minute)}.json';
+        '-${two(time.hour)}${two(time.minute)}.zip';
   }
+
+  /// ZIP のファイルか（先頭が「PK\x03\x04」）
+  static bool _isZip(List<int> bytes) =>
+      bytes.length >= 4 &&
+      bytes[0] == 0x50 &&
+      bytes[1] == 0x4b &&
+      bytes[2] == 0x03 &&
+      bytes[3] == 0x04;
 }
 
 /// バックアップファイルを端末の外とやり取りする処理（共有シート・ファイル選択）
@@ -59,23 +138,9 @@ class BackupService {
 class BackupFileHandler {
   const BackupFileHandler();
 
-  /// ファイルを一時フォルダに書き、共有シートで渡す
+  /// バイト列をファイルとして一時フォルダに書き、共有シートで渡す
   ///
   /// [origin] は iPad で共有シートを出す位置（押したボタンの位置）。
-  Future<void> share({
-    required String fileName,
-    required String content,
-    Rect? origin,
-  }) async {
-    await shareBytes(
-      fileName: fileName,
-      bytes: utf8.encode(content),
-      mimeType: 'application/json',
-      origin: origin,
-    );
-  }
-
-  /// バイト列をファイルとして一時フォルダに書き、共有シートで渡す
   Future<void> shareBytes({
     required String fileName,
     required List<int> bytes,
@@ -93,18 +158,19 @@ class BackupFileHandler {
     );
   }
 
-  /// JSON ファイルを選んでもらい、中身を返す（選ばなかったら null）
-  Future<String?> pickJson() async {
+  /// バックアップファイル（ZIP、または前の形の JSON）を選んでもらい、中身を返す
+  /// （選ばなかったら null）
+  Future<Uint8List?> pickBackupFile() async {
     final file = await openFile(
       acceptedTypeGroups: const [
         XTypeGroup(
-          label: 'JSON',
-          extensions: ['json'],
-          mimeTypes: ['application/json'],
-          uniformTypeIdentifiers: ['public.json'],
+          label: 'Backup',
+          extensions: ['zip', 'json'],
+          mimeTypes: ['application/zip', 'application/json'],
+          uniformTypeIdentifiers: ['public.zip-archive', 'public.json'],
         ),
       ],
     );
-    return await file?.readAsString();
+    return await file?.readAsBytes();
   }
 }

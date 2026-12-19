@@ -1,8 +1,13 @@
+import 'dart:io';
+
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book_memo.dart';
+import 'package:book_manager/models/memo_image.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/repositories/book_memo_repository.dart';
 import 'package:book_manager/screens/memo_form_screen.dart';
+import 'package:book_manager/services/memo_image_picker.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -11,6 +16,23 @@ import 'package:material_ui/material_ui.dart';
 class _FakeBookMemoRepository implements BookMemoRepository {
   final added = <Map<String, Object?>>[];
   final updated = <BookMemo>[];
+
+  /// 写した一時ファイルのパス（写したファイル名は saved-1.jpg から順に付ける）
+  final savedFrom = <String>[];
+
+  /// setImages の呼び出し（メモの ID と、ファイル名の並び）
+  final imagesSet = <(int, List<String>)>[];
+
+  @override
+  Future<String> saveImageFile(String sourcePath) async {
+    savedFrom.add(sourcePath);
+    return 'saved-${savedFrom.length}.jpg';
+  }
+
+  @override
+  Future<void> setImages(int memoId, List<String> fileNames) async {
+    imagesSet.add((memoId, fileNames));
+  }
 
   @override
   Future<BookMemo> addMemo({
@@ -31,7 +53,7 @@ class _FakeBookMemoRepository implements BookMemoRepository {
       'isCompleted': isCompleted,
       'comment': comment,
     });
-    return _memo(type: type, content: content);
+    return _memo(type: type, content: content, id: 99);
   }
 
   @override
@@ -47,16 +69,42 @@ class _FakeBookMemoRepository implements BookMemoRepository {
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 
+/// 写真を撮る・選ぶ代わりに、決めておいたパスを返す
+class _FakePicker extends MemoImagePicker {
+  _FakePicker() : super();
+
+  String? photo;
+  List<String> library = [];
+  PlatformException? error;
+  final libraryLimits = <int>[];
+
+  @override
+  Future<String?> takePhoto() async {
+    if (error case final e?) {
+      throw e;
+    }
+    return photo;
+  }
+
+  @override
+  Future<List<String>> pickFromLibrary({required int limit}) async {
+    libraryLimits.add(limit);
+    return library;
+  }
+}
+
 BookMemo _memo({
+  int id = 7,
   MemoType type = MemoType.note,
   String content = '本文',
   int? page,
   String? section,
   bool? isCompleted,
   String? comment,
+  List<MemoImage> images = const [],
 }) {
   return BookMemo(
-    id: 7,
+    id: id,
     bookId: 'book-1',
     type: type,
     content: content,
@@ -64,15 +112,19 @@ BookMemo _memo({
     section: section,
     isCompleted: isCompleted,
     comment: comment,
+    images: images,
     createdAt: DateTime(2026),
     updatedAt: DateTime(2026),
   );
 }
 
+late Directory _imageDir;
+
 Future<_FakeBookMemoRepository> _pumpForm(
   WidgetTester tester, {
   BookMemo? memo,
   MemoType initialType = MemoType.note,
+  _FakePicker? picker,
 }) async {
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 1;
@@ -80,7 +132,11 @@ Future<_FakeBookMemoRepository> _pumpForm(
   final repository = _FakeBookMemoRepository();
   await tester.pumpWidget(
     ProviderScope(
-      overrides: [bookMemoRepositoryProvider.overrideWithValue(repository)],
+      overrides: [
+        bookMemoRepositoryProvider.overrideWithValue(repository),
+        memoImageDirectoryProvider.overrideWith((ref) async => _imageDir),
+        memoImagePickerProvider.overrideWithValue(picker ?? _FakePicker()),
+      ],
       child: MaterialApp(
         home: Builder(
           builder: (context) => Scaffold(
@@ -110,6 +166,13 @@ Finder _chip(MemoType type) =>
     find.widgetWithText(ChoiceChip, '${type.icon} ${type.displayName}');
 
 void main() {
+  setUpAll(() async {
+    _imageDir = await Directory.systemTemp.createTemp('memo_form_images');
+  });
+  tearDownAll(() async {
+    await _imageDir.delete(recursive: true);
+  });
+
   testWidgets('メモの種類を6つとも選べる（最初は読書メモ）', (tester) async {
     await _pumpForm(tester);
 
@@ -169,7 +232,7 @@ void main() {
     await tester.tap(find.text(AppStrings.save));
     await tester.pumpAndSettle();
 
-    expect(find.text(AppStrings.contentRequired), findsOneWidget);
+    expect(find.text(AppStrings.contentOrImageRequired), findsOneWidget);
     expect(repository.added, isEmpty);
     expect(find.byType(MemoFormScreen), findsOneWidget);
   });
@@ -318,5 +381,192 @@ void main() {
     expect(saved.page, 120);
     expect(saved.isCompleted, isTrue);
     expect(find.text(AppStrings.memoUpdated), findsOneWidget);
+  });
+
+  group('写真', () {
+    Finder thumbnails() => find.byTooltip(AppStrings.removeMemoImage);
+
+    testWidgets('撮った・選んだ写真を付けると、本文が空でも保存できる', (tester) async {
+      final picker = _FakePicker()
+        ..photo = '/tmp/photo.jpg'
+        ..library = ['/tmp/a.jpg', '/tmp/b.jpg'];
+      final repository = await _pumpForm(tester, picker: picker);
+
+      expect(
+        find.text(AppStrings.memoImagesCount(0, BookMemo.maxImages)),
+        findsOneWidget,
+      );
+      await tester.tap(find.text(AppStrings.takePhoto));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.pickPhotos));
+      await tester.pumpAndSettle();
+
+      expect(thumbnails(), findsNWidgets(3));
+      expect(
+        find.text(AppStrings.memoImagesCount(3, BookMemo.maxImages)),
+        findsOneWidget,
+      );
+      // 写真ライブラリでは、残りの枚数まで選べる
+      expect(picker.libraryLimits, [BookMemo.maxImages - 1]);
+
+      await tester.tap(find.text(AppStrings.save));
+      await tester.pumpAndSettle();
+
+      expect(repository.added.single['content'], '');
+      expect(repository.savedFrom, [
+        '/tmp/photo.jpg',
+        '/tmp/a.jpg',
+        '/tmp/b.jpg',
+      ]);
+      expect(repository.imagesSet.single.$1, 99);
+      expect(repository.imagesSet.single.$2, [
+        'saved-1.jpg',
+        'saved-2.jpg',
+        'saved-3.jpg',
+      ]);
+      expect(find.byType(MemoFormScreen), findsNothing);
+    });
+
+    testWidgets('写真を付けずに追加したときは、画像を保存しない', (tester) async {
+      final repository = await _pumpForm(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, AppStrings.memoContentLabelNote),
+        'メモ',
+      );
+      await tester.tap(find.text(AppStrings.save));
+      await tester.pumpAndSettle();
+
+      expect(repository.added, hasLength(1));
+      expect(repository.imagesSet, isEmpty);
+    });
+
+    testWidgets('同じ写真を2回選んでも、2枚とも出して保存する', (tester) async {
+      final picker = _FakePicker()..library = ['/tmp/same.jpg'];
+      final repository = await _pumpForm(tester, picker: picker);
+
+      await tester.tap(find.text(AppStrings.pickPhotos));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.pickPhotos));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(thumbnails(), findsNWidgets(2));
+      await tester.tap(find.text(AppStrings.save));
+      await tester.pumpAndSettle();
+      expect(repository.savedFrom, ['/tmp/same.jpg', '/tmp/same.jpg']);
+    });
+
+    testWidgets('4枚付けると、撮る・選ぶを押せなくなる', (tester) async {
+      final picker = _FakePicker()
+        ..library = ['/tmp/1.jpg', '/tmp/2.jpg', '/tmp/3.jpg', '/tmp/4.jpg'];
+      await _pumpForm(tester, picker: picker);
+
+      await tester.tap(find.text(AppStrings.pickPhotos));
+      await tester.pumpAndSettle();
+
+      expect(thumbnails(), findsNWidgets(4));
+      expect(
+        find.text(AppStrings.memoImageLimit(BookMemo.maxImages)),
+        findsOneWidget,
+      );
+      for (final label in [AppStrings.takePhoto, AppStrings.pickPhotos]) {
+        final button = tester.widget<OutlinedButton>(
+          find.ancestor(
+            of: find.text(label),
+            matching: find.byWidgetPredicate((w) => w is OutlinedButton),
+          ),
+        );
+        expect(button.onPressed, isNull, reason: label);
+      }
+    });
+
+    testWidgets('編集: 付けている写真を出し、外したり並べ替えたりして更新する', (tester) async {
+      MemoImage image(int id, String name) => MemoImage(
+        id: id,
+        memoId: 7,
+        fileName: name,
+        sortOrder: id,
+        createdAt: DateTime(2026),
+      );
+      final repository = await _pumpForm(
+        tester,
+        memo: _memo(
+          content: '図のメモ',
+          images: [image(0, 'a.jpg'), image(1, 'b.jpg'), image(2, 'c.jpg')],
+        ),
+      );
+
+      expect(thumbnails(), findsNWidgets(3));
+      expect(find.text(AppStrings.memoImageReorderHint), findsOneWidget);
+
+      // 1枚目を外す → b, c
+      await tester.tap(thumbnails().first);
+      await tester.pumpAndSettle();
+      expect(thumbnails(), findsNWidgets(2));
+
+      // c を先頭に動かす → c, b
+      final list = tester.widget<ReorderableListView>(
+        find.byType(ReorderableListView),
+      );
+      list.onReorderItem!(1, 0);
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text(AppStrings.update));
+      await tester.pumpAndSettle();
+
+      // 保存済みの写真は写し直さない
+      expect(repository.savedFrom, isEmpty);
+      expect(repository.imagesSet.single.$1, 7);
+      expect(repository.imagesSet.single.$2, ['c.jpg', 'b.jpg']);
+    });
+
+    testWidgets('編集で写真を全部外すと、画像なしで更新する（本文が空なら保存しない）', (tester) async {
+      final repository = await _pumpForm(
+        tester,
+        memo: _memo(
+          content: '',
+          images: [
+            MemoImage(
+              id: 0,
+              memoId: 7,
+              fileName: 'a.jpg',
+              sortOrder: 0,
+              createdAt: DateTime(2026),
+            ),
+          ],
+        ),
+      );
+
+      await tester.tap(thumbnails());
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(AppStrings.update));
+      await tester.pumpAndSettle();
+
+      // 本文も写真も無ければ保存しない
+      expect(find.text(AppStrings.contentOrImageRequired), findsOneWidget);
+      expect(repository.updated, isEmpty);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, AppStrings.memoContentLabelNote),
+        '本文',
+      );
+      await tester.tap(find.text(AppStrings.update));
+      await tester.pumpAndSettle();
+      expect(repository.imagesSet.single.$1, 7);
+      expect(repository.imagesSet.single.$2, isEmpty);
+    });
+
+    testWidgets('カメラが許可されていなければ、設定を変えるよう伝える', (tester) async {
+      final picker = _FakePicker()
+        ..error = PlatformException(code: 'camera_access_denied');
+      await _pumpForm(tester, picker: picker);
+
+      await tester.tap(find.text(AppStrings.takePhoto));
+      await tester.pumpAndSettle();
+
+      expect(find.text(AppStrings.cameraPermissionDenied), findsOneWidget);
+      expect(thumbnails(), findsNothing);
+    });
   });
 }

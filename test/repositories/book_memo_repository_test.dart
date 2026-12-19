@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:book_manager/database/database_helper.dart';
 import 'package:book_manager/models/book_memo.dart';
 import 'package:book_manager/repositories/book_memo_repository.dart';
+import 'package:book_manager/services/memo_image_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -11,6 +12,8 @@ void main() {
   late String dbPath;
   late Directory tempDir;
   late BookMemoRepository repository;
+  late Directory imageBase;
+  late MemoImageStorage storage;
 
   setUpAll(() async {
     sqfliteFfiInit();
@@ -28,7 +31,9 @@ void main() {
     await DatabaseHelper.resetForTest();
     dbPath = join(await getDatabasesPath(), 'book_manager.db');
     await deleteDatabase(dbPath);
-    repository = BookMemoRepository();
+    imageBase = await tempDir.createTemp('images');
+    storage = MemoImageStorage(baseDirectory: () async => imageBase);
+    repository = BookMemoRepository(imageStorage: storage);
     for (final id in ['book-1', 'book-2']) {
       await DatabaseHelper().insert({
         'id': id,
@@ -169,5 +174,109 @@ void main() {
     await DatabaseHelper().delete('book-1');
 
     expect(await repository.getMemosByBookId('book-1'), isEmpty);
+  });
+
+  group('メモの画像', () {
+    /// 撮った・選んだ写真の代わりの一時ファイル
+    Future<String> tempImage(String name) async {
+      final file = File(join(tempDir.path, name));
+      await file.writeAsBytes([1, 2, 3]);
+      return file.path;
+    }
+
+    Future<List<String>> filesInFolder() async {
+      final dir = await storage.directory();
+      return [for (final entity in dir.listSync()) basename(entity.path)]
+        ..sort();
+    }
+
+    test('画像をアプリのフォルダに写し、並び順どおりにメモに付ける', () async {
+      final memo = await repository.addMemo(
+        bookId: 'book-1',
+        type: MemoType.note,
+        content: '',
+      );
+      final first = await repository.saveImageFile(await tempImage('a.jpg'));
+      final second = await repository.saveImageFile(await tempImage('b.JPG'));
+      expect(first, endsWith('.jpg'));
+      expect(second, endsWith('.jpg'));
+      expect(first, isNot(second));
+
+      await repository.setImages(memo.id, [second, first]);
+
+      final memos = await repository.getMemosByBookId('book-1');
+      expect(memos.single.images.map((i) => i.fileName), [second, first]);
+      expect(memos.single.images.map((i) => i.sortOrder), [0, 1]);
+      expect(await filesInFolder(), ([first, second]..sort()));
+      // 画像の無いメモ・ほかの本のメモには付かない
+      await repository.addMemo(
+        bookId: 'book-2',
+        type: MemoType.note,
+        content: 'x',
+      );
+      final others = await repository.getMemosByBookId('book-2');
+      expect(others.single.images, isEmpty);
+    });
+
+    test('画像を外すと、使わなくなったファイルも消える', () async {
+      final memo = await repository.addMemo(
+        bookId: 'book-1',
+        type: MemoType.note,
+        content: 'x',
+      );
+      final keep = await repository.saveImageFile(await tempImage('a.jpg'));
+      final remove = await repository.saveImageFile(await tempImage('b.jpg'));
+      await repository.setImages(memo.id, [keep, remove]);
+
+      await repository.setImages(memo.id, [keep]);
+
+      final memos = await repository.getMemosByBookId('book-1');
+      expect(memos.single.images.map((i) => i.fileName), [keep]);
+      expect(await filesInFolder(), [keep]);
+    });
+
+    test('メモを消すと、付けていた画像の行とファイルも消える', () async {
+      final memo = await repository.addMemo(
+        bookId: 'book-1',
+        type: MemoType.note,
+        content: 'x',
+      );
+      final other = await repository.addMemo(
+        bookId: 'book-1',
+        type: MemoType.note,
+        content: 'y',
+      );
+      final gone = await repository.saveImageFile(await tempImage('a.jpg'));
+      final kept = await repository.saveImageFile(await tempImage('b.jpg'));
+      await repository.setImages(memo.id, [gone]);
+      await repository.setImages(other.id, [kept]);
+
+      await repository.deleteMemo(memo.id);
+
+      final rows = await (await DatabaseHelper().database).query(
+        DatabaseHelper.memoImagesTable,
+      );
+      expect(rows.map((r) => r['path']), [kept]);
+      expect(await filesInFolder(), [kept]);
+    });
+
+    test('本を消すとメモの画像の行も消え、片付けるとファイルも消える', () async {
+      final memo = await repository.addMemo(
+        bookId: 'book-1',
+        type: MemoType.note,
+        content: 'x',
+      );
+      final image = await repository.saveImageFile(await tempImage('a.jpg'));
+      await repository.setImages(memo.id, [image]);
+
+      await DatabaseHelper().delete('book-1');
+      await repository.cleanUpImageFiles();
+
+      final rows = await (await DatabaseHelper().database).query(
+        DatabaseHelper.memoImagesTable,
+      );
+      expect(rows, isEmpty);
+      expect(await filesInFolder(), isEmpty);
+    });
   });
 }
