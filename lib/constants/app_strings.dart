@@ -203,7 +203,7 @@ class AppStrings {
 
   // メモの種類
   static const memoTypeNote = '読書メモ';
-  static const memoTypeQuote = 'フレーズ';
+  static const memoTypeQuote = '引用';
   static const memoTypeSummary = '要約';
   static const memoTypeReview = '感想';
   static const memoTypeVocabulary = '語彙・用語';
@@ -211,7 +211,7 @@ class AppStrings {
 
   // メモの種類ごとの入力欄のラベル
   static const memoContentLabelNote = 'メモ *';
-  static const memoContentLabelQuote = 'フレーズ・引用 *';
+  static const memoContentLabelQuote = '引用文 *';
   static const memoContentLabelSummary = '要約 *';
   static const memoContentLabelReview = '感想 *';
   static const memoContentLabelVocabulary = '用語・意味 *';
@@ -219,7 +219,14 @@ class AppStrings {
 
   // メモの種類ごとの入力欄のヒント
   static const memoContentHintNote = '気になった箇所や気づきを入力';
-  static const memoContentHintQuote = '心に残った文章やセリフを入力';
+  static const memoContentHintQuote = '心に残った本の文をそのまま入力';
+  static const memoCommentLabel = 'コメント';
+  static const memoCommentHint = '気になった理由や自分の考えを入力（任意）';
+  static const addQuote = '引用を追加';
+
+  /// 引用の出どころ（例: p.123・第3章）。ページも章も無ければ空
+  static String quoteSource({int? page, String? section}) =>
+      [if (page != null) 'p.$page', ?section].join('・');
   static const memoContentHintSummary = '内容の要約を入力';
   static const memoContentHintReview = '感想やおすすめポイントを入力';
   static const memoContentHintVocabulary = '用語とその意味を入力';
@@ -582,8 +589,11 @@ class AppStrings {
     'tags.name': 'タグ名',
     'tags.tag': 'Obsidian のタグに使える形（空白などを _ にしたもの）',
     'memos': 'メモ',
-    'memos.type': '種類（フレーズ・要約・感想など）',
-    'memos.content': '本文',
+    'memos.type': '種類（引用・要約・感想など）',
+    'memos.content': '本文（引用のときは引用文）',
+    'memos.comment': '引用に付けたコメント',
+    'memos.quote': '引用か（{{#quote}}…{{/quote}}）',
+    'memos.quote_block': '引用文の各行の頭に > を付けたもの（ページ・章も続ける）',
     'memos.page': 'ページ',
     'memos.section': '章',
     'memos.created_at': '書いた日',

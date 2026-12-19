@@ -199,7 +199,8 @@ class MarkdownExportService {
         '${ReadingStatus.completed.displayName} = 読み終えた本',
       )
       ..writeln('- 評価は5段階（数が大きいほど高評価）')
-      ..writeln('- 「メモ」は読みながら書き留めたもので、種類（フレーズ・要約・感想など）とページを付けています');
+      ..writeln('- 「メモ」は読みながら書き留めたもので、種類（引用・要約・感想など）とページを付けています')
+      ..writeln('- 「引用」は本の文をそのまま書き写したもので、> の中が本の文、その後に続く文が自分のコメントです');
 
     for (final entry in entries) {
       if (template != null) {
@@ -280,7 +281,7 @@ class MarkdownExportService {
           ..writeln()
           ..writeln('#### ${_memoHeading(memo)}')
           ..writeln()
-          ..writeln(memo.content.trim());
+          ..writeln(_memoBody(memo));
       }
     }
   }
@@ -478,7 +479,7 @@ class MarkdownExportService {
           ..writeln()
           ..writeln('### ${_memoHeading(memo)}')
           ..writeln()
-          ..writeln(memo.content.trim());
+          ..writeln(_memoBody(memo));
       }
     }
     return _normalizeNewlines(buffer.toString());
@@ -532,6 +533,13 @@ class MarkdownExportService {
             'section': _nonEmpty(memo.section),
             'created_at': date(memo.createdAt),
             'done': memo.isCompleted,
+            'comment': memo.type == MemoType.quote
+                ? _nonEmpty(memo.comment)
+                : null,
+            'quote': memo.type == MemoType.quote,
+            'quote_block': memo.type == MemoType.quote
+                ? _quoteBlock(memo)
+                : null,
           },
       ],
       'purchases': [
@@ -601,9 +609,18 @@ tags:
 {{/purchases}}
 {{#memos}}
 
-## {{type}}{{#page}}（p.{{page}}）{{/page}}
+## {{type}}{{^quote}}{{#page}}（p.{{page}}）{{/page}}{{/quote}}
 
+{{#quote}}
+{{quote_block}}
+{{/quote}}
+{{^quote}}
 {{content}}
+{{/quote}}
+{{#comment}}
+
+{{comment}}
+{{/comment}}
 {{/memos}}
 ''';
 
@@ -644,9 +661,12 @@ tags:
   }
 
   static String _memoHeading(BookMemo memo) {
+    // 引用のページ・章は、引用の最後に「― p.123（第3章）」の形で書くため見出しには入れない
+    final isQuote = memo.type == MemoType.quote;
     final parts = [
-      if (memo.page != null) 'p.${memo.page}',
-      if (_nonEmpty(memo.section) case final section?) _singleLine(section),
+      if (!isQuote && memo.page != null) 'p.${memo.page}',
+      if (!isQuote)
+        if (_nonEmpty(memo.section) case final section?) _singleLine(section),
       formatDate(memo.createdAt),
     ];
     final done = switch (memo.isCompleted) {
@@ -655,6 +675,40 @@ tags:
       null => '',
     };
     return '${memo.type.displayName}$done（${parts.join('・')}）';
+  }
+
+  /// メモの本文（引用は > の引用とコメントにする）
+  static String _memoBody(BookMemo memo) {
+    if (memo.type != MemoType.quote) {
+      return memo.content.trim();
+    }
+    final comment = _nonEmpty(memo.comment);
+    return comment == null
+        ? _quoteBlock(memo)
+        : '${_quoteBlock(memo)}\n\n${_normalizeNewlines(comment)}';
+  }
+
+  /// 引用文を > の引用にし、ページ・章があれば「― p.123（第3章）」を続ける
+  static String _quoteBlock(BookMemo memo) {
+    final lines = [
+      for (final line in _normalizeNewlines(memo.content.trim()).split('\n'))
+        line.trim().isEmpty ? '>' : '> ${line.trimRight()}',
+    ];
+    final section = _nonEmpty(memo.section) == null
+        ? null
+        : _singleLine(memo.section!);
+    final source = switch ((memo.page, section)) {
+      (final int page, final String section) => 'p.$page（$section）',
+      (final int page, null) => 'p.$page',
+      (null, final String section) => section,
+      (null, null) => null,
+    };
+    if (source != null) {
+      lines
+        ..add('>')
+        ..add('> ― $source');
+    }
+    return lines.join('\n');
   }
 
   static String _purchaseSummary(PurchaseInfo purchase) {
@@ -770,6 +824,9 @@ abstract final class MarkdownTemplateFields {
         MarkdownTemplateField('section'),
         MarkdownTemplateField('created_at'),
         MarkdownTemplateField('done'),
+        MarkdownTemplateField('comment'),
+        MarkdownTemplateField('quote'),
+        MarkdownTemplateField('quote_block'),
       ],
     ),
     MarkdownTemplateField(

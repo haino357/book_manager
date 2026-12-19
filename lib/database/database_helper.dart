@@ -14,7 +14,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 14;
+  static const _databaseVersion = 15;
 
   /// 現在のスキーマバージョン（バックアップに記録し、読み込めるかの判定にも使う）
   static const databaseVersion = _databaseVersion;
@@ -93,6 +93,7 @@ class DatabaseHelper {
         page INTEGER,
         section TEXT,
         is_completed INTEGER,
+        comment TEXT,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL,
         FOREIGN KEY (book_id) REFERENCES $tableName (id) ON DELETE CASCADE
@@ -284,6 +285,10 @@ class DatabaseHelper {
         'source',
         'INTEGER NOT NULL DEFAULT 0',
       );
+    }
+    if (oldVersion < 15) {
+      // 引用のメモに付ける自分のコメント（引用文は今までどおり content に入れる）
+      await _addColumnIfMissing(db, bookMemosTable, 'comment', 'TEXT');
     }
   }
 

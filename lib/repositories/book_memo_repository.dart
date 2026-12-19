@@ -16,6 +16,7 @@ class BookMemoRepository {
     int? page,
     String? section,
     bool? isCompleted,
+    String? comment,
   }) async {
     final now = DateTime.now();
     final memo = BookMemo(
@@ -26,6 +27,7 @@ class BookMemoRepository {
       page: page,
       section: section,
       isCompleted: isCompleted,
+      comment: comment,
       createdAt: now,
       updatedAt: now,
     );
