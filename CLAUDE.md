@@ -26,6 +26,8 @@ make install-ios              # iPhone にリリース版を上書きで入れ�
 make after-merge              # PR のマージ後: develop を最新に・マージ済みブランチ削除・iPhone に入れる
 ```
 
+PR のマージ後の作業は `make after-merge`（Claude Code からは `/after-merge`）にまとめている。手順を変えるときは `scripts/after_merge.sh` を直す。
+
 ## アーキテクチャ
 
 Riverpod + Flutter Hooks を採用。主要4層 + 補助ディレクトリで構成:

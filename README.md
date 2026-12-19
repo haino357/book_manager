@@ -197,6 +197,8 @@ make run-release DEVICE=<デバイスID>
 
 PR をマージしたあとは `make after-merge` で、`develop` への切り替え・最新の取り込み・マージ済みのローカルブランチの削除のあとに、同じ手順で入れられる。コミットしていない変更があるときと、今のブランチの PR がマージされていないときは何もしない。
 
+Claude Code からは `/after-merge`（iPhone に入れるだけなら `/after-merge install`）で、同じコマンドを実行して結果を報告させられる（`.claude/commands/after-merge.md`）。
+
 - **`flutter install` は使わない**。古いアプリを削除してから入れ直すため、**端末のデータが消える**
 - `fvm flutter build ios` などを直接使うときは `--dart-define-from-file=dart_defines.json` を付ける（付けないと APIキーが入らない）。`make build-ios` を使えば自動で付く
 - iOS でビルド済みのアプリを上書きで入れる場合は `xcrun devicectl device install app --device <デバイスID> build/ios/iphoneos/Runner.app`
