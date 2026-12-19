@@ -13,6 +13,7 @@ import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:book_manager/utils/series_guess.dart';
 import 'package:book_manager/widgets/book_tags_section.dart';
+import 'package:book_manager/widgets/memo_quote_view.dart';
 import 'package:book_manager/widgets/purchase_info_section.dart';
 import 'package:book_manager/widgets/reading_progress.dart';
 import 'package:book_manager/widgets/star_rating.dart';
@@ -378,10 +379,24 @@ class BookDetailScreen extends ConsumerWidget {
                       style: Theme.of(context).textTheme.titleMedium
                           ?.copyWith(fontWeight: FontWeight.bold),
                     ),
-                    IconButton(
-                      onPressed: () => _navigateToMemoForm(context, ref),
-                      icon: const Icon(Icons.add),
-                      tooltip: AppStrings.addMemo,
+                    Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        TextButton.icon(
+                          onPressed: () => _navigateToMemoForm(
+                            context,
+                            ref,
+                            type: MemoType.quote,
+                          ),
+                          icon: const Icon(Icons.format_quote),
+                          label: const Text(AppStrings.addQuote),
+                        ),
+                        IconButton(
+                          onPressed: () => _navigateToMemoForm(context, ref),
+                          icon: const Icon(Icons.add),
+                          tooltip: AppStrings.addMemo,
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -551,23 +566,28 @@ class BookDetailScreen extends ConsumerWidget {
                   ),
                 ),
               if (memo.type == MemoType.action) const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  '$prefix${memo.content}',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    decoration:
-                        memo.type == MemoType.action && memo.isCompleted == true
-                        ? TextDecoration.lineThrough
-                        : null,
-                    color:
-                        memo.type == MemoType.action && memo.isCompleted == true
-                        ? Theme.of(context).colorScheme.outline
-                        : null,
+              if (memo.type == MemoType.quote)
+                Expanded(child: MemoQuoteView(memo: memo))
+              else
+                Expanded(
+                  child: Text(
+                    '$prefix${memo.content}',
+                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      decoration:
+                          memo.type == MemoType.action &&
+                              memo.isCompleted == true
+                          ? TextDecoration.lineThrough
+                          : null,
+                      color:
+                          memo.type == MemoType.action &&
+                              memo.isCompleted == true
+                          ? Theme.of(context).colorScheme.outline
+                          : null,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                 ),
-              ),
             ],
           ),
         ),
@@ -989,9 +1009,15 @@ class BookDetailScreen extends ConsumerWidget {
         .updateBook(book.copyWith(rating: rating));
   }
 
-  Future<void> _navigateToMemoForm(BuildContext context, WidgetRef ref) async {
+  Future<void> _navigateToMemoForm(
+    BuildContext context,
+    WidgetRef ref, {
+    MemoType type = MemoType.note,
+  }) async {
     await Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => MemoFormScreen(bookId: bookId)),
+      MaterialPageRoute(
+        builder: (context) => MemoFormScreen(bookId: bookId, initialType: type),
+      ),
     );
   }
 

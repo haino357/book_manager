@@ -23,6 +23,7 @@ class _FakeBookMemoRepository implements BookMemoRepository {
     int? page,
     String? section,
     bool? isCompleted,
+    String? comment,
   }) async {
     final memo = BookMemo(
       id: memos.length + 1,
@@ -32,6 +33,7 @@ class _FakeBookMemoRepository implements BookMemoRepository {
       page: page,
       section: section,
       isCompleted: isCompleted,
+      comment: comment,
       createdAt: DateTime(2026),
       updatedAt: DateTime(2026),
     );

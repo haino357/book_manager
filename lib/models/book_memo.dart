@@ -6,7 +6,7 @@ const _sentinel = Object();
 /// メモの種類
 enum MemoType {
   note, // 読書メモ
-  quote, // 気になったフレーズ・引用
+  quote, // 引用（本の文。自分のコメントは comment に分ける）
   summary, // 要約・あらすじ
   review, // 感想・レビュー
   vocabulary, // 語彙・用語
@@ -96,6 +96,7 @@ class BookMemo {
     this.page,
     this.section,
     this.isCompleted,
+    this.comment,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -112,6 +113,7 @@ class BookMemo {
       isCompleted: map['is_completed'] != null
           ? (map['is_completed'] as int) == 1
           : null,
+      comment: map['comment'] as String?,
       createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
       updatedAt: DateTime.fromMillisecondsSinceEpoch(map['updated_at'] as int),
     );
@@ -124,6 +126,9 @@ class BookMemo {
   final int? page;
   final String? section;
   final bool? isCompleted;
+
+  /// 引用に付ける自分のコメント（引用のメモのときだけ使う）
+  final String? comment;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -137,6 +142,7 @@ class BookMemo {
       'page': page,
       'section': section,
       'is_completed': isCompleted != null ? (isCompleted! ? 1 : 0) : null,
+      'comment': comment,
       'created_at': createdAt.millisecondsSinceEpoch,
       'updated_at': updatedAt.millisecondsSinceEpoch,
     };
@@ -151,6 +157,7 @@ class BookMemo {
     Object? page = _sentinel,
     Object? section = _sentinel,
     Object? isCompleted = _sentinel,
+    Object? comment = _sentinel,
     DateTime? createdAt,
     DateTime? updatedAt,
   }) {
@@ -164,6 +171,7 @@ class BookMemo {
       isCompleted: isCompleted == _sentinel
           ? this.isCompleted
           : isCompleted as bool?,
+      comment: comment == _sentinel ? this.comment : comment as String?,
       createdAt: createdAt ?? this.createdAt,
       updatedAt: updatedAt ?? this.updatedAt,
     );

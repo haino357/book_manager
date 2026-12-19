@@ -37,6 +37,8 @@ Future<void> _insertSampleData(DatabaseHelper helper) async {
     'type': 1,
     'content': '私は淋しい人間です\n改行を含むメモ, カンマも',
     'page': 120,
+    'section': '下 先生と遺書',
+    'comment': '引用に付けたコメント',
     'created_at': 30,
     'updated_at': 31,
   });
@@ -112,6 +114,7 @@ void main() {
 
     final after = await helper.queryAllTablesForBackup();
     expect(after, before);
+    expect(after['book_memos']!.single['comment'], '引用に付けたコメント');
     expect(after.keys, DatabaseHelper.backupTables);
     for (final table in DatabaseHelper.backupTables) {
       expect(after[table], isNotEmpty, reason: table);
@@ -226,6 +229,37 @@ void main() {
     expect(book?['is_favorite'], 0);
     expect(await helper.queryReadingLogsByDateRange(0, 10), hasLength(1));
     expect(await helper.queryAllTagsWithBookCount(), isEmpty);
+  });
+
+  test('comment の列が無いバックアップ（v15 より前）の引用も、そのまま復元できる', () async {
+    final old = BackupData(
+      formatVersion: 1,
+      databaseVersion: 14,
+      appVersion: '1.0.0',
+      exportedAt: DateTime(2026),
+      tables: {
+        'books': [
+          {'id': 'b1', 'title': 'こころ', 'status': 2, 'created_at': 0},
+        ],
+        'book_memos': [
+          {
+            'id': 1,
+            'book_id': 'b1',
+            'type': 1,
+            'content': '向上心のないものは馬鹿だ',
+            'page': 123,
+            'created_at': 0,
+            'updated_at': 0,
+          },
+        ],
+      },
+    );
+
+    await service.restore(old);
+
+    final memo = (await helper.queryMemosByBookId('b1')).single;
+    expect(memo['content'], '向上心のないものは馬鹿だ');
+    expect(memo['comment'], isNull);
   });
 
   test('ファイル名に書き出した日時を入れる', () {

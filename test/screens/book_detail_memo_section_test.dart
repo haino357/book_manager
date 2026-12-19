@@ -32,6 +32,7 @@ BookMemo _memo(
   int? page,
   String? section,
   bool? isCompleted,
+  String? comment,
 }) {
   return BookMemo(
     id: id,
@@ -41,6 +42,7 @@ BookMemo _memo(
     page: page,
     section: section,
     isCompleted: isCompleted,
+    comment: comment,
     createdAt: DateTime(2026),
     updatedAt: DateTime(2026),
   );
@@ -89,7 +91,12 @@ void main() {
     expect(noteLabel, findsOneWidget);
     expect(reviewLabel, findsOneWidget);
     // メモの無い種類の見出しは出さない
-    expect(find.textContaining(MemoType.quote.displayName), findsNothing);
+    expect(
+      find.textContaining(
+        '${MemoType.quote.icon} ${MemoType.quote.displayName}',
+      ),
+      findsNothing,
+    );
 
     double top(Finder finder) => tester.getTopLeft(finder).dy;
     expect(top(noteLabel), lessThan(top(find.textContaining('メモ1'))));
@@ -115,7 +122,7 @@ void main() {
 
   testWidgets('ページ番号があれば「p.XX」、章だけなら「章: 」を前に付ける', (tester) async {
     await _pumpDetail(tester, [
-      _memo(1, MemoType.quote, '一文', page: 42),
+      _memo(1, MemoType.note, '一文', page: 42),
       _memo(2, MemoType.summary, 'まとめ', section: '第一章'),
       _memo(3, MemoType.summary, '両方', page: 7, section: '第二章'),
       _memo(4, MemoType.note, '何もなし'),
@@ -128,5 +135,59 @@ void main() {
     expect(find.textContaining('第二章'), findsNothing);
     expect(find.textContaining('何もなし'), findsOneWidget);
     expect(find.textContaining('p.null'), findsNothing);
+  });
+
+  testWidgets('引用は左に線の付いた引用文の下に、コメントとページ・章を出す', (tester) async {
+    await _pumpDetail(tester, [
+      _memo(
+        1,
+        MemoType.quote,
+        '向上心のないものは馬鹿だ',
+        page: 123,
+        section: '下 先生と遺書',
+        comment: '先生に返ってくる言葉',
+      ),
+      _memo(2, MemoType.quote, 'コメントの無い引用'),
+    ]);
+
+    expect(find.text(_groupLabel(MemoType.quote, '2')), findsOneWidget);
+    // 引用文はページの前置きを付けず、そのまま出す
+    final quote = find.text('向上心のないものは馬鹿だ');
+    final comment = find.text('先生に返ってくる言葉');
+    final source = find.text('p.123・下 先生と遺書');
+    expect(quote, findsOneWidget);
+    expect(comment, findsOneWidget);
+    expect(source, findsOneWidget);
+    double top(Finder finder) => tester.getTopLeft(finder).dy;
+    expect(top(quote), lessThan(top(comment)));
+    expect(top(comment), lessThan(top(source)));
+
+    // 引用文の左の線（テーマの primary の色）
+    final box = tester.widget<Container>(
+      find.ancestor(of: quote, matching: find.byType(Container)).first,
+    );
+    final border = (box.decoration! as BoxDecoration).border! as Border;
+    final context = tester.element(quote);
+    expect(border.left.color, Theme.of(context).colorScheme.primary);
+
+    // コメントもページも無い引用は、引用文だけ
+    expect(find.text('コメントの無い引用'), findsOneWidget);
+  });
+
+  testWidgets('「引用を追加」で、引用を選んだメモの追加画面を開く', (tester) async {
+    await _pumpDetail(tester, []);
+
+    await tester.tap(find.text(AppStrings.addQuote));
+    await tester.pumpAndSettle();
+
+    expect(find.text(AppStrings.addMemo), findsWidgets);
+    final chip = tester.widget<ChoiceChip>(
+      find.widgetWithText(
+        ChoiceChip,
+        '${MemoType.quote.icon} ${MemoType.quote.displayName}',
+      ),
+    );
+    expect(chip.selected, isTrue);
+    expect(find.text(AppStrings.memoCommentLabel), findsOneWidget);
   });
 }

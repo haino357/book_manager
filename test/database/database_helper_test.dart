@@ -328,6 +328,36 @@ void main() {
     expect(rows.single['source'], 0);
   });
 
+  test('v14 から v15 へのマイグレーションでメモにコメントの列が追加され、今の引用はそのまま読める', () async {
+    final helper = DatabaseHelper();
+    await helper.insert(_bookRow('book-1'));
+    // 最新の DB から列を消して v14 の形にする
+    final db = await helper.database;
+    await db.execute('ALTER TABLE book_memos DROP COLUMN comment');
+    await db.insert('book_memos', {
+      'book_id': 'book-1',
+      'type': 1,
+      'content': '向上心のないものは馬鹿だ',
+      'page': 123,
+      'created_at': 0,
+      'updated_at': 0,
+    });
+    await db.setVersion(14);
+    await DatabaseHelper.resetForTest();
+
+    final reopened = DatabaseHelper();
+    final upgraded = await reopened.database;
+    expect(await upgraded.getVersion(), DatabaseHelper.databaseVersion);
+    final memo = (await reopened.queryMemosByBookId('book-1')).single;
+    expect(memo['content'], '向上心のないものは馬鹿だ');
+    expect(memo['page'], 123);
+    expect(memo['comment'], isNull);
+
+    await reopened.updateMemo({...memo, 'comment': '自分の考え'});
+    final updated = (await reopened.queryMemosByBookId('book-1')).single;
+    expect(updated['comment'], '自分の考え');
+  });
+
   test('自動の記録を消すときは、手で付けた記録と別の本・別の日の記録を残す', () async {
     final helper = DatabaseHelper();
     await helper.insert(_bookRow('book-1'));

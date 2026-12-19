@@ -7,6 +7,7 @@ BookMemo _memo({
   int? page,
   String? section,
   bool? isCompleted,
+  String? comment,
 }) {
   return BookMemo(
     id: id,
@@ -16,6 +17,7 @@ BookMemo _memo({
     page: page,
     section: section,
     isCompleted: isCompleted,
+    comment: comment,
     createdAt: DateTime(2026, 1, 2, 3, 4),
     updatedAt: DateTime(2026, 1, 5),
   );
@@ -38,7 +40,7 @@ void main() {
     test('全ての種類に表示名とアイコンがある', () {
       expect(MemoType.values.map((t) => t.displayName), [
         '読書メモ',
-        'フレーズ',
+        '引用',
         '要約',
         '感想',
         '語彙・用語',
@@ -72,12 +74,23 @@ void main() {
       expect(restored.page, 12);
       expect(restored.section, '第一章');
       expect(restored.isCompleted, isTrue);
+      expect(restored.comment, isNull);
       expect(restored.createdAt, DateTime(2026, 1, 2, 3, 4));
       expect(restored.updatedAt, DateTime(2026, 1, 5));
     });
 
+    test('引用のコメントも toMap と fromMap で元に戻る', () {
+      final memo = _memo(type: MemoType.quote, comment: '自分の考え');
+      expect(BookMemo.fromMap(memo.toMap()).comment, '自分の考え');
+    });
+
+    test('comment の列が無い行（古い DB・バックアップ）も読める', () {
+      final map = _memo().toMap()..remove('comment');
+      expect(BookMemo.fromMap(map).comment, isNull);
+    });
+
     test('toMap は DB の列名と形にする', () {
-      expect(_memo(type: MemoType.quote, page: 5).toMap(), {
+      expect(_memo(type: MemoType.quote, page: 5, comment: '考え').toMap(), {
         'id': 1,
         'book_id': 'book-1',
         'type': 1,
@@ -85,6 +98,7 @@ void main() {
         'page': 5,
         'section': null,
         'is_completed': null,
+        'comment': '考え',
         'created_at': DateTime(2026, 1, 2, 3, 4).millisecondsSinceEpoch,
         'updated_at': DateTime(2026, 1, 5).millisecondsSinceEpoch,
       });
@@ -119,17 +133,30 @@ void main() {
       expect(copied.createdAt, memo.createdAt);
     });
 
-    test('ページ・章・完了は null を渡すと空にできる', () {
-      final memo = _memo(page: 3, section: '序章', isCompleted: true);
+    test('コメントを変えられ、渡さなければそのまま', () {
+      final memo = _memo(type: MemoType.quote, comment: '前の考え');
+      expect(memo.copyWith(comment: '新しい考え').comment, '新しい考え');
+      expect(memo.copyWith(content: '別の文').comment, '前の考え');
+    });
+
+    test('ページ・章・完了・コメントは null を渡すと空にできる', () {
+      final memo = _memo(
+        page: 3,
+        section: '序章',
+        isCompleted: true,
+        comment: '考え',
+      );
       final cleared = memo.copyWith(
         page: null,
         section: null,
         isCompleted: null,
+        comment: null,
       );
 
       expect(cleared.page, isNull);
       expect(cleared.section, isNull);
       expect(cleared.isCompleted, isNull);
+      expect(cleared.comment, isNull);
     });
   });
 

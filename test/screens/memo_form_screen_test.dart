@@ -20,6 +20,7 @@ class _FakeBookMemoRepository implements BookMemoRepository {
     int? page,
     String? section,
     bool? isCompleted,
+    String? comment,
   }) async {
     added.add({
       'bookId': bookId,
@@ -28,6 +29,7 @@ class _FakeBookMemoRepository implements BookMemoRepository {
       'page': page,
       'section': section,
       'isCompleted': isCompleted,
+      'comment': comment,
     });
     return _memo(type: type, content: content);
   }
@@ -51,6 +53,7 @@ BookMemo _memo({
   int? page,
   String? section,
   bool? isCompleted,
+  String? comment,
 }) {
   return BookMemo(
     id: 7,
@@ -60,6 +63,7 @@ BookMemo _memo({
     page: page,
     section: section,
     isCompleted: isCompleted,
+    comment: comment,
     createdAt: DateTime(2026),
     updatedAt: DateTime(2026),
   );
@@ -68,6 +72,7 @@ BookMemo _memo({
 Future<_FakeBookMemoRepository> _pumpForm(
   WidgetTester tester, {
   BookMemo? memo,
+  MemoType initialType = MemoType.note,
 }) async {
   tester.view.physicalSize = const Size(800, 1600);
   tester.view.devicePixelRatio = 1;
@@ -82,7 +87,11 @@ Future<_FakeBookMemoRepository> _pumpForm(
             body: TextButton(
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
-                  builder: (_) => MemoFormScreen(bookId: 'book-1', memo: memo),
+                  builder: (_) => MemoFormScreen(
+                    bookId: 'book-1',
+                    memo: memo,
+                    initialType: initialType,
+                  ),
                 ),
               ),
               child: const Text('open'),
@@ -119,6 +128,15 @@ void main() {
     expect(find.text(AppStrings.pageLabel), findsOneWidget);
     expect(find.text(AppStrings.sectionLabel), findsNothing);
     expect(find.text(AppStrings.memoCompleted), findsNothing);
+    expect(find.text(AppStrings.memoCommentLabel), findsNothing);
+
+    // 引用: 引用文・コメント・ページ番号・章
+    await tester.tap(_chip(MemoType.quote));
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.memoContentLabelQuote), findsOneWidget);
+    expect(find.text(AppStrings.memoCommentLabel), findsOneWidget);
+    expect(find.text(AppStrings.pageLabel), findsOneWidget);
+    expect(find.text(AppStrings.sectionLabel), findsOneWidget);
 
     // 要約: ページ番号と章
     await tester.tap(_chip(MemoType.summary));
@@ -126,6 +144,7 @@ void main() {
     expect(find.text(AppStrings.pageLabel), findsOneWidget);
     expect(find.text(AppStrings.sectionLabel), findsOneWidget);
     expect(find.text(AppStrings.memoContentLabelSummary), findsOneWidget);
+    expect(find.text(AppStrings.memoCommentLabel), findsNothing);
 
     // 感想: ページ番号も章も無し
     await tester.tap(_chip(MemoType.review));
@@ -186,10 +205,86 @@ void main() {
         'page': null,
         'section': null,
         'isCompleted': null,
+        'comment': null,
       },
     ]);
     expect(find.byType(MemoFormScreen), findsNothing);
     expect(find.text(AppStrings.memoAdded), findsOneWidget);
+  });
+
+  testWidgets('引用を追加: 引用を選んだ状態で開き、引用文とコメントを分けて保存する', (tester) async {
+    final repository = await _pumpForm(tester, initialType: MemoType.quote);
+
+    expect(tester.widget<ChoiceChip>(_chip(MemoType.quote)).selected, isTrue);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, AppStrings.memoContentLabelQuote),
+      ' 向上心のないものは馬鹿だ ',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, AppStrings.memoCommentLabel),
+      ' 先生に返ってくる言葉 ',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, AppStrings.pageLabel),
+      '123',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextFormField, AppStrings.sectionLabel),
+      '下 先生と遺書',
+    );
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pumpAndSettle();
+
+    expect(repository.added, [
+      {
+        'bookId': 'book-1',
+        'type': MemoType.quote,
+        'content': '向上心のないものは馬鹿だ',
+        'page': 123,
+        'section': '下 先生と遺書',
+        'isCompleted': null,
+        'comment': '先生に返ってくる言葉',
+      },
+    ]);
+  });
+
+  testWidgets('引用から別の種類に変えると、コメントは保存しない', (tester) async {
+    final repository = await _pumpForm(tester, initialType: MemoType.quote);
+
+    await tester.enterText(
+      find.widgetWithText(TextFormField, AppStrings.memoCommentLabel),
+      '考え',
+    );
+    await tester.tap(_chip(MemoType.note));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.widgetWithText(TextFormField, AppStrings.memoContentLabelNote),
+      'メモ',
+    );
+    await tester.tap(find.text(AppStrings.save));
+    await tester.pumpAndSettle();
+
+    expect(repository.added.single['comment'], isNull);
+    expect(repository.added.single['type'], MemoType.note);
+  });
+
+  testWidgets('引用の編集: コメントを入れて開き、空にすると null で更新する', (tester) async {
+    final repository = await _pumpForm(
+      tester,
+      memo: _memo(type: MemoType.quote, content: '一文', comment: '前の考え'),
+    );
+
+    expect(find.text('前の考え'), findsOneWidget);
+    await tester.enterText(
+      find.widgetWithText(TextFormField, AppStrings.memoCommentLabel),
+      '  ',
+    );
+    await tester.tap(find.text(AppStrings.update));
+    await tester.pumpAndSettle();
+
+    final saved = repository.updated.single;
+    expect(saved.content, '一文');
+    expect(saved.comment, isNull);
   });
 
   testWidgets('編集: 今の内容を入れて開き、変えた内容で更新する', (tester) async {

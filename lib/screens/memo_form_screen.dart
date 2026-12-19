@@ -11,10 +11,18 @@ const _log = AppLogger('Memo');
 
 /// メモの追加・編集画面
 class MemoFormScreen extends HookConsumerWidget {
-  const MemoFormScreen({super.key, required this.bookId, this.memo});
+  const MemoFormScreen({
+    super.key,
+    required this.bookId,
+    this.memo,
+    this.initialType = MemoType.note,
+  });
 
   final String bookId;
   final BookMemo? memo;
+
+  /// 追加するときに最初に選んでおく種類（「引用を追加」から開いたときは引用）
+  final MemoType initialType;
 
   bool get isEditing => memo != null;
 
@@ -31,8 +39,12 @@ class MemoFormScreen extends HookConsumerWidget {
     final sectionController = useTextEditingController(
       text: memo?.section ?? '',
     );
+    final commentController = useTextEditingController(
+      text: memo?.comment ?? '',
+    );
 
-    final selectedType = useState(memo?.type ?? MemoType.note);
+    final selectedType = useState(memo?.type ?? initialType);
+    final usesSection = _usesSection(selectedType.value);
     final isCompleted = useState(memo?.isCompleted ?? false);
     final isLoading = useState(false);
 
@@ -86,8 +98,8 @@ class MemoFormScreen extends HookConsumerWidget {
             if (selectedType.value != MemoType.review)
               const SizedBox(height: 16),
 
-            // セクション名（要約メモの場合）
-            if (selectedType.value == MemoType.summary)
+            // 章・セクション名（要約・引用の場合）
+            if (usesSection)
               TextFormField(
                 controller: sectionController,
                 decoration: const InputDecoration(
@@ -97,8 +109,7 @@ class MemoFormScreen extends HookConsumerWidget {
                 ),
                 textInputAction: TextInputAction.next,
               ),
-            if (selectedType.value == MemoType.summary)
-              const SizedBox(height: 16),
+            if (usesSection) const SizedBox(height: 16),
 
             // メモ本文（必須）
             TextFormField(
@@ -117,6 +128,21 @@ class MemoFormScreen extends HookConsumerWidget {
                 return null;
               },
             ),
+
+            // 自分のコメント（引用の場合のみ。引用文と分けて書く）
+            if (selectedType.value == MemoType.quote) ...[
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: commentController,
+                decoration: const InputDecoration(
+                  labelText: AppStrings.memoCommentLabel,
+                  hintText: AppStrings.memoCommentHint,
+                  border: OutlineInputBorder(),
+                ),
+                maxLines: 3,
+                textInputAction: TextInputAction.newline,
+              ),
+            ],
 
             // 完了チェック（action タイプの場合のみ）
             if (selectedType.value == MemoType.action) ...[
@@ -145,6 +171,7 @@ class MemoFormScreen extends HookConsumerWidget {
                       contentController.text,
                       pageController.text,
                       sectionController.text,
+                      commentController.text,
                       isCompleted.value,
                       isLoading,
                     ),
@@ -162,6 +189,10 @@ class MemoFormScreen extends HookConsumerWidget {
       ),
     );
   }
+
+  /// 章・セクション名を入れられる種類
+  static bool _usesSection(MemoType type) =>
+      type == MemoType.summary || type == MemoType.quote;
 
   String _contentLabel(MemoType type) {
     switch (type) {
@@ -205,6 +236,7 @@ class MemoFormScreen extends HookConsumerWidget {
     String content,
     String page,
     String section,
+    String comment,
     bool isCompleted,
     ValueNotifier<bool> isLoading,
   ) async {
@@ -220,9 +252,11 @@ class MemoFormScreen extends HookConsumerWidget {
       final parsedPage = type != MemoType.review && page.trim().isNotEmpty
           ? int.tryParse(page.trim())
           : null;
-      final trimmedSection =
-          type == MemoType.summary && section.trim().isNotEmpty
+      final trimmedSection = _usesSection(type) && section.trim().isNotEmpty
           ? section.trim()
+          : null;
+      final trimmedComment = type == MemoType.quote && comment.trim().isNotEmpty
+          ? comment.trim()
           : null;
 
       if (isEditing) {
@@ -233,6 +267,7 @@ class MemoFormScreen extends HookConsumerWidget {
             page: parsedPage,
             section: trimmedSection,
             isCompleted: type == MemoType.action ? isCompleted : null,
+            comment: trimmedComment,
           ),
         );
       } else {
@@ -243,6 +278,7 @@ class MemoFormScreen extends HookConsumerWidget {
           page: parsedPage,
           section: trimmedSection,
           isCompleted: type == MemoType.action ? isCompleted : null,
+          comment: trimmedComment,
         );
       }
 

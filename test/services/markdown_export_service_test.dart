@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:archive/archive.dart';
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
+import 'package:book_manager/models/book_memo.dart';
 import 'package:book_manager/services/markdown_export_service.dart';
 import 'package:book_manager/utils/markdown_template.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -161,11 +162,23 @@ void main() {
 
     test('メモは種類・ページ・章・日付を見出しにし、本文の改行はそのまま残す', () {
       expect(markdown, contains('### メモ'));
+      expect(markdown, contains('#### 感想（2026/12/02）\n\n1行目\n2行目'));
+    });
+
+    test('引用は > の引用にし、ページ・章は見出しではなく引用の最後に書く', () {
+      // comment の列が無い（古いバックアップの）引用も、引用文だけで書ける
       expect(
         markdown,
-        contains('#### フレーズ（p.123・下 先生と遺書・2026/12/03）\n\n向上心のないものは馬鹿だ'),
+        contains(
+          '#### 引用（2026/12/03）\n\n'
+          '> 向上心のないものは馬鹿だ\n>\n> ― p.123（下 先生と遺書）\n',
+        ),
       );
-      expect(markdown, contains('1行目\n2行目'));
+    });
+
+    test('AI 向けの説明に、引用とコメントの見分け方を書く', () {
+      expect(markdown, contains('種類（引用・要約・感想など）'));
+      expect(markdown, contains('> の中が本の文、その後に続く文が自分のコメント'));
     });
 
     test('本が無くても見出しは書ける', () {
@@ -363,7 +376,11 @@ void main() {
       );
       expect(note, contains('- 進み具合: 120 / 320ページ（37%）'));
       expect(note, contains('- 購入: 電子書籍・Kindle・2026-11-30・¥0'));
-      expect(note, contains('## フレーズ（p.123）\n\n向上心のないものは馬鹿だ'));
+      expect(
+        note,
+        contains('## 引用\n\n> 向上心のないものは馬鹿だ\n>\n> ― p.123（下 先生と遺書）\n'),
+      );
+      expect(note, contains('## 感想\n\n1行目\n2行目'));
       // 未設定の項目の行は出さない
       expect(note, isNot(contains('completed_at')));
     });
@@ -386,6 +403,107 @@ void main() {
       expect(single, startsWith('# 本棚の記録（Tsundoku から書き出し）'));
       expect(single, endsWith('\n# 三四郎\n\n# こころ\n'));
       expect(single, isNot(contains('- 著者: 夏目漱石')));
+    });
+  });
+
+  group('引用', () {
+    final created = DateTime(2026, 12, 3);
+    BookMemo quote({
+      String content = '向上心のないものは馬鹿だ',
+      int? page,
+      String? section,
+      String? comment,
+      MemoType type = MemoType.quote,
+    }) => BookMemo(
+      id: 1,
+      bookId: 'a',
+      type: type,
+      content: content,
+      page: page,
+      section: section,
+      comment: comment,
+      createdAt: created,
+      updatedAt: created,
+    );
+    MarkdownBookEntry entryOf(BookMemo memo) => MarkdownBookEntry(
+      book: Book(
+        id: 'a',
+        title: 'こころ',
+        author: '夏目漱石',
+        status: ReadingStatus.reading,
+        createdAt: created,
+      ),
+      memos: [memo],
+    );
+
+    test('コメントは引用のあとに空行をはさんで書く（複数行の引用は各行に >）', () {
+      final entry = entryOf(
+        quote(
+          content: '精神的に\n\n向上心のないものは馬鹿だ',
+          page: 123,
+          comment: '先生に返ってくる言葉\n2行目',
+        ),
+      );
+      const expected =
+          '> 精神的に\n>\n> 向上心のないものは馬鹿だ\n>\n> ― p.123\n\n先生に返ってくる言葉\n2行目\n';
+
+      expect(
+        MarkdownExportService.buildSingleFile([entry], now: created),
+        contains('#### 引用（2026/12/03）\n\n$expected'),
+      );
+      expect(
+        MarkdownExportService.buildBookNote(entry),
+        contains('### 引用（2026/12/03）\n\n$expected'),
+      );
+    });
+
+    test('ページも章も無ければ、出どころの行は書かない', () {
+      final note = MarkdownExportService.buildBookNote(entryOf(quote()));
+      expect(note, contains('### 引用（2026/12/03）\n\n> 向上心のないものは馬鹿だ\n'));
+      expect(note, isNot(contains('―')));
+    });
+
+    test('章だけなら「― 章」', () {
+      final note = MarkdownExportService.buildBookNote(
+        entryOf(quote(section: ' 第3章 ')),
+      );
+      expect(note, contains('> 向上心のないものは馬鹿だ\n>\n> ― 第3章\n'));
+    });
+
+    test('テンプレートに引用の値を渡す（引用でなければコメントも渡さない）', () {
+      final context = MarkdownExportService.templateContext(
+        entryOf(quote(page: 5, section: '序章', comment: ' 考え ')),
+      );
+      final memo = (context['memos']! as List).single as Map<String, Object?>;
+      expect(memo['quote'], isTrue);
+      expect(memo['comment'], '考え');
+      expect(memo['quote_block'], '> 向上心のないものは馬鹿だ\n>\n> ― p.5（序章）');
+
+      final note = MarkdownExportService.templateContext(
+        entryOf(quote(type: MemoType.note, comment: '残っていた値')),
+      );
+      final noteMemo = (note['memos']! as List).single as Map<String, Object?>;
+      expect(noteMemo['quote'], isFalse);
+      expect(noteMemo['comment'], isNull);
+      expect(noteMemo['quote_block'], isNull);
+    });
+
+    test('標準のテンプレート: 引用は > の引用とコメント、ほかのメモは本文', () {
+      final template = MarkdownTemplate.parse(
+        MarkdownExportService.defaultTemplate,
+      );
+      final quoted = MarkdownExportService.renderBook(
+        template,
+        entryOf(quote(page: 5, comment: '考え')),
+      );
+      expect(quoted, contains('## 引用\n\n> 向上心のないものは馬鹿だ\n>\n> ― p.5\n\n考え\n'));
+
+      final note = MarkdownExportService.renderBook(
+        template,
+        entryOf(quote(type: MemoType.note, content: 'ふつうのメモ', page: 9)),
+      );
+      expect(note, contains('## 読書メモ（p.9）\n\nふつうのメモ\n'));
+      expect(note, isNot(contains('>')));
     });
   });
 }
