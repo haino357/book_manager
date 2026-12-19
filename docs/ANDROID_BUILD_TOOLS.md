@@ -37,8 +37,8 @@ plugins {
 
 **ファイル**: `android/app/build.gradle`
 
-- `namespace`: com.book_manager.book_manager
-- `applicationId`: com.book_manager.book_manager
+- `namespace`: io.github.haino357.tsundoku
+- `applicationId`: io.github.haino357.tsundoku
 - `compileSdk`: Flutter SDK に依存
 - `minSdk`: Flutter SDK に依存
 - `targetSdk`: Flutter SDK に依存
