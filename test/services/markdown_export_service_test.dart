@@ -1,9 +1,11 @@
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/book_memo.dart';
+import 'package:book_manager/models/memo_image.dart';
 import 'package:book_manager/services/markdown_export_service.dart';
 import 'package:book_manager/utils/markdown_template.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -504,6 +506,160 @@ void main() {
       );
       expect(note, contains('## 読書メモ（p.9）\n\nふつうのメモ\n'));
       expect(note, isNot(contains('>')));
+    });
+  });
+
+  group('メモの写真', () {
+    final created = DateTime(2026, 12, 3);
+    MemoImage image(int order, String name) => MemoImage(
+      id: order + 1,
+      memoId: 1,
+      fileName: name,
+      sortOrder: order,
+      createdAt: created,
+    );
+    MarkdownBookEntry entryOf({String content = '図のメモ'}) => MarkdownBookEntry(
+      book: Book(
+        id: 'a',
+        title: 'こころ',
+        author: '夏目漱石',
+        status: ReadingStatus.reading,
+        createdAt: created,
+      ),
+      memos: [
+        BookMemo(
+          id: 1,
+          bookId: 'a',
+          type: MemoType.note,
+          content: content,
+          images: [image(0, 'p1.jpg'), image(1, 'p2.jpg')],
+          createdAt: created,
+          updatedAt: created,
+        ),
+      ],
+    );
+
+    test('表のデータから、メモに写真を並び順どおりに付ける', () {
+      final entries = MarkdownExportService.entriesFromTables({
+        'books': [
+          {'id': 'a', 'title': 'こころ', 'status': 2, 'created_at': 0},
+        ],
+        'book_memos': [
+          {
+            'id': 1,
+            'book_id': 'a',
+            'type': 0,
+            'content': 'x',
+            'created_at': 0,
+            'updated_at': 0,
+          },
+        ],
+        'memo_images': [
+          {
+            'id': 1,
+            'memo_id': 1,
+            'path': 'second.jpg',
+            'sort_order': 1,
+            'created_at': 0,
+          },
+          {
+            'id': 2,
+            'memo_id': 1,
+            'path': 'first.jpg',
+            'sort_order': 0,
+            'created_at': 0,
+          },
+        ],
+      });
+
+      final memo = entries.single.memos.single;
+      expect(memo.images.map((i) => i.fileName), ['first.jpg', 'second.jpg']);
+      expect(MarkdownExportService.imageFileNames(entries), {
+        'first.jpg',
+        'second.jpg',
+      });
+    });
+
+    test('1冊1ファイルでは ![](images/…) で写真を表示する', () {
+      final note = MarkdownExportService.buildBookNote(entryOf());
+      expect(
+        note,
+        contains(
+          '### 読書メモ（2026/12/03）\n\n図のメモ\n\n'
+          '![](images/p1.jpg)\n![](images/p2.jpg)\n',
+        ),
+      );
+    });
+
+    test('写真だけのメモは、本文の代わりに写真だけを書く', () {
+      final note = MarkdownExportService.buildBookNote(entryOf(content: ''));
+      expect(
+        note,
+        contains(
+          '### 読書メモ（2026/12/03）\n\n![](images/p1.jpg)\n![](images/p2.jpg)\n',
+        ),
+      );
+    });
+
+    test('1つのファイルには写真を入れず、枚数だけを書く', () {
+      final markdown = MarkdownExportService.buildSingleFile([
+        entryOf(),
+      ], now: created);
+      expect(markdown, contains('#### 読書メモ（2026/12/03）\n\n図のメモ\n\n（写真 2枚）\n'));
+      expect(markdown, isNot(contains('![](')));
+      expect(markdown, contains('「（写真 N枚）」はメモに写真を付けていることを示します'));
+    });
+
+    test('ZIP では写真を books/images/ に入れる', () {
+      final bytes = MarkdownExportService.buildZip(
+        [entryOf()],
+        images: {
+          'p1.jpg': Uint8List.fromList([1]),
+          'p2.jpg': Uint8List.fromList([2]),
+        },
+      );
+      final archive = ZipDecoder().decodeBytes(bytes);
+      expect(
+        archive.files.map((f) => f.name),
+        containsAll([
+          'books/こころ.md',
+          'books/images/p1.jpg',
+          'books/images/p2.jpg',
+        ]),
+      );
+      expect(archive.findFile('books/images/p2.jpg')!.content, [2]);
+    });
+
+    test('テンプレート: 1冊1ファイルでは images、どちらでも image_count を渡す', () {
+      Map<String, Object?> memoOf(Map<String, Object?> context) =>
+          (context['memos']! as List).single as Map<String, Object?>;
+
+      final perBook = memoOf(MarkdownExportService.templateContext(entryOf()));
+      expect(perBook['images'], '![](images/p1.jpg)\n![](images/p2.jpg)');
+      expect(perBook['image_count'], 2);
+
+      final single = memoOf(
+        MarkdownExportService.templateContext(entryOf(), embedImages: false),
+      );
+      expect(single['images'], isNull);
+      expect(single['image_count'], 2);
+
+      // 標準のテンプレートは、本文のあとに写真を続ける
+      final note = MarkdownExportService.renderBook(
+        MarkdownTemplate.parse(MarkdownExportService.defaultTemplate),
+        entryOf(),
+      );
+      expect(
+        note,
+        contains('図のメモ\n\n![](images/p1.jpg)\n![](images/p2.jpg)\n'),
+      );
+      // 1つのファイルに自分のテンプレートで書くときは、写真を参照しない
+      final singleFile = MarkdownExportService.buildSingleFile(
+        [entryOf()],
+        now: created,
+        template: MarkdownTemplate.parse(MarkdownExportService.defaultTemplate),
+      );
+      expect(singleFile, isNot(contains('![](')));
     });
   });
 }

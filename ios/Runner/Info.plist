@@ -27,7 +27,9 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSCameraUsageDescription</key>
-	<string>本の裏表紙のバーコード（ISBN）を読み取って、本を登録するためにカメラを使います。</string>
+	<string>本の裏表紙のバーコード（ISBN）を読み取って本を登録するためと、本のページやノートを撮ってメモに付けるためにカメラを使います。</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>写真ライブラリの写真を選んでメモに付けるために使います。選んだ写真は端末の中だけに保存します。</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

@@ -5,6 +5,7 @@ import 'package:archive/archive.dart';
 import 'package:book_manager/database/database_helper.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/book_memo.dart';
+import 'package:book_manager/models/memo_image.dart';
 import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/models/reading_history.dart';
 import 'package:book_manager/models/reading_log.dart';
@@ -82,6 +83,7 @@ class MarkdownExportService {
     MarkdownExportFormat format, {
     required DateTime now,
     MarkdownTemplate? template,
+    Map<String, Uint8List> images = const {},
   }) {
     final stamp = _fileStamp(now);
     return switch (format) {
@@ -94,7 +96,7 @@ class MarkdownExportService {
       ),
       MarkdownExportFormat.perBookZip => MarkdownExportFile(
         fileName: 'tsundoku-books-$stamp.zip',
-        bytes: buildZip(entries, template: template),
+        bytes: buildZip(entries, template: template, images: images),
         mimeType: 'application/zip',
       ),
     };
@@ -117,10 +119,17 @@ class MarkdownExportService {
         (tagsByBook[row['book_id']! as String] ??= []).add(tag);
       }
     }
+    final imagesByMemo = <int, List<MemoImage>>{};
+    for (final row in rows(DatabaseHelper.memoImagesTable)) {
+      final image = MemoImage.fromMap(Map<String, dynamic>.from(row));
+      (imagesByMemo[image.memoId] ??= []).add(image);
+    }
     final memosByBook = <String, List<BookMemo>>{};
     for (final row in rows(DatabaseHelper.bookMemosTable)) {
       final memo = BookMemo.fromMap(Map<String, dynamic>.from(row));
-      (memosByBook[memo.bookId] ??= []).add(memo);
+      final images = (imagesByMemo[memo.id] ?? [])
+        ..sort((a, b) => a.sortOrder.compareTo(b.sortOrder));
+      (memosByBook[memo.bookId] ??= []).add(memo.copyWith(images: images));
     }
     final purchasesByBook = <String, List<PurchaseInfo>>{};
     for (final row in rows(DatabaseHelper.purchaseInfoTable)) {
@@ -200,14 +209,20 @@ class MarkdownExportService {
       )
       ..writeln('- 評価は5段階（数が大きいほど高評価）')
       ..writeln('- 「メモ」は読みながら書き留めたもので、種類（引用・要約・感想など）とページを付けています')
-      ..writeln('- 「引用」は本の文をそのまま書き写したもので、> の中が本の文、その後に続く文が自分のコメントです');
+      ..writeln('- 「引用」は本の文をそのまま書き写したもので、> の中が本の文、その後に続く文が自分のコメントです')
+      ..writeln('- 「（写真 N枚）」はメモに写真を付けていることを示します（写真はこのファイルには入っていません）');
 
     for (final entry in entries) {
       if (template != null) {
         // 自分のテンプレートは --- を含むことがあるため、区切りは空行だけにする
         buffer
           ..writeln()
-          ..write(_ensureTrailingNewline(renderBook(template, entry)));
+          ..write(
+            _ensureTrailingNewline(
+              // 1つのファイルには写真を入れないため、写真は参照しない
+              renderBook(template, entry, embedImages: false),
+            ),
+          );
       } else {
         buffer
           ..writeln()
@@ -281,7 +296,7 @@ class MarkdownExportService {
           ..writeln()
           ..writeln('#### ${_memoHeading(memo)}')
           ..writeln()
-          ..writeln(_memoBody(memo));
+          ..writeln(_memoSection(memo, embedImages: false));
       }
     }
   }
@@ -291,9 +306,13 @@ class MarkdownExportService {
   // ---------------------------------------------------------------------------
 
   /// 1冊ずつの Markdown を ZIP にまとめる（Obsidian などのメモアプリ用）
+  ///
+  /// メモの写真は [images]（ファイル名と中身）を books/images/ に入れ、
+  /// ノートから `![](images/…)` で参照する（Obsidian で表示できる）。
   static Uint8List buildZip(
     List<MarkdownBookEntry> entries, {
     MarkdownTemplate? template,
+    Map<String, Uint8List> images = const {},
   }) {
     final archive = Archive();
     for (final MapEntry(key: name, value: content) in buildPerBookFiles(
@@ -302,8 +321,27 @@ class MarkdownExportService {
     ).entries) {
       archive.addFile(ArchiveFile.string('books/$name', content));
     }
+    for (final MapEntry(key: name, value: bytes) in images.entries) {
+      archive.addFile(
+        ArchiveFile.noCompress(
+          'books/$imagesFolder/$name',
+          bytes.length,
+          bytes,
+        ),
+      );
+    }
     return ZipEncoder().encodeBytes(archive);
   }
+
+  /// 1冊1ファイルの ZIP の中で、写真を入れるフォルダ（ノートからの相対パス）
+  static const imagesFolder = 'images';
+
+  /// 書き出す本のメモに付いている写真のファイル名
+  static Set<String> imageFileNames(List<MarkdownBookEntry> entries) => {
+    for (final entry in entries)
+      for (final memo in entry.memos)
+        for (final image in memo.images) image.fileName,
+  };
 
   /// 1冊ずつの Markdown を作る（キーはファイル名）
   static Map<String, String> buildPerBookFiles(
@@ -479,7 +517,7 @@ class MarkdownExportService {
           ..writeln()
           ..writeln('### ${_memoHeading(memo)}')
           ..writeln()
-          ..writeln(_memoBody(memo));
+          ..writeln(_memoSection(memo, embedImages: true));
       }
     }
     return _normalizeNewlines(buffer.toString());
@@ -490,15 +528,24 @@ class MarkdownExportService {
   // ---------------------------------------------------------------------------
 
   /// 1冊分をテンプレートで書く
-  static String renderBook(MarkdownTemplate template, MarkdownBookEntry entry) {
-    return template.render(templateContext(entry));
+  ///
+  /// [embedImages] が true なら、メモの写真を `![](images/…)` で参照する（1冊1ファイルの ZIP）。
+  static String renderBook(
+    MarkdownTemplate template,
+    MarkdownBookEntry entry, {
+    bool embedImages = true,
+  }) {
+    return template.render(templateContext(entry, embedImages: embedImages));
   }
 
   /// テンプレートに渡す1冊分の値
   ///
   /// 未設定の項目は null にする（`{{#name}}…{{/name}}` で「あるときだけ」書けるように）。
   /// 項目の一覧は [MarkdownTemplateFields] にまとめている。
-  static Map<String, Object?> templateContext(MarkdownBookEntry entry) {
+  static Map<String, Object?> templateContext(
+    MarkdownBookEntry entry, {
+    bool embedImages = true,
+  }) {
     final book = entry.book;
     String? date(DateTime? value) => value == null ? null : _isoDate(value);
     final isReading = book.status == ReadingStatus.reading;
@@ -537,9 +584,14 @@ class MarkdownExportService {
                 ? _nonEmpty(memo.comment)
                 : null,
             'quote': memo.type == MemoType.quote,
-            'quote_block': memo.type == MemoType.quote
+            'quote_block':
+                memo.type == MemoType.quote && memo.content.trim().isNotEmpty
                 ? _quoteBlock(memo)
                 : null,
+            'images': embedImages && memo.images.isNotEmpty
+                ? _imageLinks(memo)
+                : null,
+            'image_count': memo.images.isEmpty ? null : memo.images.length,
           },
       ],
       'purchases': [
@@ -621,6 +673,10 @@ tags:
 
 {{comment}}
 {{/comment}}
+{{#images}}
+
+{{images}}
+{{/images}}
 {{/memos}}
 ''';
 
@@ -677,16 +733,28 @@ tags:
     return '${memo.type.displayName}$done（${parts.join('・')}）';
   }
 
-  /// メモの本文（引用は > の引用とコメントにする）
-  static String _memoBody(BookMemo memo) {
-    if (memo.type != MemoType.quote) {
-      return memo.content.trim();
-    }
-    final comment = _nonEmpty(memo.comment);
-    return comment == null
-        ? _quoteBlock(memo)
-        : '${_quoteBlock(memo)}\n\n${_normalizeNewlines(comment)}';
+  /// メモの本文と写真
+  ///
+  /// 引用は > の引用とコメントにする。写真は [embedImages] なら `![](images/…)` で参照し、
+  /// そうでなければ枚数だけを書く（写真を付けていれば本文は空のこともある）。
+  static String _memoSection(BookMemo memo, {required bool embedImages}) {
+    final content = memo.content.trim();
+    final comment = memo.type == MemoType.quote
+        ? _nonEmpty(memo.comment)
+        : null;
+    return [
+      if (content.isNotEmpty)
+        memo.type == MemoType.quote ? _quoteBlock(memo) : content,
+      if (comment != null) _normalizeNewlines(comment),
+      if (memo.images.isNotEmpty)
+        embedImages ? _imageLinks(memo) : '（写真 ${memo.images.length}枚）',
+    ].join('\n\n');
   }
+
+  /// 写真を参照する Markdown（1枚1行）
+  static String _imageLinks(BookMemo memo) =>
+      [for (final image in memo.images) '![]($imagesFolder/${image.fileName})']
+          .join('\n');
 
   /// 引用文を > の引用にし、ページ・章があれば「― p.123（第3章）」を続ける
   static String _quoteBlock(BookMemo memo) {
@@ -827,6 +895,8 @@ abstract final class MarkdownTemplateFields {
         MarkdownTemplateField('comment'),
         MarkdownTemplateField('quote'),
         MarkdownTemplateField('quote_block'),
+        MarkdownTemplateField('images'),
+        MarkdownTemplateField('image_count'),
       ],
     ),
     MarkdownTemplateField(

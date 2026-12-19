@@ -1,14 +1,22 @@
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:archive/archive.dart';
 
 import 'package:book_manager/database/database_helper.dart';
 import 'package:book_manager/models/backup_data.dart';
 import 'package:book_manager/services/backup_service.dart';
+import 'package:book_manager/services/memo_image_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
-/// 7種類のテーブル全てにデータを入れる
-Future<void> _insertSampleData(DatabaseHelper helper) async {
+/// 8種類のテーブル全てにデータを入れる（メモの画像のファイルも置く）
+Future<void> _insertSampleData(
+  DatabaseHelper helper,
+  MemoImageStorage storage,
+) async {
   await helper.insert({
     'id': 'b1',
     'title': 'こころ',
@@ -32,7 +40,7 @@ Future<void> _insertSampleData(DatabaseHelper helper) async {
     'started_at': 10,
     'completed_at': 20,
   });
-  await helper.insertMemo({
+  final memoId = await helper.insertMemo({
     'book_id': 'b1',
     'type': 1,
     'content': '私は淋しい人間です\n改行を含むメモ, カンマも',
@@ -42,6 +50,14 @@ Future<void> _insertSampleData(DatabaseHelper helper) async {
     'created_at': 30,
     'updated_at': 31,
   });
+  await storage.writeAll({
+    'page.jpg': Uint8List.fromList([1, 2, 3]),
+    'note.jpg': Uint8List.fromList([4, 5]),
+  });
+  await helper.replaceMemoImages(memoId, [
+    'page.jpg',
+    'note.jpg',
+  ], createdAt: 32);
   await helper.insertReadingLog({
     'date': 40,
     'book_id': 'b1',
@@ -68,6 +84,7 @@ void main() {
   late Directory tempDir;
   late DatabaseHelper helper;
   late BackupService service;
+  late MemoImageStorage storage;
 
   setUpAll(() async {
     sqfliteFfiInit();
@@ -86,7 +103,9 @@ void main() {
     dbPath = join(await getDatabasesPath(), 'book_manager.db');
     await deleteDatabase(dbPath);
     helper = DatabaseHelper();
-    service = BackupService();
+    final imageBase = await tempDir.createTemp('images');
+    storage = MemoImageStorage(baseDirectory: () async => imageBase);
+    service = BackupService(imageStorage: storage);
   });
 
   tearDown(() async {
@@ -94,24 +113,41 @@ void main() {
     await deleteDatabase(dbPath);
   });
 
-  /// DB を消して、新しい端末と同じ空の状態にする
+  /// DB と画像を消して、新しい端末と同じ空の状態にする
   Future<void> startFreshDevice() async {
     await DatabaseHelper.resetForTest();
     await deleteDatabase(dbPath);
+    await storage.removeUnused({});
   }
 
-  test('書き出したファイルを新しい端末で復元すると、全てのデータが元どおりになる', () async {
-    await _insertSampleData(helper);
+  /// 画像のフォルダにあるファイルの名前と中身
+  Future<Map<String, List<int>>> imageFiles() async {
+    final dir = await storage.directory();
+    return {
+      for (final file in dir.listSync().whereType<File>())
+        file.uri.pathSegments.last: file.readAsBytesSync(),
+    };
+  }
+
+  test('書き出したファイルを新しい端末で復元すると、全てのデータと画像が元どおりになる', () async {
+    await _insertSampleData(helper, storage);
     final before = await helper.queryAllTablesForBackup();
-    final json = (await service.createBackup(
-      appVersion: '1.0.0',
-      now: DateTime(2026, 12, 18),
-    )).toJson();
+    final file = BackupService.encode(
+      await service.createBackup(
+        appVersion: '1.0.0',
+        now: DateTime(2026, 12, 18),
+      ),
+    );
 
     await startFreshDevice();
     expect(await helper.queryAll(), isEmpty);
-    await service.restore(service.parse(json));
+    expect(await imageFiles(), isEmpty);
+    await service.restore(service.decode(file));
 
+    expect(await imageFiles(), {
+      'page.jpg': [1, 2, 3],
+      'note.jpg': [4, 5],
+    });
     final after = await helper.queryAllTablesForBackup();
     expect(after, before);
     expect(after['book_memos']!.single['comment'], '引用に付けたコメント');
@@ -133,7 +169,7 @@ void main() {
   });
 
   test('復元すると今のデータは消え、バックアップの内容だけになる', () async {
-    await _insertSampleData(helper);
+    await _insertSampleData(helper, storage);
     final json = (await service.createBackup(appVersion: '1.0.0')).toJson();
     await helper.insert({
       'id': 'b3',
@@ -153,7 +189,7 @@ void main() {
   });
 
   test('復元後に追加したメモ・タグの ID が、復元したものと重ならない', () async {
-    await _insertSampleData(helper);
+    await _insertSampleData(helper, storage);
     final json = (await service.createBackup(appVersion: '1.0.0')).toJson();
     await startFreshDevice();
     await service.restore(service.parse(json));
@@ -170,9 +206,10 @@ void main() {
     expect(tagId, greaterThan(2));
   });
 
-  test('途中で失敗したら、今のデータのまま残る', () async {
-    await _insertSampleData(helper);
+  test('途中で失敗したら、今のデータと画像のまま残る', () async {
+    await _insertSampleData(helper, storage);
     final before = await helper.queryAllTablesForBackup();
+    final imagesBefore = await imageFiles();
     // 存在しない本のメモ（外部キー違反）を含むバックアップ
     final broken = BackupData(
       formatVersion: 1,
@@ -197,6 +234,7 @@ void main() {
     await expectLater(service.restore(broken), throwsA(anything));
 
     expect(await helper.queryAllTablesForBackup(), before);
+    expect(await imageFiles(), imagesBefore);
   });
 
   test('古いバージョンのバックアップ（列やテーブルが足りない）も復元でき、初期値が入る', () async {
@@ -265,7 +303,84 @@ void main() {
   test('ファイル名に書き出した日時を入れる', () {
     expect(
       BackupService.fileName(DateTime(2026, 1, 2, 3, 4)),
-      'tsundoku-backup-20260102-0304.json',
+      'tsundoku-backup-20260102-0304.zip',
     );
+  });
+
+  group('ファイルの形', () {
+    BackupData backupOf({Map<String, Uint8List> images = const {}}) =>
+        BackupData(
+          formatVersion: 1,
+          databaseVersion: DatabaseHelper.databaseVersion,
+          appVersion: '1.0.0',
+          exportedAt: DateTime.utc(2026, 12, 20),
+          tables: const {
+            'books': [
+              {'id': 'b1', 'title': 'こころ', 'status': 2, 'created_at': 0},
+            ],
+          },
+          images: images,
+        );
+
+    test('ZIP に backup.json と memo_images/ の画像を入れる', () {
+      final bytes = BackupService.encode(
+        backupOf(
+          images: {
+            'a.jpg': Uint8List.fromList([9]),
+          },
+        ),
+      );
+      final archive = ZipDecoder().decodeBytes(bytes);
+
+      expect(archive.files.map((f) => f.name), [
+        'backup.json',
+        'memo_images/a.jpg',
+      ]);
+      final json = utf8.decode(archive.findFile('backup.json')!.content);
+      expect(jsonDecode(json), containsPair('format', 'tsundoku-backup'));
+    });
+
+    test('前の形の JSON のバックアップも読める', () {
+      final backup = service.decode(utf8.encode(backupOf().toJson()));
+      expect(backup.countOf('books'), 1);
+      expect(backup.images, isEmpty);
+    });
+
+    test('読めないファイルは理由ごとにエラーにする', () {
+      Matcher error(BackupFormatError kind) => throwsA(
+        isA<BackupFormatException>().having((e) => e.error, 'error', kind),
+      );
+      // 文字として読めない
+      expect(
+        () => service.decode([0xff, 0xfe, 0x00]),
+        error(BackupFormatError.notJson),
+      );
+      // backup.json の入っていない ZIP
+      final other = ZipEncoder().encodeBytes(
+        Archive()..addFile(ArchiveFile.string('readme.txt', 'x')),
+      );
+      expect(() => service.decode(other), error(BackupFormatError.notBackup));
+    });
+
+    test('画像のフォルダの外を指す名前のファイルは読み込まない', () {
+      final archive = Archive()
+        ..addFile(ArchiveFile.string('backup.json', backupOf().toJson()))
+        ..addFile(ArchiveFile.bytes('memo_images/ok.jpg', [1]))
+        ..addFile(ArchiveFile.bytes('memo_images/../evil.jpg', [2]))
+        ..addFile(ArchiveFile.bytes('other/x.jpg', [3]));
+
+      final backup = service.decode(ZipEncoder().encodeBytes(archive));
+
+      expect(backup.images.keys, ['ok.jpg']);
+    });
+
+    test('画像の無いバックアップ（前の形の JSON）で復元すると、今の画像は消える', () async {
+      await _insertSampleData(helper, storage);
+
+      await service.restore(service.decode(utf8.encode(backupOf().toJson())));
+
+      expect(await imageFiles(), isEmpty);
+      expect(await helper.queryAllMemoImageFileNames(), isEmpty);
+    });
   });
 }

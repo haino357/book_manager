@@ -1,10 +1,14 @@
+import 'dart:io';
+
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/book_memo.dart';
+import 'package:book_manager/models/memo_image.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
+import 'package:book_manager/widgets/memo_image_thumbnail.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -33,6 +37,7 @@ BookMemo _memo(
   String? section,
   bool? isCompleted,
   String? comment,
+  List<String> images = const [],
 }) {
   return BookMemo(
     id: id,
@@ -43,6 +48,16 @@ BookMemo _memo(
     section: section,
     isCompleted: isCompleted,
     comment: comment,
+    images: [
+      for (final (i, name) in images.indexed)
+        MemoImage(
+          id: i + 1,
+          memoId: id,
+          fileName: name,
+          sortOrder: i,
+          createdAt: DateTime(2026),
+        ),
+    ],
     createdAt: DateTime(2026),
     updatedAt: DateTime(2026),
   );
@@ -59,6 +74,9 @@ Future<void> _pumpDetail(WidgetTester tester, List<BookMemo> memos) async {
         bookMemosProvider(_book.id).overrideWith((ref) async => memos),
         readingHistoriesProvider(_book.id).overrideWith((ref) async => []),
         purchaseInfosProvider(_book.id).overrideWith((ref) async => []),
+        memoImageDirectoryProvider.overrideWith(
+          (ref) async => Directory.systemTemp,
+        ),
       ],
       child: MaterialApp(home: BookDetailScreen(bookId: _book.id)),
     ),
@@ -189,5 +207,32 @@ void main() {
     );
     expect(chip.selected, isTrue);
     expect(find.text(AppStrings.memoCommentLabel), findsOneWidget);
+  });
+
+  testWidgets('写真の付いたメモはサムネイルを出し、タップで全画面に開く', (tester) async {
+    await _pumpDetail(tester, [
+      _memo(1, MemoType.note, '', images: ['a.jpg', 'b.jpg']),
+      _memo(2, MemoType.quote, '一文', images: ['c.jpg']),
+    ]);
+
+    // 写真だけのメモは、空の本文を出さない
+    expect(find.byType(MemoImageStrip), findsNWidgets(2));
+    expect(find.bySemanticsLabel(AppStrings.memoImageOpen(2)), findsOneWidget);
+
+    await tester.tap(find.bySemanticsLabel(AppStrings.memoImageOpen(2)));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(MemoImageViewer), findsOneWidget);
+    expect(find.text(AppStrings.memoImagePosition(2, 2)), findsOneWidget);
+    expect(find.byType(InteractiveViewer), findsOneWidget);
+
+    // 左右にめくれる
+    await tester.fling(find.byType(PageView), const Offset(600, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text(AppStrings.memoImagePosition(1, 2)), findsOneWidget);
+
+    await tester.tap(find.byTooltip(AppStrings.close));
+    await tester.pumpAndSettle();
+    expect(find.byType(MemoImageViewer), findsNothing);
   });
 }

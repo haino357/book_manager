@@ -2,6 +2,7 @@ import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/reading_history.dart';
 import 'package:book_manager/models/shelf_entry.dart';
 import 'package:book_manager/providers/auto_reading_log_provider.dart';
+import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/providers/book_sort_provider.dart';
 import 'package:book_manager/providers/shelf_settings_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
@@ -154,6 +155,12 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     await historyRepository.deleteHistoriesByBookId(id);
     await repository.deleteBook(id);
     _log.info('本を削除（$id）');
+    // メモは本と一緒に消えるので、メモに付けていた画像のファイルも消す
+    try {
+      await ref.read(bookMemoRepositoryProvider).cleanUpImageFiles();
+    } catch (e, stackTrace) {
+      _log.error('本を消したあとのメモの画像の片付けに失敗', e, stackTrace);
+    }
     ref.invalidateSelf();
     // 本とタグの紐付けも削除されるため、タグの冊数と絞り込みを取り直す
     ref
