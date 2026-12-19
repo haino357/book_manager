@@ -121,6 +121,21 @@ void main() {
     expect(find.text('購入した'), findsNothing);
   });
 
+  testWidgets('「積読に移しました」は「購入情報を記録」を押さなくても時間がたつと消える', (
+    WidgetTester tester,
+  ) async {
+    await _pumpDetail(tester, _book(status: ReadingStatus.wishlist));
+
+    await tester.tap(find.text('購入した'));
+    await tester.pumpAndSettle();
+    expect(find.text('購入情報を記録'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 7));
+    await tester.pumpAndSettle();
+
+    expect(find.text('積読に移しました'), findsNothing);
+  });
+
   testWidgets('未購入以外の本には「購入した」ボタンを出さない', (WidgetTester tester) async {
     await _pumpDetail(tester, _book());
 

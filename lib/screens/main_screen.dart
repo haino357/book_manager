@@ -3,6 +3,7 @@ import 'package:book_manager/screens/home_screen.dart';
 import 'package:book_manager/screens/reading_calendar_screen.dart';
 import 'package:book_manager/screens/settings_screen.dart';
 import 'package:book_manager/screens/statistics_screen.dart';
+import 'package:book_manager/widgets/auto_reading_log_listener.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,7 +31,11 @@ class MainScreen extends HookConsumerWidget {
       ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: selectedIndex.value,
-        onDestinationSelected: (index) => selectedIndex.value = index,
+        onDestinationSelected: (index) {
+          // タブを移ったら、自動記録のバナー（取り消す付き）を消す
+          ref.read(autoReadingLogBannerProvider).dismiss();
+          selectedIndex.value = index;
+        },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.library_books_outlined),

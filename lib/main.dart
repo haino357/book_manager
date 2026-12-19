@@ -86,6 +86,8 @@ class BookManagerApp extends ConsumerWidget {
       darkTheme: buildAppTheme(Brightness.dark),
       themeMode: ref.watch(themeModeProvider),
       navigatorKey: _navigatorKey,
+      // 画面を移ったら、自動記録のバナー（取り消す付き）を消す
+      navigatorObservers: [ref.watch(autoReadingLogBannerObserverProvider)],
       home: const _AppHome(),
       // 本の更新から読書記録を自動で付けたことを、どの画面でも知らせる。
       // ホーム画面のウィジェットも最新に保つ

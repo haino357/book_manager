@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:book_manager/models/reading_log.dart';
 import 'package:book_manager/providers/auto_reading_log_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
@@ -30,7 +32,9 @@ void main() {
   late ProviderContainer container;
   late _FakeReadingLogRepository repository;
 
-  Future<void> pump(WidgetTester tester) async {
+  final navigatorKey = GlobalKey<NavigatorState>();
+
+  Future<void> pump(WidgetTester tester, {bool accessible = false}) async {
     repository = _FakeReadingLogRepository();
     container = ProviderContainer(
       overrides: [readingLogRepositoryProvider.overrideWithValue(repository)],
@@ -40,12 +44,28 @@ void main() {
       UncontrolledProviderScope(
         container: container,
         child: MaterialApp(
-          builder: (context, child) => AutoReadingLogListener(child: child!),
+          navigatorKey: navigatorKey,
+          navigatorObservers: [
+            container.read(autoReadingLogBannerObserverProvider),
+          ],
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(accessibleNavigation: accessible),
+            child: AutoReadingLogListener(child: child!),
+          ),
           home: const Scaffold(body: Text('本の詳細')),
         ),
       ),
     );
   }
+
+  /// 自動で1日分記録したことにする
+  void logged() {
+    container.read(autoReadingLogEventProvider.notifier).state =
+        AutoReadingLogEvent([_autoLog(7, DateTime(2026, 12, 18))]);
+  }
+
+  final banner = find.text('12/18の読書をカレンダーに記録しました');
 
   testWidgets('自動で記録したら日付と「取り消す」を出し、押すと記録を消す', (tester) async {
     await pump(tester);
@@ -73,5 +93,105 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('読書をカレンダーに2日分記録しました'), findsOneWidget);
+  });
+
+  testWidgets('表示時間がたつと消え、記録は残る', (tester) async {
+    await pump(tester);
+    logged();
+    await tester.pumpAndSettle();
+    expect(banner, findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    expect(banner, findsOneWidget, reason: '取り消す時間を残すため、すぐには消さない');
+    await tester.pump(const Duration(seconds: 2));
+    await tester.pumpAndSettle();
+
+    expect(banner, findsNothing);
+    expect(repository.deleted, isEmpty);
+  });
+
+  testWidgets('スクリーンリーダーなどを使っているときは、時間がたっても消さない', (tester) async {
+    await pump(tester, accessible: true);
+    logged();
+    await tester.pumpAndSettle();
+
+    await tester.pump(const Duration(seconds: 30));
+    await tester.pumpAndSettle();
+
+    expect(banner, findsOneWidget);
+  });
+
+  testWidgets('別の画面を開いたり戻ったりすると消える', (tester) async {
+    await pump(tester);
+
+    // 開く
+    logged();
+    await tester.pumpAndSettle();
+    unawaited(
+      navigatorKey.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('別の本')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(banner, findsNothing);
+
+    // 戻る
+    logged();
+    await tester.pumpAndSettle();
+    expect(banner, findsOneWidget);
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+    expect(banner, findsNothing);
+    expect(repository.deleted, isEmpty);
+  });
+
+  testWidgets('保存してすぐ前の画面に戻ったときは、出したばかりのバナーを消さない', (tester) async {
+    await pump(tester);
+    unawaited(
+      navigatorKey.currentState!.push(
+        MaterialPageRoute<void>(
+          builder: (_) => const Scaffold(body: Text('本の編集')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // 保存（記録が付く）→ すぐ戻る
+    logged();
+    navigatorKey.currentState!.pop();
+    await tester.pumpAndSettle();
+
+    expect(banner, findsOneWidget);
+  });
+
+  testWidgets('ダイアログを開いても消さない', (tester) async {
+    await pump(tester);
+    logged();
+    await tester.pumpAndSettle();
+
+    unawaited(
+      showDialog<void>(
+        context: navigatorKey.currentContext!,
+        builder: (_) => const AlertDialog(content: Text('ページを更新')),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(banner, findsOneWidget);
+  });
+
+  testWidgets('続けて記録したら新しいバナーに置き換える', (tester) async {
+    await pump(tester);
+    logged();
+    await tester.pumpAndSettle();
+
+    container.read(autoReadingLogEventProvider.notifier).state =
+        AutoReadingLogEvent([_autoLog(8, DateTime(2026, 12, 19))]);
+    await tester.pumpAndSettle();
+
+    expect(banner, findsNothing);
+    expect(find.text('12/19の読書をカレンダーに記録しました'), findsOneWidget);
   });
 }

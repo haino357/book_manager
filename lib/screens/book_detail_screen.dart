@@ -12,6 +12,7 @@ import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:book_manager/utils/series_guess.dart';
+import 'package:book_manager/widgets/action_snack_bar.dart';
 import 'package:book_manager/widgets/book_tags_section.dart';
 import 'package:book_manager/widgets/memo_image_thumbnail.dart';
 import 'package:book_manager/widgets/memo_quote_view.dart';
@@ -1004,12 +1005,11 @@ class BookDetailScreen extends ConsumerWidget {
     if (context.mounted) {
       // 続けて購入情報（購入日・購入先など）を記録できるようにする
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
+        actionSnackBar(
+          context,
           content: const Text(AppStrings.movedToTsundoku),
-          action: SnackBarAction(
-            label: AppStrings.recordPurchaseInfo,
-            onPressed: () => unawaited(openPurchaseInfoForm(context, book.id)),
-          ),
+          actionLabel: AppStrings.recordPurchaseInfo,
+          onPressed: () => unawaited(openPurchaseInfoForm(context, book.id)),
         ),
       );
     }
