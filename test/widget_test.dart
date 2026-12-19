@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:book_manager/main.dart';
 import 'package:book_manager/models/book.dart';
+import 'package:book_manager/models/reading_log.dart';
+import 'package:book_manager/providers/auto_reading_log_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/package_info_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
@@ -199,6 +203,53 @@ void main() {
     expect(find.byType(BackButton), findsNothing);
     // 本棚の追加ボタンは本棚のタブでだけ表示する
     expect(find.byTooltip('本を追加'), findsNothing);
+  });
+
+  testWidgets('自動記録のバナーは、タブを移ったり別の画面を開いたりすると消える', (WidgetTester tester) async {
+    await tester.pumpWidget(createTestApp());
+    await tester.pumpAndSettle();
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(NavigationBar)),
+    );
+    void logged() {
+      container
+          .read(autoReadingLogEventProvider.notifier)
+          .state = AutoReadingLogEvent([
+        ReadingLog(
+          id: 1,
+          date: DateTime(2026, 12, 18),
+          bookId: 'b',
+          createdAt: DateTime(2026, 12, 18),
+          source: ReadingLogSource.auto,
+        ),
+      ]);
+    }
+
+    final banner = find.text('12/18の読書をカレンダーに記録しました');
+
+    logged();
+    await tester.pumpAndSettle();
+    expect(banner, findsOneWidget);
+    await tester.tap(find.text('カレンダー'));
+    await tester.pumpAndSettle();
+    expect(banner, findsNothing);
+
+    // アプリの Navigator で別の画面を開く
+    logged();
+    await tester.pumpAndSettle();
+    expect(banner, findsOneWidget);
+    unawaited(
+      tester
+          .state<NavigatorState>(find.byType(Navigator).first)
+          .push(
+            MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(body: Text('別の画面')),
+            ),
+          ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('別の画面'), findsOneWidget);
+    expect(banner, findsNothing);
   });
 
   testWidgets('本棚の右上にカレンダーのボタンは出さない', (WidgetTester tester) async {

@@ -132,3 +132,4 @@ Book copyWith({Object? memo = _sentinel}) {
 - UIテキスト・コメント・ドキュメント・PRレビュー: **日本語**
 - 画面に表示する文言は `lib/constants/app_strings.dart` の `AppStrings` に定義し、コードに直接書かない（値を埋め込む文言は関数にする。ログ（`AppLogger`）/ `assert` のメッセージは対象外）
 - 色は `Theme.of(context).colorScheme` の役割の色（`onSurfaceVariant`・`outline` など）を使い、`Colors.grey` などを直接使わない（ダークモードで読めなくなるため。テーマは `lib/utils/app_theme.dart`。表紙の上に重ねる黒・白などテーマに関係なく同じ色にしたいものは除く）
+- ボタン（取り消す など）付きの SnackBar は `actionSnackBar()`（`lib/widgets/action_snack_bar.dart`）で作る（`SnackBar` に `action` を付けると、初期値では時間がたっても消えないため）
