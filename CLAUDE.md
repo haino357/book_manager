@@ -22,7 +22,11 @@ fvm flutter test              # 全テスト実行
 fvm flutter test test/widget_test.dart  # 個別テスト実行
 fvm dart run build_runner build --delete-conflicting-outputs  # コード生成
 fvm flutter run               # アプリ実行
+make install-ios              # iPhone にリリース版を上書きで入れる（データは残す）
+make after-merge              # PR のマージ後: develop を最新に・マージ済みブランチ削除・iPhone に入れる
 ```
+
+PR のマージ後の作業は `make after-merge`（Claude Code からは `/after-merge`）にまとめている。手順を変えるときは `scripts/after_merge.sh` を直す。
 
 ## アーキテクチャ
 
