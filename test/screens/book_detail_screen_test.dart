@@ -33,6 +33,12 @@ class _FakeBooksNotifier extends BooksNotifier {
     current = book;
     state = AsyncData([current]);
   }
+
+  @override
+  Future<void> toggleNextToRead(Book book) async {
+    current = current.copyWith(nextOrder: book.isInNextToRead ? null : 3);
+    state = AsyncData([current]);
+  }
 }
 
 Future<_FakeBooksNotifier> _pumpDetail(
@@ -44,6 +50,8 @@ Future<_FakeBooksNotifier> _pumpDetail(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   final notifier = _FakeBooksNotifier(book);
+  // 同じテストの中で開き直すときに、前の ProviderScope を残さない
+  await tester.pumpWidget(const SizedBox());
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
@@ -134,6 +142,32 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('積読に移しました'), findsNothing);
+  });
+
+  testWidgets('積読・未購入の本は「次に読む」に足して、外せる', (WidgetTester tester) async {
+    final notifier = await _pumpDetail(tester, _book());
+
+    await tester.tap(find.text('次に読むに追加'));
+    await tester.pumpAndSettle();
+    expect(notifier.current.nextOrder, 3);
+    expect(find.text('次に読むから外す（3番目）'), findsOneWidget);
+
+    await tester.tap(find.text('次に読むから外す（3番目）'));
+    await tester.pumpAndSettle();
+    expect(notifier.current.nextOrder, isNull);
+    expect(find.text('次に読むに追加'), findsOneWidget);
+  });
+
+  testWidgets('未購入の本にも「次に読む」のボタンを出し、読書中・読了の本には出さない', (
+    WidgetTester tester,
+  ) async {
+    await _pumpDetail(tester, _book(status: ReadingStatus.wishlist));
+    expect(find.text('次に読むに追加'), findsOneWidget);
+
+    for (final status in [ReadingStatus.reading, ReadingStatus.completed]) {
+      await _pumpDetail(tester, _book(status: status));
+      expect(find.text('次に読むに追加'), findsNothing, reason: status.name);
+    }
   });
 
   testWidgets('未購入以外の本には「購入した」ボタンを出さない', (WidgetTester tester) async {

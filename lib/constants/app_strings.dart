@@ -118,6 +118,25 @@ class AppStrings {
   static const rating = '評価';
   static const readingStatus = '読書ステータス';
   static const markAsPurchased = '購入した';
+
+  // 次に読む・今日の1冊
+  static const nextToRead = '次に読む';
+  static const addToNextToRead = '次に読むに追加';
+  static String removeFromNextToRead(int order) => '次に読むから外す（$order番目）';
+  static const removeFromNextToReadTooltip = '次に読むから外す';
+  static const showAllNextToRead = 'すべて';
+  static const nextToReadEmpty = '次に読む本はありません';
+  static const nextToReadEmptyGuide = '積読・未購入の本の詳細画面で「次に読むに追加」を押すと、ここに並びます';
+  static const nextToReadShelfGuide = '積読の本の詳細画面で「次に読むに追加」を押すと、ここに並びます';
+  static const nextToReadReorderHint = '長押ししてから動かすと、順番を変えられます。先頭が次の1冊です';
+  static String nextToReadPosition(int order) => '$order番目';
+  static String nextToReadCoverSemantics(String title, int order) =>
+      '次に読む $order番目「$title」';
+  static const todayPick = '今日の1冊';
+  static const todayPickReadThis = 'これを読む';
+  static const todayPickAnother = '別の本';
+  static const todayPickNoTsundoku = '積読の本がありません';
+  static String startedReading(String title) => '「$title」を読み始めました';
   static const movedToTsundoku = '積読に移しました';
   static const reRead = 'もう一度読む';
   static const detailInfo = '詳細情報';
@@ -648,6 +667,7 @@ class AppStrings {
     'current_page': '読んだページ（読書中のみ）',
     'progress': '進み具合の％（読書中で総ページ数があるときのみ）',
     'favorite': 'お気に入りか（{{#favorite}}…{{/favorite}} で使う）',
+    'next_order': '「次に読む」の順番（1 が次の1冊。入っていなければ空）',
     'cover_url': '表紙画像のURL',
     'created_at': '登録日',
     'started_at': '読書開始日',

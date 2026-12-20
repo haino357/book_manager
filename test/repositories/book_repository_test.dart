@@ -257,4 +257,116 @@ void main() {
       expect(await coverFileNames(), [pending]);
     });
   });
+
+  group('次に読む', () {
+    Future<List<String>> nextTitles() async {
+      final books = [
+        for (final book in await repository.getAllBooks())
+          if (book.isInNextToRead) book,
+      ]..sort((a, b) => a.nextOrder!.compareTo(b.nextOrder!));
+      return [for (final book in books) book.title];
+    }
+
+    Future<Book> add(String title, {ReadingStatus? status}) =>
+        repository.addBook(
+          title: title,
+          author: '',
+          status: status ?? ReadingStatus.tsundoku,
+        );
+
+    test('登録した本は入っておらず、足すと最後に並ぶ（2回足しても1つ）', () async {
+      final a = await add('A');
+      final b = await add('B');
+      expect((await repository.getBookById(a.id))!.nextOrder, isNull);
+
+      await repository.addToNextToRead(b.id);
+      await repository.addToNextToRead(a.id);
+      await repository.addToNextToRead(b.id);
+
+      expect(await nextTitles(), ['B', 'A']);
+      expect((await repository.getBookById(b.id))!.nextOrder, 1);
+      expect((await repository.getBookById(a.id))!.nextOrder, 2);
+    });
+
+    test('並べ替え・外すと、順番は1から詰まる', () async {
+      final books = [
+        for (final t in ['A', 'B', 'C', 'D']) await add(t),
+      ];
+      for (final book in books) {
+        await repository.addToNextToRead(book.id);
+      }
+
+      await repository.reorderNextToRead([
+        books[2].id,
+        books[0].id,
+        books[3].id,
+        books[1].id,
+      ]);
+      expect(await nextTitles(), ['C', 'A', 'D', 'B']);
+
+      await repository.removeFromNextToRead(books[0].id);
+      expect(await nextTitles(), ['C', 'D', 'B']);
+      expect(
+        [
+          for (final b in books)
+            (await repository.getBookById(b.id))!.nextOrder,
+        ],
+        [null, 3, 1, 2],
+      );
+    });
+
+    test('本の情報を更新しても、並べ替えた順番は古いデータで上書きされない', () async {
+      final a = await add('A');
+      final b = await add('B');
+      await repository.addToNextToRead(a.id);
+      await repository.addToNextToRead(b.id);
+      // 並べ替える前に読み込んでいた本（順番は 1）
+      final staleA = (await repository.getBookById(a.id))!;
+      await repository.reorderNextToRead([b.id, a.id]);
+
+      final saved = await repository.updateBook(staleA.copyWith(title: 'A2'));
+
+      expect(saved.nextOrder, 2);
+      expect(await nextTitles(), ['B', 'A2']);
+    });
+
+    test('読書中・読了にすると外れ、積読・未購入のままなら残る', () async {
+      final a = await add('A');
+      final b = await add('B');
+      final c = await add('C', status: ReadingStatus.wishlist);
+      for (final book in [a, b, c]) {
+        await repository.addToNextToRead(book.id);
+      }
+
+      final started = await repository.updateBook(
+        (await repository.getBookById(a.id))!
+            .copyWith(status: ReadingStatus.reading),
+      );
+      expect(started.nextOrder, isNull);
+      await repository.updateBook(
+        (await repository.getBookById(c.id))!
+            .copyWith(status: ReadingStatus.tsundoku),
+      );
+      expect(await nextTitles(), ['B', 'C']);
+
+      await repository.updateBook(
+        (await repository.getBookById(b.id))!
+            .copyWith(status: ReadingStatus.completed),
+      );
+      expect(await nextTitles(), ['C']);
+      expect((await repository.getBookById(c.id))!.nextOrder, 1);
+    });
+
+    test('本を削除すると外れ、残りの順番が詰まる', () async {
+      final a = await add('A');
+      final b = await add('B');
+      await repository.addToNextToRead(a.id);
+      await repository.addToNextToRead(b.id);
+
+      await repository.deleteBook(a.id);
+
+      expect(await nextTitles(), ['B']);
+      expect((await repository.getBookById(b.id))!.nextOrder, 1);
+    });
+  });
 }

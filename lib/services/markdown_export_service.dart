@@ -256,6 +256,7 @@ class MarkdownExportService {
     if (book.isFavorite) {
       buffer.writeln('- お気に入り');
     }
+    item('次に読む', book.nextOrder == null ? null : '${book.nextOrder}番目');
     item('総ページ数', book.totalPages == null ? null : '${book.totalPages}ページ');
     if (book.status == ReadingStatus.reading && book.currentPage != null) {
       final percent = book.readingProgressPercent;
@@ -421,6 +422,7 @@ class MarkdownExportService {
     if (book.isFavorite) {
       prop('favorite', true);
     }
+    prop('next_order', book.nextOrder);
     listProp('formats', entry.purchases.map((p) => p.format.displayName));
     listProp('platforms', entry.purchases.map((p) => p.platformLabel).nonNulls);
     prop('cover_url', _nonEmpty(book.coverUrl));
@@ -453,6 +455,7 @@ class MarkdownExportService {
     row('読了日', book.completedAt == null ? null : formatDate(book.completedAt!));
     row('評価', book.rating == null ? null : _stars(book.rating!));
     row('定価', book.price == null ? null : formatYen(book.price!));
+    row('次に読む', book.nextOrder == null ? null : '${book.nextOrder}番目');
     row('総ページ数', book.totalPages == null ? null : '${book.totalPages}ページ');
     if (book.status == ReadingStatus.reading && book.currentPage != null) {
       row('読んだページ', '${book.currentPage}ページ');
@@ -561,6 +564,7 @@ class MarkdownExportService {
       'current_page': isReading ? book.currentPage : null,
       'progress': isReading ? book.readingProgressPercent : null,
       'favorite': book.isFavorite,
+      'next_order': book.nextOrder,
       'cover_url': _nonEmpty(book.coverUrl),
       'created_at': date(book.createdAt),
       'started_at': date(book.startedAt),
@@ -873,6 +877,7 @@ abstract final class MarkdownTemplateFields {
     MarkdownTemplateField('current_page'),
     MarkdownTemplateField('progress'),
     MarkdownTemplateField('favorite'),
+    MarkdownTemplateField('next_order'),
     MarkdownTemplateField('cover_url'),
     MarkdownTemplateField('created_at'),
     MarkdownTemplateField('started_at'),

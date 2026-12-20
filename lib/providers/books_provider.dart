@@ -125,6 +125,39 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     ref.invalidateSelf();
   }
 
+  /// 本を「次に読む」に足す・外す
+  Future<void> toggleNextToRead(Book book) async {
+    final repository = ref.read(bookRepositoryProvider);
+    if (book.isInNextToRead) {
+      await repository.removeFromNextToRead(book.id);
+      _log.info('次に読むから外す（${book.id}）');
+    } else {
+      await repository.addToNextToRead(book.id);
+      _log.info('次に読むに足す（${book.id}）');
+    }
+    ref.invalidateSelf();
+  }
+
+  /// 「次に読む」を [books] の順に並べ替える
+  Future<void> reorderNextToRead(List<Book> books) async {
+    // 取り直すまでのあいだも並べ替えた順で見えるよう、先に手元の順番を変える
+    final orders = {for (final (i, book) in books.indexed) book.id: i + 1};
+    final current = state.valueOrNull;
+    if (current != null) {
+      state = AsyncData([
+        for (final book in current)
+          orders.containsKey(book.id)
+              ? book.copyWith(nextOrder: orders[book.id])
+              : book,
+      ]);
+    }
+    await ref.read(bookRepositoryProvider).reorderNextToRead([
+      for (final book in books) book.id,
+    ]);
+    _log.info('次に読むを並べ替え（${books.length}冊）');
+    ref.invalidateSelf();
+  }
+
   /// もう一度読む（再読）
   Future<void> reReadBook(String bookId) async {
     final repository = ref.read(bookRepositoryProvider);
@@ -179,6 +212,15 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
 /// 本のリストプロバイダー
 final booksProvider = AsyncNotifierProvider<BooksNotifier, List<Book>>(() {
   return BooksNotifier();
+});
+
+/// 「次に読む」の本（順番どおり）
+final nextToReadProvider = Provider<List<Book>>((ref) {
+  final books = ref.watch(booksProvider).valueOrNull ?? const [];
+  return [
+    for (final book in books)
+      if (book.isInNextToRead) book,
+  ]..sort((a, b) => a.nextOrder!.compareTo(b.nextOrder!));
 });
 
 /// 絞り込み・並び替えをした本のリスト

@@ -156,7 +156,14 @@ class BookRepository {
 
     // 表紙の写真を変えた・外したときは、前の写真のファイルを片付ける
     final before = await getBookById(book.id);
+    // 「次に読む」の順番は DB のものを使う（update では保存しない）
+    updatedBook = updatedBook.copyWith(nextOrder: before?.nextOrder);
     await _dbHelper.update(updatedBook.toMap());
+    // 読み始めた（読書中・読了にした）本は「次に読む」から外す
+    if (updatedBook.isInNextToRead && !updatedBook.status.isNotStarted) {
+      await _dbHelper.removeFromNextToRead(book.id);
+      updatedBook = updatedBook.copyWith(nextOrder: null);
+    }
     if (updatedBook.coverImage case final coverImage?) {
       _coverStorage.markAttached([coverImage]);
     }
@@ -185,9 +192,23 @@ class BookRepository {
     return currentPage;
   }
 
+  /// 本を「次に読む」の最後に足す
+  ///
+  /// 本棚の並びがすぐ変わると押しにくいので、更新日時は変えない（お気に入りと同じ）。
+  Future<void> addToNextToRead(String bookId) =>
+      _dbHelper.addToNextToRead(bookId);
+
+  /// 本を「次に読む」から外す（残りの順番は詰める）
+  Future<void> removeFromNextToRead(String bookId) =>
+      _dbHelper.removeFromNextToRead(bookId);
+
+  /// 「次に読む」を [bookIds] の順に並べ替える
+  Future<void> reorderNextToRead(List<String> bookIds) =>
+      _dbHelper.reorderNextToRead(bookIds);
+
   /// 本を削除
   ///
-  /// 表紙の写真を付けていた本なら、そのファイルも片付ける。
+  /// 「次に読む」に入っていた本なら、残りの順番を詰める。表紙の写真を付けていた本なら、そのファイルも片付ける。
   Future<void> deleteBook(String id) async {
     final book = await getBookById(id);
     await _dbHelper.delete(id);

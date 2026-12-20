@@ -16,6 +16,7 @@ import 'package:book_manager/utils/reading_status_color.dart';
 import 'package:book_manager/utils/shelf_layout_display.dart';
 import 'package:book_manager/utils/tsundoku_stats.dart';
 import 'package:book_manager/widgets/book_card.dart';
+import 'package:book_manager/widgets/next_to_read.dart';
 import 'package:book_manager/widgets/shelf_items.dart';
 import 'package:book_manager/widgets/sort_button.dart';
 import 'package:book_manager/widgets/status_filter.dart';
@@ -137,7 +138,19 @@ class HomeScreen extends HookConsumerWidget {
                   }
                   return _buildEmptyState(context);
                 }
-                return _buildShelf(context, ref, entries, layout);
+                // 絞り込み・検索をしていないときだけ、本の上に「次に読む」の列を出す
+                final isFiltered =
+                    ref.read(searchQueryProvider).trim().isNotEmpty ||
+                    selectedStatus != null ||
+                    ref.read(favoriteOnlyFilterProvider) ||
+                    ref.read(selectedTagFilterProvider) != null;
+                return _buildShelf(
+                  context,
+                  ref,
+                  entries,
+                  layout,
+                  header: isFiltered ? null : const NextToReadShelf(),
+                );
               },
               loading: () => const Center(child: CircularProgressIndicator()),
               error: (error, stackTrace) => Center(
@@ -224,8 +237,9 @@ class HomeScreen extends HookConsumerWidget {
     BuildContext context,
     WidgetRef ref,
     List<ShelfEntry> entries,
-    ShelfLayout layout,
-  ) {
+    ShelfLayout layout, {
+    Widget? header,
+  }) {
     // 追加ボタンと最後の本が重ならないよう下に余白を取る
     const bottomPadding = 88.0;
     Widget item(int index) {
@@ -261,36 +275,55 @@ class HomeScreen extends HookConsumerWidget {
       }
     }
 
+    // 「次に読む」の列は、本と一緒にスクロールさせる
+    final headerSlivers = [
+      if (header != null) SliverToBoxAdapter(child: header),
+    ];
     switch (layout) {
       case ShelfLayout.list:
-        return ListView.separated(
-          padding: const EdgeInsets.only(top: 8, bottom: bottomPadding),
-          itemCount: entries.length,
-          separatorBuilder: (context, index) =>
-              const Divider(height: 1, indent: 76),
-          itemBuilder: (context, index) => item(index),
+        return CustomScrollView(
+          slivers: [
+            ...headerSlivers,
+            SliverPadding(
+              padding: const EdgeInsets.only(top: 8, bottom: bottomPadding),
+              sliver: SliverList.separated(
+                itemCount: entries.length,
+                separatorBuilder: (context, index) =>
+                    const Divider(height: 1, indent: 76),
+                itemBuilder: (context, index) => item(index),
+              ),
+            ),
+          ],
         );
       case ShelfLayout.largeGrid:
       case ShelfLayout.smallGrid:
         final isLarge = layout == ShelfLayout.largeGrid;
-        return GridView.builder(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, bottomPadding),
-          gridDelegate: isLarge
-              ? const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  childAspectRatio: 0.65,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                )
-              // 小さく: 幅に合わせて3列以上（スマホで3〜4列）
-              : const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 120,
-                  childAspectRatio: 0.52,
-                  crossAxisSpacing: 8,
-                  mainAxisSpacing: 12,
-                ),
-          itemCount: entries.length,
-          itemBuilder: (context, index) => item(index),
+        final gridDelegate = isLarge
+            ? const SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: 2,
+                childAspectRatio: 0.65,
+                crossAxisSpacing: 12,
+                mainAxisSpacing: 12,
+              )
+            // 小さく: 幅に合わせて3列以上（スマホで3〜4列）
+            : const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 120,
+                childAspectRatio: 0.52,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 12,
+              );
+        return CustomScrollView(
+          slivers: [
+            ...headerSlivers,
+            SliverPadding(
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, bottomPadding),
+              sliver: SliverGrid.builder(
+                gridDelegate: gridDelegate,
+                itemCount: entries.length,
+                itemBuilder: (context, index) => item(index),
+              ),
+            ),
+          ],
         );
     }
   }
