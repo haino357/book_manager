@@ -526,7 +526,10 @@ class BookDetailScreen extends ConsumerWidget {
             );
           }
         } finally {
-          ref.invalidate(bookMemosProvider(bookId));
+          // 本の更新日時が変わるので、本棚の並びも取り直す
+          ref
+            ..invalidate(bookMemosProvider(bookId))
+            ..invalidate(booksProvider);
         }
       },
       child: InkWell(
@@ -546,7 +549,9 @@ class BookDetailScreen extends ConsumerWidget {
                           isCompleted: !(memo.isCompleted ?? false),
                         ),
                       );
-                      ref.invalidate(bookMemosProvider(bookId));
+                      ref
+                        ..invalidate(bookMemosProvider(bookId))
+                        ..invalidate(booksProvider);
                     } catch (e, stackTrace) {
                       _log.error('TODO の切り替えに失敗', e, stackTrace);
                       if (context.mounted) {

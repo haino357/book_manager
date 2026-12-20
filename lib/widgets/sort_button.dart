@@ -55,12 +55,15 @@ class SortButton extends ConsumerWidget {
     BookSortField.author => AppStrings.sortByAuthor,
     BookSortField.rating => AppStrings.sortByRating,
     BookSortField.completedAt => AppStrings.sortByCompletedAt,
+    BookSortField.updatedAt => AppStrings.sortByUpdatedAt,
   };
 
   /// 向きの表示名（昇順, 降順）
   static (String, String) directionLabels(BookSortField field) =>
       switch (field) {
-        BookSortField.createdAt || BookSortField.completedAt => (
+        BookSortField.createdAt ||
+        BookSortField.completedAt ||
+        BookSortField.updatedAt => (
           AppStrings.sortOldestFirst,
           AppStrings.sortNewestFirst,
         ),

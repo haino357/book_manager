@@ -23,6 +23,9 @@ class ReadingLogRepository {
     if (id == null) {
       throw DuplicateReadingLogException(date: normalizedDate, bookId: bookId);
     }
+    if (bookId != null) {
+      await _dbHelper.touchBook(bookId, now);
+    }
     return ReadingLog(
       id: id,
       date: normalizedDate,
@@ -49,6 +52,7 @@ class ReadingLogRepository {
     if (id == null) {
       return null;
     }
+    await _dbHelper.touchBook(bookId, now);
     return ReadingLog(
       id: id,
       date: normalizedDate,

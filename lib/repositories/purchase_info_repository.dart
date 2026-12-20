@@ -16,6 +16,7 @@ class PurchaseInfoRepository {
     final purchase = PurchaseInfo.fromDraft(bookId: bookId, draft: draft);
     final map = purchase.toMap()..remove('id'); // AUTOINCREMENTのため除外
     final id = await _dbHelper.insertPurchaseInfo(map);
+    await _dbHelper.touchBook(bookId, DateTime.now());
     return purchase.copyWith(id: id);
   }
 
@@ -36,11 +37,16 @@ class PurchaseInfoRepository {
       draft: draft,
     );
     await _dbHelper.updatePurchaseInfo(updated.toMap());
+    await _dbHelper.touchBook(purchase.bookId, DateTime.now());
     return updated;
   }
 
   /// 購入情報を削除
   Future<void> deletePurchaseInfo(int id) async {
+    final bookId = await _dbHelper.queryBookIdOfPurchaseInfo(id);
     await _dbHelper.deletePurchaseInfo(id);
+    if (bookId != null) {
+      await _dbHelper.touchBook(bookId, DateTime.now());
+    }
   }
 }

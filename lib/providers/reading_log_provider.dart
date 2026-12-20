@@ -1,4 +1,5 @@
 import 'package:book_manager/models/reading_log.dart';
+import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/repositories/reading_log_repository.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -24,6 +25,10 @@ class ReadingLogNotifier
     final repository = ref.read(readingLogRepositoryProvider);
     await repository.addLog(date: date, bookId: bookId);
     _invalidate(date);
+    if (bookId != null) {
+      // 本の更新日時が変わるので、本棚の並びも取り直す
+      ref.invalidate(booksProvider);
+    }
   }
 
   /// 読書記録を削除

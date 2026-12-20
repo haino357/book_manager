@@ -67,6 +67,7 @@ class AppStrings {
   static const sortByAuthor = '著者';
   static const sortByRating = '評価';
   static const sortByCompletedAt = '読了日';
+  static const sortByUpdatedAt = '更新日';
   static const sortNewestFirst = '新しい順';
   static const sortOldestFirst = '古い順';
   static const sortTextAscending = '昇順（A→Z・あ→ん）';

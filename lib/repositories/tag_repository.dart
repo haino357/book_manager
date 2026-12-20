@@ -95,14 +95,16 @@ class TagRepository {
     return result;
   }
 
-  /// 本に付けるタグを [tagIds] に置き換える
+  /// 本に付けるタグを [tagIds] に置き換え、本の更新日時を今にする
   Future<void> setBookTags(String bookId, Iterable<int> tagIds) async {
     await _dbHelper.replaceBookTags(bookId, tagIds);
+    await _dbHelper.touchBook(bookId, DateTime.now());
   }
 
   /// 複数の本に、タグをまとめて付ける・外す（途中で失敗したら何も変えない）
   ///
   /// [add] は全ての本に付け、[remove] は全ての本から外す。ほかのタグはそのまま残す。
+  /// シリーズ全体が本棚の上に来てしまわないよう、本の更新日時は変えない。
   Future<void> updateTagsOfBooks({
     required Iterable<String> bookIds,
     Iterable<int> add = const [],

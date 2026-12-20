@@ -30,6 +30,7 @@ Future<void> _insertSampleData(
     'price': 990,
     'is_favorite': 1,
     'cover_image': 'cover.jpg',
+    'updated_at': 50,
   });
   await covers.writeAll({
     'cover.jpg': Uint8List.fromList([7, 8, 9]),
@@ -39,6 +40,7 @@ Future<void> _insertSampleData(
     'title': '三四郎',
     'status': 3,
     'created_at': 3,
+    'updated_at': 3,
   });
   await helper.insertHistory({
     'book_id': 'b1',
@@ -287,6 +289,42 @@ void main() {
     expect(book?['is_favorite'], 0);
     expect(await helper.queryReadingLogsByDateRange(0, 10), hasLength(1));
     expect(await helper.queryAllTagsWithBookCount(), isEmpty);
+  });
+
+  test('更新日時の無いバックアップ（v18 より前）は、本でいちばん新しい日時を更新日時にする', () async {
+    final old = BackupData(
+      formatVersion: 1,
+      databaseVersion: 17,
+      appVersion: '1.0.0',
+      exportedAt: DateTime(2026),
+      tables: {
+        'books': [
+          {'id': 'old', 'title': 'こころ', 'status': 2, 'created_at': 10},
+          {
+            'id': 'kept',
+            'title': '三四郎',
+            'status': 2,
+            'created_at': 10,
+            'updated_at': 99,
+          },
+        ],
+        'book_memos': [
+          {
+            'id': 1,
+            'book_id': 'old',
+            'content': 'メモ',
+            'created_at': 20,
+            'updated_at': 40,
+          },
+        ],
+      },
+    );
+
+    await service.restore(old);
+
+    // 更新日時の無い本はメモの更新日時で埋め、ある本はバックアップの値のまま
+    expect((await helper.queryById('old'))!['updated_at'], 40);
+    expect((await helper.queryById('kept'))!['updated_at'], 99);
   });
 
   test('comment の列が無いバックアップ（v15 より前）の引用も、そのまま復元できる', () async {

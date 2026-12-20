@@ -14,7 +14,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 17;
+  static const _databaseVersion = 18;
 
   /// 現在のスキーマバージョン（バックアップに記録し、読み込めるかの判定にも使う）
   static const databaseVersion = _databaseVersion;
@@ -63,6 +63,7 @@ class DatabaseHelper {
         isbn TEXT,
         cover_url TEXT,
         cover_image TEXT,
+        updated_at INTEGER,
         memo TEXT,
         status INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL,
@@ -301,6 +302,76 @@ class DatabaseHelper {
       // 撮った・選んだ表紙の写真のファイル名（ファイルはアプリのフォルダに置く）
       await _addColumnIfMissing(db, tableName, 'cover_image', 'TEXT');
     }
+    if (oldVersion < 18) {
+      // 本の更新日時（本棚の「更新日」の並び替えに使う）
+      await _addColumnIfMissing(db, tableName, 'updated_at', 'INTEGER');
+      await fillMissingBookUpdatedAt(db);
+    }
+  }
+
+  /// 更新日時が無い本に、その本でいちばん新しい日時を入れる
+  ///
+  /// 登録日・読書開始日・読了日・メモの更新日時・読書記録の日のうち、いちばん新しいもの。
+  /// 登録日のままにすると、今ある本がすべて登録日順になってしまうため。
+  /// マイグレーションと、更新日時の無い古いバックアップを復元したあとに使う。
+  static Future<void> fillMissingBookUpdatedAt(DatabaseExecutor db) async {
+    // とても古い DB には、メモ・読書記録のテーブルが無いことがある
+    final tables = {
+      for (final row in await db.rawQuery(
+        "SELECT name FROM sqlite_master WHERE type = 'table'",
+      ))
+        row['name']! as String,
+    };
+    final candidates = [
+      'created_at',
+      'COALESCE(started_at, 0)',
+      'COALESCE(completed_at, 0)',
+      if (tables.contains(bookMemosTable))
+        'COALESCE((SELECT MAX(updated_at) FROM $bookMemosTable '
+            'WHERE book_id = $tableName.id), 0)',
+      if (tables.contains(readingLogsTable))
+        'COALESCE((SELECT MAX(date) FROM $readingLogsTable '
+            'WHERE book_id = $tableName.id), 0)',
+    ];
+    await db.execute(
+      'UPDATE $tableName SET updated_at = MAX(${candidates.join(', ')}) '
+      'WHERE updated_at IS NULL',
+    );
+  }
+
+  /// 本の更新日時を [at] にする（メモ・購入情報・タグ・読書記録を変えたとき）
+  Future<void> touchBook(String bookId, DateTime at) async {
+    final db = await database;
+    await db.update(
+      tableName,
+      {'updated_at': at.millisecondsSinceEpoch},
+      where: 'id = ?',
+      whereArgs: [bookId],
+    );
+  }
+
+  /// メモが付いている本の ID（メモが無ければ null）
+  Future<String?> queryBookIdOfMemo(int memoId) async {
+    final db = await database;
+    final rows = await db.query(
+      bookMemosTable,
+      columns: ['book_id'],
+      where: 'id = ?',
+      whereArgs: [memoId],
+    );
+    return rows.isEmpty ? null : rows.first['book_id'] as String?;
+  }
+
+  /// 購入情報が付いている本の ID（購入情報が無ければ null）
+  Future<String?> queryBookIdOfPurchaseInfo(int purchaseId) async {
+    final db = await database;
+    final rows = await db.query(
+      purchaseInfoTable,
+      columns: ['book_id'],
+      where: 'id = ?',
+      whereArgs: [purchaseId],
+    );
+    return rows.isEmpty ? null : rows.first['book_id'] as String?;
   }
 
   /// メモの画像のテーブル（メモを消すと一緒に消える）
@@ -830,6 +901,8 @@ class DatabaseHelper {
       }
       // 古いバックアップには、同じ日・同じ本の記録が重なっていることがある
       await removeDuplicateReadingLogs(txn);
+      // 更新日時の無い古いバックアップは、マイグレーションと同じ方法で入れる
+      await fillMissingBookUpdatedAt(txn);
     });
   }
 

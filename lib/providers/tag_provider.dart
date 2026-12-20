@@ -1,4 +1,5 @@
 import 'package:book_manager/models/tag.dart';
+import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/repositories/tag_repository.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -62,10 +63,12 @@ class TagsNotifier extends AsyncNotifier<List<TagWithBookCount>> {
   /// 本に付けるタグを [tagIds] に置き換える
   Future<void> setBookTags(String bookId, Iterable<int> tagIds) async {
     await ref.read(tagRepositoryProvider).setBookTags(bookId, tagIds);
+    // 本の更新日時が変わるので、本棚の並びも取り直す
     ref
       ..invalidateSelf()
       ..invalidate(bookTagsProvider(bookId))
-      ..invalidate(tagIdsByBookProvider);
+      ..invalidate(tagIdsByBookProvider)
+      ..invalidate(booksProvider);
   }
 
   /// 複数の本（シリーズの全巻など）に、タグをまとめて付ける・外す

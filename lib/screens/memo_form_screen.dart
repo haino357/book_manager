@@ -3,6 +3,7 @@ import 'package:book_manager/models/book_memo.dart';
 import 'package:book_manager/models/image_draft.dart';
 import 'package:book_manager/models/memo_image.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
+import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/widgets/memo_image_editor.dart';
 import 'package:flutter/services.dart';
@@ -313,7 +314,10 @@ class MemoFormScreen extends HookConsumerWidget {
         await repository.setImages(memoId, imageFileNames);
       }
 
-      ref.invalidate(bookMemosProvider(bookId));
+      // 本の更新日時が変わるので、本棚の並びも取り直す
+      ref
+        ..invalidate(bookMemosProvider(bookId))
+        ..invalidate(booksProvider);
 
       if (context.mounted) {
         Navigator.of(context).pop();
