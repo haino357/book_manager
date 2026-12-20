@@ -14,7 +14,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 16;
+  static const _databaseVersion = 17;
 
   /// 現在のスキーマバージョン（バックアップに記録し、読み込めるかの判定にも使う）
   static const databaseVersion = _databaseVersion;
@@ -62,6 +62,7 @@ class DatabaseHelper {
         author TEXT,
         isbn TEXT,
         cover_url TEXT,
+        cover_image TEXT,
         memo TEXT,
         status INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL,
@@ -296,6 +297,10 @@ class DatabaseHelper {
       // メモに付ける画像（ファイルはアプリのフォルダに置き、ここにはファイル名を持つ）
       await _createMemoImagesTable(db);
     }
+    if (oldVersion < 17) {
+      // 撮った・選んだ表紙の写真のファイル名（ファイルはアプリのフォルダに置く）
+      await _addColumnIfMissing(db, tableName, 'cover_image', 'TEXT');
+    }
   }
 
   /// メモの画像のテーブル（メモを消すと一緒に消える）
@@ -498,6 +503,17 @@ class DatabaseHelper {
     final db = await database;
     final rows = await db.query(memoImagesTable, columns: ['path']);
     return {for (final row in rows) row['path']! as String};
+  }
+
+  /// 本に付けている表紙の写真のファイル名（全部）
+  Future<Set<String>> queryAllCoverImageFileNames() async {
+    final db = await database;
+    final rows = await db.query(
+      tableName,
+      columns: ['cover_image'],
+      where: 'cover_image IS NOT NULL',
+    );
+    return {for (final row in rows) row['cover_image']! as String};
   }
 
   /// 本IDでメモを全削除

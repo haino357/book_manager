@@ -1,7 +1,7 @@
 import 'package:book_manager/database/database_helper.dart';
 import 'package:book_manager/models/book_memo.dart';
 import 'package:book_manager/models/memo_image.dart';
-import 'package:book_manager/services/memo_image_storage.dart';
+import 'package:book_manager/services/image_storage.dart';
 
 /// メモのリポジトリ（データアクセス層）
 class BookMemoRepository {

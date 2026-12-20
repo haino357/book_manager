@@ -218,7 +218,9 @@ void main() {
     expect(find.text('復元しました（本 2冊）'), findsOneWidget);
   });
 
-  testWidgets('ZIP のバックアップを選ぶと、写真の枚数も確認に出して復元する', (WidgetTester tester) async {
+  testWidgets('ZIP のバックアップを選ぶと、メモ・表紙の写真の枚数も確認に出して復元する', (
+    WidgetTester tester,
+  ) async {
     final base = _backup();
     final withImages = BackupData(
       formatVersion: base.formatVersion,
@@ -227,6 +229,16 @@ void main() {
       exportedAt: base.exportedAt,
       tables: {
         ...base.tables,
+        'books': [
+          {
+            'id': 'a',
+            'title': 'こころ',
+            'status': 2,
+            'created_at': 0,
+            'cover_image': 'cover.jpg',
+          },
+          {'id': 'b', 'title': '三四郎', 'status': 3, 'created_at': 0},
+        ],
         'memo_images': [
           for (final (i, name) in ['a.jpg', 'b.jpg'].indexed)
             {
@@ -242,6 +254,9 @@ void main() {
         'a.jpg': Uint8List.fromList([1]),
         'b.jpg': Uint8List.fromList([2]),
       },
+      covers: {
+        'cover.jpg': Uint8List.fromList([3]),
+      },
     );
     final service = _FakeBackupService();
     await _pump(
@@ -254,13 +269,14 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(
-      find.textContaining('本 2冊・メモ 1件・購入情報 0件・読書記録 0件・タグ 1個・写真 2枚'),
+      find.textContaining('本 2冊・メモ 1件・購入情報 0件・読書記録 0件・タグ 1個・メモの写真 2枚・表紙の写真 1枚'),
       findsOneWidget,
     );
     await tester.tap(find.text('復元する'));
     await tester.pumpAndSettle();
 
     expect(service.restored.single.images.keys, ['a.jpg', 'b.jpg']);
+    expect(service.restored.single.covers.keys, ['cover.jpg']);
   });
 
   testWidgets('確認でキャンセルしたら復元しない', (WidgetTester tester) async {

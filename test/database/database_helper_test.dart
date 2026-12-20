@@ -358,6 +358,25 @@ void main() {
     expect(updated['comment'], '自分の考え');
   });
 
+  test('v16 から v17 へのマイグレーションで表紙の写真の列が追加され、今の本はそのまま残る', () async {
+    final helper = DatabaseHelper();
+    await helper.insert(_bookRow('book-1'));
+    // 最新の DB から列を消して v16 の形にする
+    final db = await helper.database;
+    await db.execute('ALTER TABLE books DROP COLUMN cover_image');
+    await db.setVersion(16);
+    await DatabaseHelper.resetForTest();
+
+    final reopened = DatabaseHelper();
+    final upgraded = await reopened.database;
+    expect(await upgraded.getVersion(), DatabaseHelper.databaseVersion);
+    expect((await reopened.queryById('book-1'))!['cover_image'], isNull);
+    expect(await reopened.queryAllCoverImageFileNames(), isEmpty);
+
+    await reopened.update({..._bookRow('book-1'), 'cover_image': 'c.jpg'});
+    expect(await reopened.queryAllCoverImageFileNames(), {'c.jpg'});
+  });
+
   test('v15 から v16 へのマイグレーションでメモの画像のテーブルが追加され、メモを消すと画像の行も消える', () async {
     final helper = DatabaseHelper();
     await helper.insert(_bookRow('book-1'));

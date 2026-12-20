@@ -1,12 +1,19 @@
+import 'dart:io';
+
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/book_search_result.dart';
 import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/providers/book_search_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/cover_image_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
+import 'package:book_manager/repositories/book_repository.dart';
 import 'package:book_manager/repositories/purchase_info_repository.dart';
 import 'package:book_manager/screens/barcode_scanner_screen.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
+import 'package:book_manager/services/cover_image_picker.dart';
+import 'package:book_manager/widgets/book_cover_image.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -26,8 +33,18 @@ class _FakeBooksNotifier extends BooksNotifier {
         })
       >[];
 
+  /// 登録・更新した本に付けた表紙の写真のファイル名
+  final coverImages = <String?>[];
+  final updated = <Book>[];
+
   @override
   Future<List<Book>> build() async => [];
+
+  @override
+  Future<void> updateBook(Book book) async {
+    updated.add(book);
+    coverImages.add(book.coverImage);
+  }
 
   @override
   Future<Book> addBook({
@@ -35,6 +52,7 @@ class _FakeBooksNotifier extends BooksNotifier {
     required String author,
     String? isbn,
     String? coverUrl,
+    String? coverImage,
     ReadingStatus status = ReadingStatus.tsundoku,
     DateTime? startedAt,
     DateTime? completedAt,
@@ -45,6 +63,7 @@ class _FakeBooksNotifier extends BooksNotifier {
     String? seriesTitle,
     double? volumeNumber,
   }) async {
+    coverImages.add(coverImage);
     added.add((
       title: title,
       status: status,
@@ -63,6 +82,35 @@ class _FakeBooksNotifier extends BooksNotifier {
       price: price,
     );
   }
+}
+
+/// 表紙の写真を写したことにするだけのリポジトリ（DB・ファイルに触れない）
+class _FakeBookRepository extends BookRepository {
+  final savedFrom = <String>[];
+
+  @override
+  Future<String> saveCoverImageFile(String sourcePath) async {
+    savedFrom.add(sourcePath);
+    return 'cover-${savedFrom.length}.jpg';
+  }
+}
+
+/// 写真を撮る・選ぶ・切り抜く代わりに、決めておいたパスを返す
+class _FakeCoverPicker extends CoverImagePicker {
+  String? photo;
+  String? library;
+  PlatformException? error;
+
+  @override
+  Future<String?> takePhoto() async {
+    if (error case final e?) {
+      throw e;
+    }
+    return photo;
+  }
+
+  @override
+  Future<String?> pickFromLibrary() async => library;
 }
 
 /// 追加された購入情報を記録するだけのリポジトリ（DBに触れない）
@@ -116,10 +164,14 @@ String? _scannedIsbn;
 void main() {
   late _FakeBooksNotifier booksNotifier;
   late FakePurchaseInfoRepository purchaseRepository;
+  late _FakeBookRepository bookRepository;
+  late _FakeCoverPicker coverPicker;
 
   setUp(() {
     booksNotifier = _FakeBooksNotifier();
     purchaseRepository = FakePurchaseInfoRepository();
+    bookRepository = _FakeBookRepository();
+    coverPicker = _FakeCoverPicker();
     _searchResults = const [_kokoro];
     _searchedQueries.clear();
     _scannedIsbn = null;
@@ -135,6 +187,11 @@ void main() {
           booksProvider.overrideWith(() => booksNotifier),
           bookSearchProvider.overrideWith(_FakeBookSearchNotifier.new),
           purchaseInfoRepositoryProvider.overrideWithValue(purchaseRepository),
+          bookRepositoryProvider.overrideWithValue(bookRepository),
+          coverImagePickerProvider.overrideWithValue(coverPicker),
+          coverImageDirectoryProvider.overrideWith(
+            (ref) async => Directory.systemTemp,
+          ),
           // カメラは使えないため、読み取り画面を開かずに ISBN を返す
           barcodeScannerLauncherProvider.overrideWithValue(
             (context) async => _scannedIsbn,
@@ -586,6 +643,101 @@ void main() {
       );
 
       expect(find.byTooltip('バーコードを読み取る'), findsNothing);
+    });
+  });
+
+  group('表紙の写真', () {
+    Finder preview() => find.byType(CoverPhotoImage);
+    Book bookWith({String? coverImage, String? coverUrl}) => Book(
+      id: 'x',
+      title: 'こころ',
+      author: '',
+      status: ReadingStatus.tsundoku,
+      createdAt: DateTime(2026),
+      coverImage: coverImage,
+      coverUrl: coverUrl,
+    );
+
+    testWidgets('撮った写真を表紙にして登録する（アプリのフォルダに写してから付ける）', (tester) async {
+      coverPicker.photo = '/tmp/cropped.jpg';
+      await pumpForm(tester);
+
+      expect(preview(), findsNothing);
+      expect(find.text('表紙の写真を外す'), findsNothing);
+      await tester.tap(find.text('表紙を撮る'));
+      await tester.pumpAndSettle();
+      expect(preview(), findsOneWidget);
+      expect(find.text('表紙の写真を外す'), findsOneWidget);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'タイトル *'),
+        'こころ',
+      );
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      expect(bookRepository.savedFrom, ['/tmp/cropped.jpg']);
+      expect(booksNotifier.coverImages, ['cover-1.jpg']);
+    });
+
+    testWidgets('写真ライブラリから選んだ写真に変えられる', (tester) async {
+      coverPicker.library = '/tmp/library.jpg';
+      await pumpForm(tester, book: bookWith(coverImage: 'old.jpg'));
+
+      await tester.tap(find.text('写真から選ぶ'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('更新'));
+      await tester.pumpAndSettle();
+
+      expect(bookRepository.savedFrom, ['/tmp/library.jpg']);
+      expect(booksNotifier.coverImages, ['cover-1.jpg']);
+    });
+
+    testWidgets('撮るのをやめたら何も変えない', (tester) async {
+      await pumpForm(tester);
+
+      await tester.tap(find.text('表紙を撮る'));
+      await tester.pumpAndSettle();
+
+      expect(preview(), findsNothing);
+    });
+
+    testWidgets('編集: 付けている写真を出し、そのままなら写し直さない', (tester) async {
+      await pumpForm(tester, book: bookWith(coverImage: 'old.jpg'));
+
+      expect(preview(), findsOneWidget);
+      await tester.tap(find.text('更新'));
+      await tester.pumpAndSettle();
+
+      expect(bookRepository.savedFrom, isEmpty);
+      expect(booksNotifier.coverImages, ['old.jpg']);
+    });
+
+    testWidgets('編集: 写真を外すと、表紙の写真なしで更新する（URL は残す）', (tester) async {
+      await pumpForm(
+        tester,
+        book: bookWith(coverImage: 'old.jpg', coverUrl: 'https://x/c.jpg'),
+      );
+
+      await tester.tap(find.text('表紙の写真を外す'));
+      await tester.pumpAndSettle();
+      expect(preview(), findsNothing);
+      await tester.tap(find.text('更新'));
+      await tester.pumpAndSettle();
+
+      expect(booksNotifier.coverImages, [null]);
+      expect(booksNotifier.updated.single.coverUrl, 'https://x/c.jpg');
+    });
+
+    testWidgets('カメラが許可されていなければ、設定を変えるよう伝える', (tester) async {
+      coverPicker.error = PlatformException(code: 'camera_access_denied');
+      await pumpForm(tester);
+
+      await tester.tap(find.text('表紙を撮る'));
+      await tester.pumpAndSettle();
+
+      expect(find.textContaining('カメラの使用が許可されていません'), findsOneWidget);
+      expect(preview(), findsNothing);
     });
   });
 }

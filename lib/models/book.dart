@@ -72,6 +72,7 @@ class Book {
     required this.author,
     this.isbn,
     this.coverUrl,
+    this.coverImage,
     this.memo,
     required this.status,
     required this.createdAt,
@@ -110,6 +111,7 @@ class Book {
       author: map['author'] as String? ?? '',
       isbn: map['isbn'] as String?,
       coverUrl: map['cover_url'] as String?,
+      coverImage: map['cover_image'] as String?,
       memo: map['memo'] as String?,
       status: ReadingStatusExtension.fromValue(map['status'] as int),
       createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
@@ -140,6 +142,11 @@ class Book {
   final String author;
   final String? isbn;
   final String? coverUrl;
+
+  /// 撮った・選んだ表紙の写真のファイル名（アプリのフォルダの cover_images/ に置く。無ければ null）
+  ///
+  /// 表紙の URL より優先して表示する。
+  final String? coverImage;
   final String? memo;
   final ReadingStatus status;
   final DateTime createdAt;
@@ -204,6 +211,7 @@ class Book {
       'author': author,
       'isbn': isbn,
       'cover_url': coverUrl,
+      'cover_image': coverImage,
       'memo': memo,
       'status': status.value,
       'created_at': createdAt.millisecondsSinceEpoch,
@@ -221,7 +229,7 @@ class Book {
 
   /// コピーを作成（一部のフィールドを変更）
   ///
-  /// nullableフィールド（isbn, coverUrl, memo, startedAt, completedAt, rating, price,
+  /// nullableフィールド（isbn, coverUrl, coverImage, memo, startedAt, completedAt, rating, price,
   /// totalPages, currentPage, seriesTitle, volumeNumber）は明示的にnullを渡すことで
   /// 値をクリアできます。引数を省略した場合は既存の値が維持されます。
   Book copyWith({
@@ -230,6 +238,7 @@ class Book {
     String? author,
     Object? isbn = _sentinel,
     Object? coverUrl = _sentinel,
+    Object? coverImage = _sentinel,
     Object? memo = _sentinel,
     ReadingStatus? status,
     DateTime? createdAt,
@@ -249,6 +258,9 @@ class Book {
       author: author ?? this.author,
       isbn: isbn == _sentinel ? this.isbn : isbn as String?,
       coverUrl: coverUrl == _sentinel ? this.coverUrl : coverUrl as String?,
+      coverImage: coverImage == _sentinel
+          ? this.coverImage
+          : coverImage as String?,
       memo: memo == _sentinel ? this.memo : memo as String?,
       status: status ?? this.status,
       createdAt: createdAt ?? this.createdAt,
@@ -289,6 +301,7 @@ class Book {
         other.author == author &&
         other.isbn == isbn &&
         other.coverUrl == coverUrl &&
+        other.coverImage == coverImage &&
         other.memo == memo &&
         other.status == status &&
         other.createdAt == createdAt &&
@@ -310,6 +323,7 @@ class Book {
     author,
     isbn,
     coverUrl,
+    coverImage,
     memo,
     status,
     createdAt,

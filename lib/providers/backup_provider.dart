@@ -1,6 +1,7 @@
 import 'package:book_manager/models/backup_data.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/cover_image_provider.dart';
 import 'package:book_manager/providers/package_info_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
@@ -12,7 +13,10 @@ import 'package:material_ui/material_ui.dart';
 
 /// バックアップサービスのプロバイダー
 final backupServiceProvider = Provider<BackupService>((ref) {
-  return BackupService(imageStorage: ref.read(memoImageStorageProvider));
+  return BackupService(
+    imageStorage: ref.read(memoImageStorageProvider),
+    coverStorage: ref.read(coverImageStorageProvider),
+  );
 });
 
 /// バックアップファイルのやり取り（共有シート・ファイル選択）のプロバイダー

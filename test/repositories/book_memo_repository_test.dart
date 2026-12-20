@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:book_manager/database/database_helper.dart';
 import 'package:book_manager/models/book_memo.dart';
 import 'package:book_manager/repositories/book_memo_repository.dart';
-import 'package:book_manager/services/memo_image_storage.dart';
+import 'package:book_manager/services/image_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';

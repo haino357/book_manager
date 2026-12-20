@@ -1,14 +1,41 @@
 import 'package:book_manager/database/database_helper.dart';
 import 'package:book_manager/models/book.dart';
+import 'package:book_manager/services/image_storage.dart';
+import 'package:book_manager/utils/app_logger.dart';
 import 'package:uuid/uuid.dart';
+
+const _log = AppLogger('BookRepository');
 
 /// 本のリポジトリ（データアクセス層）
 class BookRepository {
-  BookRepository({DatabaseHelper? dbHelper, Uuid? uuid})
-    : _dbHelper = dbHelper ?? DatabaseHelper(),
-      _uuid = uuid ?? const Uuid();
+  BookRepository({
+    DatabaseHelper? dbHelper,
+    Uuid? uuid,
+    CoverImageStorage? coverStorage,
+  }) : _dbHelper = dbHelper ?? DatabaseHelper(),
+       _uuid = uuid ?? const Uuid(),
+       _coverStorage = coverStorage ?? CoverImageStorage();
   final DatabaseHelper _dbHelper;
   final Uuid _uuid;
+  final CoverImageStorage _coverStorage;
+
+  /// 撮った・選んだ表紙の写真をアプリのフォルダに写し、付けたファイル名を返す
+  Future<String> saveCoverImageFile(String sourcePath) {
+    return _coverStorage.save(sourcePath);
+  }
+
+  /// どの本にも付けていない表紙の写真のファイルを消す
+  ///
+  /// 片付けに失敗しても、本の保存・削除は終わっているので、ログに残すだけにする。
+  Future<void> cleanUpCoverImageFiles() async {
+    try {
+      await _coverStorage.removeUnused(
+        await _dbHelper.queryAllCoverImageFileNames(),
+      );
+    } catch (e, stackTrace) {
+      _log.error('使わなくなった表紙の写真の片付けに失敗', e, stackTrace);
+    }
+  }
 
   /// 本を追加
   Future<Book> addBook({
@@ -16,6 +43,7 @@ class BookRepository {
     required String author,
     String? isbn,
     String? coverUrl,
+    String? coverImage,
     ReadingStatus status = ReadingStatus.tsundoku,
     DateTime? startedAt,
     DateTime? completedAt,
@@ -44,6 +72,7 @@ class BookRepository {
       author: author,
       isbn: isbn,
       coverUrl: coverUrl,
+      coverImage: coverImage,
       status: status,
       createdAt: now,
       startedAt: effectiveStartedAt,
@@ -57,6 +86,9 @@ class BookRepository {
     );
 
     await _dbHelper.insert(book.toMap());
+    if (coverImage != null) {
+      _coverStorage.markAttached([coverImage]);
+    }
     return book;
   }
 
@@ -118,7 +150,16 @@ class BookRepository {
       updatedBook = updatedBook.copyWith(currentPage: page);
     }
 
+    // 表紙の写真を変えた・外したときは、前の写真のファイルを片付ける
+    final before = await getBookById(book.id);
     await _dbHelper.update(updatedBook.toMap());
+    if (updatedBook.coverImage case final coverImage?) {
+      _coverStorage.markAttached([coverImage]);
+    }
+    if (before?.coverImage != null &&
+        before?.coverImage != updatedBook.coverImage) {
+      await cleanUpCoverImageFiles();
+    }
     return updatedBook;
   }
 
@@ -141,7 +182,13 @@ class BookRepository {
   }
 
   /// 本を削除
+  ///
+  /// 表紙の写真を付けていた本なら、そのファイルも片付ける。
   Future<void> deleteBook(String id) async {
+    final book = await getBookById(id);
     await _dbHelper.delete(id);
+    if (book?.coverImage != null) {
+      await cleanUpCoverImageFiles();
+    }
   }
 }

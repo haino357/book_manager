@@ -13,6 +13,7 @@ import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/date_formatter.dart';
 import 'package:book_manager/utils/series_guess.dart';
 import 'package:book_manager/widgets/action_snack_bar.dart';
+import 'package:book_manager/widgets/book_cover_image.dart';
 import 'package:book_manager/widgets/book_tags_section.dart';
 import 'package:book_manager/widgets/memo_image_thumbnail.dart';
 import 'package:book_manager/widgets/memo_quote_view.dart';
@@ -240,19 +241,21 @@ class BookDetailScreen extends ConsumerWidget {
   }
 
   Widget _buildCoverImage(BuildContext context, Book book) {
-    if (book.coverUrl != null && book.coverUrl!.isNotEmpty) {
-      return SizedBox(
-        width: double.infinity,
-        height: 250,
-        child: Image.network(
-          book.coverUrl!,
-          fit: BoxFit.contain,
-          errorBuilder: (context, error, stackTrace) =>
-              _buildPlaceholder(context),
-        ),
-      );
+    final hasCover =
+        (book.coverImage?.isNotEmpty ?? false) ||
+        (book.coverUrl?.isNotEmpty ?? false);
+    if (!hasCover) {
+      return _buildPlaceholder(context);
     }
-    return _buildPlaceholder(context);
+    return SizedBox(
+      width: double.infinity,
+      height: 250,
+      child: BookCoverPicture(
+        book: book,
+        fit: BoxFit.contain,
+        placeholder: _buildPlaceholder,
+      ),
+    );
   }
 
   Widget _buildPlaceholder(BuildContext context) {

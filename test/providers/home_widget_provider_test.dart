@@ -1,11 +1,14 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/cover_image_provider.dart';
 import 'package:book_manager/providers/home_widget_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
 import 'package:book_manager/repositories/reading_log_repository.dart';
 import 'package:book_manager/services/home_widget_service.dart';
+import 'package:book_manager/services/image_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -27,7 +30,8 @@ class FakeHomeWidgetService extends HomeWidgetService {
   Future<void> saveData(Map<String, Object> data) async => saved.add(data);
 
   @override
-  Future<void> saveCover(String? url) async => covers.add(url);
+  Future<void> saveCover({String? url, File? file}) async =>
+      covers.add(file?.path ?? url);
 
   @override
   Future<void> update() async => updates++;
@@ -58,17 +62,28 @@ class _FakeReadingLogRepository extends ReadingLogRepository {
   Future<List<DateTime>> getReadDates() async => dates;
 }
 
-Book _reading(String id, {String? coverUrl, int? currentPage}) => Book(
+Book _reading(
+  String id, {
+  String? coverUrl,
+  String? coverImage,
+  int? currentPage,
+}) => Book(
   id: id,
   title: '本$id',
   author: '',
   status: ReadingStatus.reading,
   createdAt: DateTime(2026),
   coverUrl: coverUrl,
+  coverImage: coverImage,
   currentPage: currentPage,
 );
 
+/// 表紙の写真を置くフォルダの親（テストのあいだ使う一時フォルダ）
+final _coverBase = Directory.systemTemp.createTempSync('widget_covers');
+
 void main() {
+  tearDownAll(() => _coverBase.deleteSync(recursive: true));
+
   late FakeHomeWidgetService service;
   late _FakeBooksNotifier books;
   late _FakeReadingLogRepository logs;
@@ -89,6 +104,9 @@ void main() {
         homeWidgetServiceProvider.overrideWithValue(service),
         booksProvider.overrideWith(() => books),
         readingLogRepositoryProvider.overrideWithValue(logs),
+        coverImageStorageProvider.overrideWithValue(
+          CoverImageStorage(baseDirectory: () async => _coverBase),
+        ),
         homeWidgetClockProvider.overrideWithValue(
           () => DateTime(2026, 12, 19, 21, 30),
         ),
@@ -132,6 +150,22 @@ void main() {
     container.invalidate(booksProvider);
     await sync.sync();
     expect(service.covers, ['https://x/a.jpg', null]);
+  });
+
+  test('表紙の写真を付けた本は、URL より優先してその写真のファイルを表紙にする', () async {
+    setUpContainer();
+    await sync.sync();
+
+    books.books = [
+      _reading('a', coverUrl: 'https://x/a.jpg', coverImage: 'photo.jpg'),
+    ];
+    container.invalidate(booksProvider);
+    await sync.sync();
+
+    expect(service.covers, [
+      'https://x/a.jpg',
+      '${_coverBase.path}/cover_images/photo.jpg',
+    ]);
   });
 
   test('作り直しの途中で呼ばれたら、終わってからもう一度だけ作り直す', () async {

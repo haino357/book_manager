@@ -1,5 +1,6 @@
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book_memo.dart';
+import 'package:book_manager/models/image_draft.dart';
 import 'package:book_manager/models/memo_image.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/utils/app_logger.dart';
@@ -48,9 +49,9 @@ class MemoFormScreen extends HookConsumerWidget {
     final selectedType = useState(memo?.type ?? initialType);
     final usesSection = _usesSection(selectedType.value);
     final isCompleted = useState(memo?.isCompleted ?? false);
-    final images = useState<List<MemoImageDraft>>([
+    final images = useState<List<ImageDraft>>([
       for (final image in memo?.images ?? const <MemoImage>[])
-        MemoImageDraft.saved(image.fileName),
+        ImageDraft.saved(image.fileName),
     ]);
     final isLoading = useState(false);
 
@@ -254,7 +255,7 @@ class MemoFormScreen extends HookConsumerWidget {
     String section,
     String comment,
     bool isCompleted,
-    List<MemoImageDraft> images,
+    List<ImageDraft> images,
     ValueNotifier<bool> isLoading,
   ) async {
     if (!formKey.currentState!.validate()) {

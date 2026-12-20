@@ -268,4 +268,27 @@ void main() {
       );
     });
   });
+
+  group('表紙の写真（coverImage）', () {
+    final book = Book(
+      id: 'b',
+      title: 'こころ',
+      author: '',
+      status: ReadingStatus.tsundoku,
+      createdAt: DateTime(2026),
+      coverImage: 'c.jpg',
+    );
+
+    test('cover_image の列に入れ、読み込むと元に戻る', () {
+      expect(book.toMap()['cover_image'], 'c.jpg');
+      expect(Book.fromMap(book.toMap()), book);
+    });
+
+    test('copyWith で変え、null で外せる。省略すれば残る', () {
+      expect(book.copyWith(coverImage: 'd.jpg').coverImage, 'd.jpg');
+      expect(book.copyWith(coverImage: null).coverImage, isNull);
+      expect(book.copyWith(title: 'x').coverImage, 'c.jpg');
+      expect(book.copyWith(coverImage: 'd.jpg'), isNot(book));
+    });
+  });
 }

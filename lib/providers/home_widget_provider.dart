@@ -1,4 +1,5 @@
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/cover_image_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
 import 'package:book_manager/services/home_widget_service.dart';
 import 'package:book_manager/utils/app_logger.dart';
@@ -64,8 +65,16 @@ class HomeWidgetSync {
     );
     if (data != _last) {
       await service.saveData(data.toWidgetMap());
-      if (data.coverUrl != _last?.coverUrl || _last == null) {
-        await service.saveCover(data.coverUrl);
+      if (data.coverUrl != _last?.coverUrl ||
+          data.coverImage != _last?.coverImage ||
+          _last == null) {
+        final coverImage = data.coverImage;
+        await service.saveCover(
+          url: data.coverUrl,
+          file: coverImage == null
+              ? null
+              : await _ref.read(coverImageStorageProvider).fileOf(coverImage),
+        );
       }
       await service.update();
       _last = data;

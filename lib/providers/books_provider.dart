@@ -4,6 +4,7 @@ import 'package:book_manager/models/shelf_entry.dart';
 import 'package:book_manager/providers/auto_reading_log_provider.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/providers/book_sort_provider.dart';
+import 'package:book_manager/providers/cover_image_provider.dart';
 import 'package:book_manager/providers/shelf_settings_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/repositories/book_repository.dart';
@@ -15,7 +16,7 @@ const _log = AppLogger('Books');
 
 /// リポジトリのプロバイダー
 final bookRepositoryProvider = Provider<BookRepository>((ref) {
-  return BookRepository();
+  return BookRepository(coverStorage: ref.read(coverImageStorageProvider));
 });
 
 /// 読書履歴リポジトリのプロバイダー
@@ -54,6 +55,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     required String author,
     String? isbn,
     String? coverUrl,
+    String? coverImage,
     ReadingStatus status = ReadingStatus.tsundoku,
     DateTime? startedAt,
     DateTime? completedAt,
@@ -70,6 +72,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
       author: author,
       isbn: isbn,
       coverUrl: coverUrl,
+      coverImage: coverImage,
       status: status,
       startedAt: startedAt,
       completedAt: completedAt,

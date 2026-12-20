@@ -2,8 +2,8 @@ import 'dart:io';
 
 import 'package:book_manager/models/book_memo.dart';
 import 'package:book_manager/repositories/book_memo_repository.dart';
+import 'package:book_manager/services/image_storage.dart';
 import 'package:book_manager/services/memo_image_picker.dart';
-import 'package:book_manager/services/memo_image_storage.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// メモの画像のファイルを置く場所のプロバイダー

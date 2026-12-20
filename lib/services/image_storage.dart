@@ -6,22 +6,25 @@ import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
-const _log = AppLogger('MemoImage');
+const _log = AppLogger('ImageStorage');
 
-/// メモの画像のファイルを、アプリのフォルダ（memo_images/）に置く
+/// 画像のファイルを、アプリのフォルダの中の [folder] に置く
 ///
-/// DB にはファイル名だけを持ち、ここでフォルダの場所と組み合わせる。
-class MemoImageStorage {
-  MemoImageStorage({Future<Directory> Function()? baseDirectory})
-    : _baseDirectory = baseDirectory ?? getApplicationDocumentsDirectory;
+/// DB にはファイル名だけを持ち、ここでフォルダの場所と組み合わせる
+/// （iOS はアプリのフォルダの場所が変わることがあるため）。
+class ImageStorage {
+  ImageStorage({
+    required this.folder,
+    Future<Directory> Function()? baseDirectory,
+  }) : _baseDirectory = baseDirectory ?? getApplicationDocumentsDirectory;
 
   /// 画像を置くフォルダの名前
-  static const folderName = 'memo_images';
+  final String folder;
 
   final Future<Directory> Function() _baseDirectory;
   Directory? _directory;
 
-  /// 写したが、まだメモに付けていないファイル（片付けで消さないため）
+  /// 写したが、まだメモ・本に付けていないファイル（片付けで消さないため）
   final _pending = <String>{};
 
   /// 画像を置くフォルダ（無ければ作る）
@@ -31,7 +34,7 @@ class MemoImageStorage {
       return existing;
     }
     final base = await _baseDirectory();
-    final created = await Directory(p.join(base.path, folderName))
+    final created = await Directory(p.join(base.path, folder))
         .create(recursive: true);
     return _directory = created;
   }
@@ -51,7 +54,7 @@ class MemoImageStorage {
     return fileName;
   }
 
-  /// メモに付けたファイルを、片付けの対象に戻す
+  /// メモ・本に付けたファイルを、片付けの対象に戻す
   void markAttached(Iterable<String> fileNames) {
     _pending.removeAll(fileNames);
   }
@@ -71,7 +74,7 @@ class MemoImageStorage {
       if (await file.exists()) {
         result[p.basename(name)] = await file.readAsBytes();
       } else {
-        _log.warning('メモの画像のファイルがありません');
+        _log.warning('画像のファイルがありません（$folder）');
       }
     }
     return result;
@@ -79,7 +82,7 @@ class MemoImageStorage {
 
   /// [used] に無いファイルを消す（メモ・本を消した、画像を外した、復元したあと）
   ///
-  /// 写したばかりでまだメモに付けていないファイルは消さない。
+  /// 写したばかりでまだメモ・本に付けていないファイルは消さない。
   Future<void> removeUnused(Set<String> used) async {
     final dir = await directory();
     await for (final entity in dir.list()) {
@@ -93,4 +96,20 @@ class MemoImageStorage {
       }
     }
   }
+}
+
+/// メモの画像のファイル（memo_images/）
+class MemoImageStorage extends ImageStorage {
+  MemoImageStorage({super.baseDirectory}) : super(folder: folderName);
+
+  /// 画像を置くフォルダの名前
+  static const folderName = 'memo_images';
+}
+
+/// 撮った・選んだ表紙の写真のファイル（cover_images/）
+class CoverImageStorage extends ImageStorage {
+  CoverImageStorage({super.baseDirectory}) : super(folder: folderName);
+
+  /// 画像を置くフォルダの名前
+  static const folderName = 'cover_images';
 }
