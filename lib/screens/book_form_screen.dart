@@ -582,6 +582,8 @@ class BookFormScreen extends HookConsumerWidget {
           await ref
               .read(purchaseInfoRepositoryProvider)
               .addPurchaseInfo(bookId: added.id, draft: purchase);
+          // 積読の金額などに購入情報を使うので、本の一覧から取り直す
+          ref.invalidate(booksProvider);
         }
       }
 

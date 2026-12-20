@@ -1,6 +1,9 @@
 import 'package:book_manager/models/book.dart';
+import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/models/reading_history.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/purchase_info_provider.dart';
+import 'package:book_manager/providers/statistics_provider.dart';
 import 'package:book_manager/repositories/reading_history_repository.dart';
 import 'package:book_manager/screens/statistics_screen.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -27,10 +30,14 @@ class _FakeReadingHistoryRepository extends ReadingHistoryRepository {
 Widget _buildApp({
   required List<Book> books,
   List<ReadingHistory> histories = const [],
+  Map<String, List<PurchaseInfo>> purchases = const {},
+  DateTime? now,
 }) {
   return ProviderScope(
     overrides: [
       booksProvider.overrideWith(() => _FakeBooksNotifier(books)),
+      allPurchaseInfosProvider.overrideWith((ref) async => purchases),
+      if (now != null) statisticsClockProvider.overrideWithValue(() => now),
       readingHistoryRepositoryProvider.overrideWithValue(
         _FakeReadingHistoryRepository(histories),
       ),
@@ -42,17 +49,22 @@ Widget _buildApp({
 Book _book(
   String id,
   ReadingStatus status, {
+  DateTime? createdAt,
   DateTime? completedAt,
+  DateTime? startedAt,
   int? totalPages,
+  int? price,
 }) {
   return Book(
     id: id,
     title: id,
     author: '',
     status: status,
-    createdAt: DateTime(2026),
+    createdAt: createdAt ?? DateTime(2026),
     completedAt: completedAt,
+    startedAt: startedAt,
     totalPages: totalPages,
+    price: price,
   );
 }
 
@@ -136,6 +148,83 @@ void main() {
     await tester.tap(find.text('年別'));
     await tester.pumpAndSettle();
     expect(find.text('${now.year - 6}〜${now.year}年で3冊'), findsOneWidget);
+  });
+
+  group('積読のまとめ', () {
+    testWidgets('冊数・金額・いちばん長い積読・平均・期間ごとの冊数・今月の増減を出す', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _buildApp(
+          now: DateTime(2026, 12, 20),
+          books: [
+            _book(
+              '三四郎',
+              ReadingStatus.tsundoku,
+              createdAt: DateTime(2026, 5, 21),
+              price: 600,
+            ),
+            _book(
+              'こころ',
+              ReadingStatus.tsundoku,
+              createdAt: DateTime(2026, 12, 10),
+            ),
+            _book(
+              '坊っちゃん',
+              ReadingStatus.reading,
+              createdAt: DateTime(2026),
+              startedAt: DateTime(2026, 12, 3),
+              price: 9999,
+            ),
+          ],
+          purchases: {
+            'こころ': [
+              PurchaseInfo(
+                id: 1,
+                bookId: 'こころ',
+                format: BookFormat.paper,
+                price: 700,
+                purchasedAt: DateTime(2026, 11, 30),
+              ),
+            ],
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _scrollTo(tester, find.text('積読のまとめ'));
+
+      expect(find.text('2冊'), findsWidgets);
+      expect(find.text('¥1,300'), findsOneWidget);
+      expect(find.text('『三四郎』 213日'), findsOneWidget);
+      // 平均は (213 + 20) / 2 = 116.5 → 117日
+      expect(find.text('117日'), findsOneWidget);
+      await _scrollTo(tester, find.text('1年以上'));
+      expect(find.text('1か月未満'), findsOneWidget);
+      expect(find.text('半年〜1年'), findsOneWidget);
+      // こころは先月買ったので、今月積んだ本には入らない
+      expect(find.text('積んだ本 0冊　読み始めた本 1冊'), findsOneWidget);
+      expect(find.textContaining('金額の分からない'), findsNothing);
+    });
+
+    testWidgets('積読が無ければ、その旨と今月の増減だけを出す', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _buildApp(
+          now: DateTime(2026, 12, 20),
+          books: [
+            _book(
+              'a',
+              ReadingStatus.completed,
+              createdAt: DateTime(2026, 12, 2),
+            ),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await _scrollTo(tester, find.text('積読の本はありません'));
+
+      expect(find.text('積んだ本 1冊　読み始めた本 0冊'), findsOneWidget);
+      expect(find.text('いちばん長い積読'), findsNothing);
+    });
   });
 
   group('積み上げた高さ', () {

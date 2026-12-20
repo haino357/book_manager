@@ -6,6 +6,7 @@ import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/reading_statistics.dart';
 import 'package:book_manager/utils/reading_status_color.dart';
 import 'package:book_manager/utils/stacked_height.dart';
+import 'package:book_manager/utils/tsundoku_stats.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -143,6 +144,9 @@ class StatisticsScreen extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
+        // 積読のまとめカード
+        const _TsundokuCard(),
+        const SizedBox(height: 16),
         // 読了冊数の推移カード
         const _CompletionChartCard(),
         const SizedBox(height: 16),
@@ -150,6 +154,170 @@ class StatisticsScreen extends ConsumerWidget {
         _StackedHeightCard(
           summary: StackedHeightSummary.of(books, now: DateTime.now()),
         ),
+      ],
+    );
+  }
+}
+
+/// 積読の冊数・金額・期間
+class _TsundokuCard extends ConsumerWidget {
+  const _TsundokuCard();
+
+  static String periodLabel(TsundokuPeriod period) => switch (period) {
+    TsundokuPeriod.underOneMonth => AppStrings.tsundokuUnderOneMonth,
+    TsundokuPeriod.underSixMonths => AppStrings.tsundokuUnderSixMonths,
+    TsundokuPeriod.underOneYear => AppStrings.tsundokuUnderOneYear,
+    TsundokuPeriod.oneYearOrMore => AppStrings.tsundokuOneYearOrMore,
+  };
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final secondaryStyle = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    final statsAsync = ref.watch(tsundokuStatsProvider);
+
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              AppStrings.tsundokuStatsTitle,
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 16),
+            ...statsAsync.when(
+              data: (stats) => _content(context, stats, secondaryStyle),
+              loading: () => const [Center(child: CircularProgressIndicator())],
+              error: (error, stackTrace) => [
+                Text(AppStrings.tsundokuStatsLoadError, style: secondaryStyle),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _content(
+    BuildContext context,
+    TsundokuStats stats,
+    TextStyle? secondaryStyle,
+  ) {
+    final theme = Theme.of(context);
+    final valueStyle = theme.textTheme.titleLarge?.copyWith(
+      fontWeight: FontWeight.bold,
+    );
+    final thisMonth = [
+      const Divider(height: 32),
+      Text(AppStrings.tsundokuThisMonth, style: theme.textTheme.bodyLarge),
+      const SizedBox(height: 4),
+      Text(
+        '${AppStrings.tsundokuAddedThisMonth(stats.addedThisMonth)}　'
+        '${AppStrings.tsundokuStartedThisMonth(stats.startedThisMonth)}',
+        style: theme.textTheme.bodyMedium,
+      ),
+    ];
+    if (stats.count == 0) {
+      return [
+        Text(AppStrings.tsundokuNone, style: secondaryStyle),
+        ...thisMonth,
+      ];
+    }
+    final longest = stats.longest!;
+    return [
+      Row(
+        children: [
+          Expanded(
+            child: _LabeledValue(
+              label: AppStrings.tsundokuCountLabel,
+              value: AppStrings.bookCount(stats.count),
+              valueStyle: valueStyle,
+            ),
+          ),
+          Expanded(
+            child: _LabeledValue(
+              label: AppStrings.tsundokuAmountLabel,
+              value: formatYen(stats.totalAmount),
+              valueStyle: valueStyle,
+            ),
+          ),
+        ],
+      ),
+      if (stats.unpricedCount > 0) ...[
+        const SizedBox(height: 4),
+        Text(
+          AppStrings.unpricedBooksNote(stats.unpricedCount),
+          style: secondaryStyle,
+        ),
+      ],
+      const SizedBox(height: 16),
+      _LabeledValue(
+        label: AppStrings.tsundokuLongest,
+        value: AppStrings.tsundokuLongestValue(
+          longest.book.title,
+          longest.days,
+        ),
+        valueStyle: theme.textTheme.bodyLarge?.copyWith(
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      const SizedBox(height: 12),
+      _LabeledValue(
+        label: AppStrings.tsundokuAverage,
+        value: AppStrings.dayCount(stats.averageDays!.round()),
+        valueStyle: theme.textTheme.bodyLarge?.copyWith(
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+      const SizedBox(height: 16),
+      Text(AppStrings.tsundokuPeriods, style: theme.textTheme.bodyLarge),
+      const SizedBox(height: 8),
+      for (final period in TsundokuPeriod.values) ...[
+        _StatusRow(
+          label: periodLabel(period),
+          count: stats.periodCounts[period]!,
+          total: stats.count,
+          color: ReadingStatus.tsundoku.color,
+        ),
+        const SizedBox(height: 8),
+      ],
+      ...thisMonth,
+      const SizedBox(height: 12),
+      Text(AppStrings.priceSourceNote, style: secondaryStyle),
+      Text(AppStrings.tsundokuSinceNote, style: secondaryStyle),
+    ];
+  }
+}
+
+/// 小さい見出しと値
+class _LabeledValue extends StatelessWidget {
+  const _LabeledValue({
+    required this.label,
+    required this.value,
+    required this.valueStyle,
+  });
+
+  final String label;
+  final String value;
+  final TextStyle? valueStyle;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: theme.textTheme.bodySmall?.copyWith(
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+        Text(value, style: valueStyle),
       ],
     );
   }

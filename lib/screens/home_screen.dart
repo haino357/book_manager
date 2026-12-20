@@ -4,13 +4,17 @@ import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/shelf_entry.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/providers/shelf_settings_provider.dart';
+import 'package:book_manager/providers/statistics_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/screens/series_screen.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
+import 'package:book_manager/utils/reading_status_color.dart';
 import 'package:book_manager/utils/shelf_layout_display.dart';
+import 'package:book_manager/utils/tsundoku_stats.dart';
 import 'package:book_manager/widgets/book_card.dart';
 import 'package:book_manager/widgets/shelf_items.dart';
 import 'package:book_manager/widgets/sort_button.dart';
@@ -99,6 +103,8 @@ class HomeScreen extends HookConsumerWidget {
           const StatusFilter(),
           // タグフィルター（タグがあるときのみ）
           const TagFilter(),
+          // 積読のまとめ（ステータスで絞り込んでいないとき。タップで積読に絞り込む）
+          if (selectedStatus == null) const TsundokuSummaryBar(),
           // 選択中のステータスの冊数と合計金額（ステータスで絞り込み中のみ）
           if (selectedStatus != null)
             filteredBooks.maybeWhen(
@@ -347,8 +353,70 @@ class ShelfDisplayMenu extends ConsumerWidget {
   }
 }
 
+/// 本棚の上に出す積読のまとめ（例: 「積読 12冊・¥18,400」）。タップで積読に絞り込む
+class TsundokuSummaryBar extends ConsumerWidget {
+  const TsundokuSummaryBar({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final stats = ref.watch(tsundokuStatsProvider).valueOrNull;
+    if (stats == null || stats.count == 0) {
+      return const SizedBox.shrink();
+    }
+    final theme = Theme.of(context);
+    final text = [
+      AppStrings.tsundokuSummary(stats.count, formatYen(stats.totalAmount)),
+      if (stats.unpricedCount > 0)
+        AppStrings.tsundokuUnpriced(stats.unpricedCount),
+    ].join('・');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: Tooltip(
+          message: AppStrings.showTsundokuOnly,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: () => ref.read(selectedStatusFilterProvider.notifier).state =
+                ReadingStatus.tsundoku,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    Icons.layers_outlined,
+                    size: 18,
+                    color: ReadingStatus.tsundoku.color,
+                  ),
+                  const SizedBox(width: 6),
+                  Flexible(
+                    child: Text(
+                      text,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.chevron_right,
+                    size: 18,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 /// ステータスごとの冊数と合計金額のサマリー
-class StatusPriceSummary extends StatelessWidget {
+///
+/// 金額は購入情報の支払額（無ければ本の価格）で数える（積読のまとめと同じ）。
+class StatusPriceSummary extends ConsumerWidget {
   const StatusPriceSummary({
     super.key,
     required this.status,
@@ -359,9 +427,13 @@ class StatusPriceSummary extends StatelessWidget {
   final List<Book> books;
 
   @override
-  Widget build(BuildContext context) {
-    // 価格未入力の本は合計から除外する
-    final prices = books.map((b) => b.price).whereType<int>();
+  Widget build(BuildContext context, WidgetRef ref) {
+    final purchases = ref.watch(allPurchaseInfosProvider).valueOrNull ?? {};
+    // 金額の分からない本は合計から除外する
+    final prices = [
+      for (final book in books)
+        bookAmount(book, purchases[book.id] ?? const []),
+    ].whereType<int>();
     final total = prices.fold(0, (sum, price) => sum + price);
     final unpricedCount = books.length - prices.length;
     final colorScheme = Theme.of(context).colorScheme;

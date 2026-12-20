@@ -75,6 +75,30 @@ void main() {
     expect(purchases[1].subscription, SubscriptionService.kindlePlus);
   });
 
+  test('全ての購入情報を、本ごとに購入日の古い順でまとめて取得する', () async {
+    final kokoro = await bookRepository.addBook(title: 'こころ', author: '夏目漱石');
+    final sanshiro = await bookRepository.addBook(title: '三四郎', author: '夏目漱石');
+    await bookRepository.addBook(title: '購入情報なし', author: '');
+    await repository.addPurchaseInfo(
+      bookId: kokoro.id,
+      draft: PurchaseInfoDraft(purchasedAt: DateTime(2026, 3), price: 700),
+    );
+    await repository.addPurchaseInfo(
+      bookId: kokoro.id,
+      draft: PurchaseInfoDraft(purchasedAt: DateTime(2025, 3), price: 500),
+    );
+    await repository.addPurchaseInfo(
+      bookId: sanshiro.id,
+      draft: const PurchaseInfoDraft(price: 600),
+    );
+
+    final byBook = await repository.getAllPurchaseInfosByBook();
+
+    expect(byBook.keys, unorderedEquals([kokoro.id, sanshiro.id]));
+    expect(byBook[kokoro.id]!.map((p) => p.price), [500, 700]);
+    expect(byBook[sanshiro.id]!.single.price, 600);
+  });
+
   test('購入情報を更新・削除できる', () async {
     final book = await bookRepository.addBook(title: 'こころ', author: '夏目漱石');
     final added = await repository.addPurchaseInfo(

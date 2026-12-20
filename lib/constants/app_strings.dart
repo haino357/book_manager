@@ -83,7 +83,32 @@ class AppStrings {
   /// 例: 「積読: 3冊 / 合計 ¥2,860」
   static String statusPriceSummary(String status, int count, String total) =>
       '$status: $count冊 / 合計 $total';
-  static String unpricedBooksNote(int count) => '価格未入力の$count冊は合計に含みません';
+  static String unpricedBooksNote(int count) => '金額の分からない$count冊は合計に含みません';
+  static const priceSourceNote = '金額は購入情報の支払額（無ければ本の価格）で数えています';
+
+  // 積読のまとめ（本棚・統計）
+  static String tsundokuSummary(int count, String amount) =>
+      '積読 $count冊・$amount';
+  static String tsundokuUnpriced(int count) => '金額不明 $count冊';
+  static const showTsundokuOnly = '積読の本だけを表示';
+  static const tsundokuStatsTitle = '積読のまとめ';
+  static const tsundokuCountLabel = '冊数';
+  static const tsundokuAmountLabel = '合計金額';
+  static const tsundokuLongest = 'いちばん長い積読';
+  static String tsundokuLongestValue(String title, int days) =>
+      '『$title』 $days日';
+  static const tsundokuAverage = '平均の積読日数';
+  static const tsundokuPeriods = '積んでいる期間';
+  static const tsundokuUnderOneMonth = '1か月未満';
+  static const tsundokuUnderSixMonths = '1か月〜半年';
+  static const tsundokuUnderOneYear = '半年〜1年';
+  static const tsundokuOneYearOrMore = '1年以上';
+  static const tsundokuThisMonth = '今月';
+  static String tsundokuAddedThisMonth(int count) => '積んだ本 $count冊';
+  static String tsundokuStartedThisMonth(int count) => '読み始めた本 $count冊';
+  static const tsundokuNone = '積読の本はありません';
+  static const tsundokuSinceNote = '期間は購入日（購入情報が無ければ登録日）から数えています';
+  static const tsundokuStatsLoadError = '積読のまとめを読み込めませんでした';
 
   // ---------------------------------------------------------------------------
   // 本の詳細
