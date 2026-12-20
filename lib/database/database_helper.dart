@@ -14,7 +14,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 18;
+  static const _databaseVersion = 19;
 
   /// 現在のスキーマバージョン（バックアップに記録し、読み込めるかの判定にも使う）
   static const databaseVersion = _databaseVersion;
@@ -64,6 +64,7 @@ class DatabaseHelper {
         cover_url TEXT,
         cover_image TEXT,
         updated_at INTEGER,
+        next_order INTEGER,
         memo TEXT,
         status INTEGER NOT NULL DEFAULT 0,
         created_at INTEGER NOT NULL,
@@ -307,6 +308,10 @@ class DatabaseHelper {
       await _addColumnIfMissing(db, tableName, 'updated_at', 'INTEGER');
       await fillMissingBookUpdatedAt(db);
     }
+    if (oldVersion < 19) {
+      // 「次に読む」の順番（1 から。リストに入っていなければ NULL）
+      await _addColumnIfMissing(db, tableName, 'next_order', 'INTEGER');
+    }
   }
 
   /// 更新日時が無い本に、その本でいちばん新しい日時を入れる
@@ -439,10 +444,89 @@ class DatabaseHelper {
   }
 
   /// 本を更新
+  ///
+  /// 「次に読む」の順番（next_order）は変えない（[addToNextToRead] などで変える）。
+  /// 古い本のデータで、並べ替えた順番を上書きしないため。
   Future<int> update(Map<String, dynamic> row) async {
     final db = await database;
     final id = row['id'];
-    return await db.update(tableName, row, where: 'id = ?', whereArgs: [id]);
+    return await db.update(
+      tableName,
+      Map.of(row)..remove('next_order'),
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// 本を「次に読む」の最後に足す（もう入っていれば何もしない）
+  Future<void> addToNextToRead(String bookId) async {
+    final db = await database;
+    await db.rawUpdate(
+      'UPDATE $tableName SET next_order = '
+      '(SELECT COALESCE(MAX(next_order), 0) + 1 FROM $tableName) '
+      'WHERE id = ? AND next_order IS NULL',
+      [bookId],
+    );
+  }
+
+  /// 本を「次に読む」から外し、残りの順番を詰める
+  Future<void> removeFromNextToRead(String bookId) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      await txn.update(
+        tableName,
+        {'next_order': null},
+        where: 'id = ?',
+        whereArgs: [bookId],
+      );
+      await renumberNextToRead(txn);
+    });
+  }
+
+  /// 「次に読む」を [bookIds] の順に並べ替える
+  ///
+  /// [bookIds] に無い、リストに入っている本は、今の順のまま後ろに付ける。
+  Future<void> reorderNextToRead(List<String> bookIds) async {
+    final db = await database;
+    await db.transaction((txn) async {
+      final listed = await _nextToReadIds(txn);
+      final ordered = [
+        ...bookIds.where(listed.contains),
+        ...listed.where((id) => !bookIds.contains(id)),
+      ];
+      await _writeNextOrder(txn, ordered);
+    });
+  }
+
+  /// 「次に読む」の順番を 1 から詰め直す（外した・削除した本の分の穴をなくす）
+  static Future<void> renumberNextToRead(DatabaseExecutor db) async {
+    await _writeNextOrder(db, await _nextToReadIds(db));
+  }
+
+  static Future<List<String>> _nextToReadIds(DatabaseExecutor db) async {
+    final rows = await db.query(
+      tableName,
+      columns: ['id'],
+      where: 'next_order IS NOT NULL',
+      orderBy: 'next_order ASC, created_at ASC',
+    );
+    return [for (final row in rows) row['id']! as String];
+  }
+
+  static Future<void> _writeNextOrder(
+    DatabaseExecutor db,
+    List<String> orderedIds,
+  ) async {
+    final batch = db.batch();
+    for (final (index, id) in orderedIds.indexed) {
+      batch.update(
+        tableName,
+        {'next_order': index + 1},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+    }
+    await batch.commit(noResult: true);
   }
 
   /// 本を削除
@@ -458,6 +542,7 @@ class DatabaseHelper {
         whereArgs: [id],
       );
       await removeDuplicateReadingLogs(txn);
+      await renumberNextToRead(txn);
       return count;
     });
   }

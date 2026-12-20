@@ -85,6 +85,7 @@ class Book {
     this.currentPage,
     this.seriesTitle,
     this.volumeNumber,
+    this.nextOrder,
     DateTime? updatedAt,
   }) : updatedAt = updatedAt ?? createdAt,
        assert(
@@ -103,7 +104,8 @@ class Book {
        assert(
          volumeNumber == null || volumeNumber >= 0,
          'volumeNumber must not be negative',
-       );
+       ),
+       assert(nextOrder == null || nextOrder > 0, 'nextOrder must be positive');
 
   /// Mapから本を作成
   factory Book.fromMap(Map<String, dynamic> map) {
@@ -130,6 +132,7 @@ class Book {
       currentPage: map['current_page'] as int?,
       seriesTitle: map['series_title'] as String?,
       volumeNumber: (map['volume_number'] as num?)?.toDouble(),
+      nextOrder: map['next_order'] as int?,
       updatedAt: map['updated_at'] != null
           ? DateTime.fromMillisecondsSinceEpoch(map['updated_at'] as int)
           : null,
@@ -178,6 +181,15 @@ class Book {
 
   /// 巻数（「1.5巻」なども表せるよう小数。未入力はnull）
   final double? volumeNumber;
+
+  /// 「次に読む」の順番（1 が次の1冊。リストに入っていなければ null）
+  ///
+  /// 本の更新（DatabaseHelper.update）では保存されない。リストへの追加・外す・並べ替えは
+  /// BookRepository の専用のメソッドで行う。
+  final int? nextOrder;
+
+  /// 「次に読む」に入っているか
+  bool get isInNextToRead => nextOrder != null;
 
   /// 更新日時（本の情報・メモ・購入情報・タグ・読書記録を変えた日時。無ければ登録日）
   ///
@@ -234,6 +246,7 @@ class Book {
       'current_page': currentPage,
       'series_title': seriesTitle,
       'volume_number': volumeNumber,
+      'next_order': nextOrder,
       'updated_at': updatedAt.millisecondsSinceEpoch,
     };
   }
@@ -241,7 +254,7 @@ class Book {
   /// コピーを作成（一部のフィールドを変更）
   ///
   /// nullableフィールド（isbn, coverUrl, coverImage, memo, startedAt, completedAt, rating, price,
-  /// totalPages, currentPage, seriesTitle, volumeNumber）は明示的にnullを渡すことで
+  /// totalPages, currentPage, seriesTitle, volumeNumber, nextOrder）は明示的にnullを渡すことで
   /// 値をクリアできます。引数を省略した場合は既存の値が維持されます。
   Book copyWith({
     String? id,
@@ -262,6 +275,7 @@ class Book {
     Object? currentPage = _sentinel,
     Object? seriesTitle = _sentinel,
     Object? volumeNumber = _sentinel,
+    Object? nextOrder = _sentinel,
     DateTime? updatedAt,
   }) {
     return Book(
@@ -297,6 +311,7 @@ class Book {
       volumeNumber: volumeNumber == _sentinel
           ? this.volumeNumber
           : volumeNumber as double?,
+      nextOrder: nextOrder == _sentinel ? this.nextOrder : nextOrder as int?,
       updatedAt: updatedAt ?? this.updatedAt,
     );
   }
@@ -327,6 +342,7 @@ class Book {
         other.currentPage == currentPage &&
         other.seriesTitle == seriesTitle &&
         other.volumeNumber == volumeNumber &&
+        other.nextOrder == nextOrder &&
         other.updatedAt == updatedAt;
   }
 
@@ -350,6 +366,7 @@ class Book {
     currentPage,
     seriesTitle,
     volumeNumber,
+    nextOrder,
     updatedAt,
   );
 }

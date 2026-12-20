@@ -6,6 +6,7 @@ import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/screens/home_screen.dart';
 import 'package:book_manager/screens/series_screen.dart';
 import 'package:book_manager/widgets/book_card.dart';
+import 'package:book_manager/widgets/next_to_read.dart';
 import 'package:book_manager/widgets/shelf_items.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -76,6 +77,34 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.byType(StatusPriceSummary), findsNothing);
+  });
+
+  group('次に読む', () {
+    testWidgets('絞り込んでいないときは本の上に「次に読む」の列を出し、絞り込むと隠す', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        _buildApp([
+          ..._books,
+          Book(
+            id: '次の本',
+            title: '次の本',
+            author: '',
+            status: ReadingStatus.tsundoku,
+            createdAt: DateTime(2026),
+            nextOrder: 1,
+          ),
+        ]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(NextToReadShelf), findsOneWidget);
+      expect(find.byTooltip('次の本'), findsOneWidget);
+
+      await tester.tap(find.widgetWithText(FilterChip, '読了'));
+      await tester.pumpAndSettle();
+      expect(find.byType(NextToReadShelf), findsNothing);
+    });
   });
 
   group('積読のまとめ', () {

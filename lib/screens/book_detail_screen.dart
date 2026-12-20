@@ -203,6 +203,30 @@ class BookDetailScreen extends ConsumerWidget {
                     ),
                   ),
 
+                // 次に読むボタン（未購入・積読のときのみ）
+                if (book.status.isNotStarted) ...[
+                  if (book.status == ReadingStatus.wishlist)
+                    const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () => unawaited(
+                        ref.read(booksProvider.notifier).toggleNextToRead(book),
+                      ),
+                      icon: Icon(
+                        book.isInNextToRead
+                            ? Icons.bookmark_remove_outlined
+                            : Icons.bookmark_add_outlined,
+                      ),
+                      label: Text(
+                        book.nextOrder == null
+                            ? AppStrings.addToNextToRead
+                            : AppStrings.removeFromNextToRead(book.nextOrder!),
+                      ),
+                    ),
+                  ),
+                ],
+
                 // もう一度読むボタン（completedステータス時のみ）
                 if (book.status == ReadingStatus.completed)
                   SizedBox(

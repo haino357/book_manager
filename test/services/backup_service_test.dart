@@ -41,6 +41,7 @@ Future<void> _insertSampleData(
     'status': 3,
     'created_at': 3,
     'updated_at': 3,
+    'next_order': 1,
   });
   await helper.insertHistory({
     'book_id': 'b1',
@@ -173,6 +174,7 @@ void main() {
     final after = await helper.queryAllTablesForBackup();
     expect(after, before);
     expect(after['book_memos']!.single['comment'], '引用に付けたコメント');
+    expect(after['books']!.firstWhere((b) => b['id'] == 'b2')['next_order'], 1);
     expect(after.keys, DatabaseHelper.backupTables);
     for (final table in DatabaseHelper.backupTables) {
       expect(after[table], isNotEmpty, reason: table);

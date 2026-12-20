@@ -358,6 +358,24 @@ void main() {
     expect(updated['comment'], '自分の考え');
   });
 
+  test('v18 から v19 へのマイグレーションで「次に読む」の列が追加され、今の本はどれも入っていない', () async {
+    final helper = DatabaseHelper();
+    await helper.insert(_bookRow('book-1'));
+    // 最新の DB から列を消して v18 の形にする
+    final db = await helper.database;
+    await db.execute('ALTER TABLE books DROP COLUMN next_order');
+    await db.setVersion(18);
+    await DatabaseHelper.resetForTest();
+
+    final reopened = DatabaseHelper();
+    final upgraded = await reopened.database;
+    expect(await upgraded.getVersion(), DatabaseHelper.databaseVersion);
+    expect((await reopened.queryById('book-1'))!['next_order'], isNull);
+
+    await reopened.addToNextToRead('book-1');
+    expect((await reopened.queryById('book-1'))!['next_order'], 1);
+  });
+
   test('v17 から v18 へのマイグレーションで更新日時の列が追加され、本でいちばん新しい日時で埋まる', () async {
     final helper = DatabaseHelper();
     // 登録日だけの本

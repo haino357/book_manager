@@ -38,6 +38,7 @@ Map<String, List<Map<String, Object?>>> _tables() {
         'status': ReadingStatus.tsundoku.value,
         'created_at': _ms(2026, 2, 1),
         'is_favorite': 0,
+        'next_order': 2,
       },
     ],
     'book_memos': [
@@ -142,6 +143,7 @@ void main() {
       expect(markdown, contains('- 評価: 4 / 5'));
       expect(markdown, contains('- タグ: Japanese Novel、純文学'));
       expect(markdown, contains('- お気に入り'));
+      expect(markdown, contains('- 次に読む: 2番目'));
       expect(markdown, contains('- 読んだページ: 120 / 320ページ（37%）'));
       expect(markdown, contains('- 読んだ期間: 2026/12/01 〜\n'));
       expect(markdown, contains('- 前回の読書: 2025/06/01 〜 2025/07/15'));
@@ -230,6 +232,11 @@ void main() {
       final sanshiro = MarkdownExportService.buildBookNote(entries.first);
       expect(sanshiro, isNot(contains('author:')));
       expect(sanshiro, isNot(contains('favorite:')));
+      // 次に読むに入っている本だけ、順番を書く
+      expect(sanshiro, contains('next_order: 2\n'));
+      expect(sanshiro, contains('| 次に読む | 2番目 |'));
+      expect(kokoro, isNot(contains('next_order:')));
+      expect(kokoro, isNot(contains('次に読む')));
       expect(sanshiro, isNot(contains('## 購入情報')));
       expect(sanshiro, isNot(contains('## 読書履歴')));
       expect(sanshiro, isNot(contains('## アプリのメモ')));
@@ -364,6 +371,11 @@ void main() {
       expect(sanshiro['author'], isNull);
       expect(sanshiro['reading_days'], isNull);
       expect(sanshiro['progress'], isNull);
+      expect(sanshiro['next_order'], 2);
+      expect(
+        MarkdownExportService.templateContext(entries.last)['next_order'],
+        isNull,
+      );
     });
 
     test('標準のテンプレートで1冊分を書く', () {
