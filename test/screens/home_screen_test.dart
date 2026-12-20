@@ -183,12 +183,13 @@ void main() {
         .map((card) => card.book.title)
         .toList();
 
-    testWidgets('最初は登録日の新しい順で、メニューからタイトル順・向きを選べる', (WidgetTester tester) async {
+    testWidgets('最初は更新日の新しい順で、メニューからタイトル順・向きを選べる', (WidgetTester tester) async {
       useTallSurface(tester);
       await tester.pumpWidget(_buildApp(books));
       await tester.pumpAndSettle();
-      expect(cardTitles(tester), ['アップル', 'ぶどう', 'いちご']);
-      expect(find.byTooltip('並び替え（登録日・新しい順）'), findsOneWidget);
+      // いちごは登録がいちばん古いが、更新がいちばん新しい
+      expect(cardTitles(tester), ['いちご', 'アップル', 'ぶどう']);
+      expect(find.byTooltip('並び替え（更新日・新しい順）'), findsOneWidget);
 
       await tester.tap(find.byIcon(Icons.sort));
       await tester.pumpAndSettle();
@@ -221,19 +222,26 @@ void main() {
       expect(_preferences.getBool('book_sort_ascending'), isFalse);
     });
 
-    testWidgets('更新日を選ぶと、最近更新した本から並ぶ', (WidgetTester tester) async {
+    testWidgets('登録日を選ぶと登録日の新しい順、更新日に戻すと最近更新した本から並ぶ', (
+      WidgetTester tester,
+    ) async {
       useTallSurface(tester);
       await tester.pumpWidget(_buildApp(books));
       await tester.pumpAndSettle();
 
       await tester.tap(find.byIcon(Icons.sort));
       await tester.pumpAndSettle();
+      await tester.tap(find.text('登録日'));
+      await tester.pumpAndSettle();
+      expect(cardTitles(tester), ['アップル', 'ぶどう', 'いちご']);
+      expect(find.byTooltip('並び替え（登録日・新しい順）'), findsOneWidget);
+      expect(_preferences.getString('book_sort_field'), 'createdAt');
+
+      await tester.tap(find.byIcon(Icons.sort));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('更新日'));
       await tester.pumpAndSettle();
-
-      // いちごは登録がいちばん古いが、更新がいちばん新しい
       expect(cardTitles(tester), ['いちご', 'アップル', 'ぶどう']);
-      expect(find.byTooltip('並び替え（更新日・新しい順）'), findsOneWidget);
       expect(_preferences.getString('book_sort_field'), 'updatedAt');
     });
 

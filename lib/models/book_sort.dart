@@ -37,9 +37,9 @@ class BookSort {
   /// 基準だけを決め、向きはその基準の最初の向きにする
   BookSort.of(this.field) : ascending = field.defaultAscending;
 
-  /// アプリの最初の並び順（登録日の新しい順）
+  /// アプリの最初の並び順（更新日の新しい順。最近記録を付けた・変えた本が上に来る）
   static const defaultSort = BookSort(
-    field: BookSortField.createdAt,
+    field: BookSortField.updatedAt,
     ascending: false,
   );
 

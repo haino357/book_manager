@@ -37,7 +37,9 @@ void main() {
     ),
   ];
 
-  test('最初の並び順は登録日の新しい順', () {
+  test('最初の並び順は更新日の新しい順（更新日時が無い本は登録日の新しい順と同じ）', () {
+    expect(BookSort.defaultSort.field, BookSortField.updatedAt);
+    expect(BookSort.defaultSort.ascending, isFalse);
     expect(_titles(BookSort.defaultSort, books), ['d', 'C', 'b', 'a']);
   });
 
