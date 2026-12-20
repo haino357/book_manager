@@ -1,5 +1,7 @@
 import 'package:book_manager/models/book.dart';
+import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/screens/home_screen.dart';
 import 'package:book_manager/screens/series_screen.dart';
@@ -37,11 +39,15 @@ Book _book(String id, ReadingStatus status, {int? price}) {
   );
 }
 
-Widget _buildApp(List<Book> books) {
+Widget _buildApp(
+  List<Book> books, {
+  Map<String, List<PurchaseInfo>> purchases = const {},
+}) {
   return ProviderScope(
     overrides: [
       sharedPreferencesProvider.overrideWithValue(_preferences),
       booksProvider.overrideWith(() => _FakeBooksNotifier(books)),
+      allPurchaseInfosProvider.overrideWith((ref) async => purchases),
     ],
     child: const MaterialApp(home: HomeScreen()),
   );
@@ -72,6 +78,49 @@ void main() {
     expect(find.byType(StatusPriceSummary), findsNothing);
   });
 
+  group('積読のまとめ', () {
+    testWidgets('本棚の上に積読の冊数・金額を出し、タップで積読に絞り込む', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _buildApp(
+          _books,
+          // 支払額があれば定価より優先する（1980 → 1500）
+          purchases: {
+            '積読1': [
+              const PurchaseInfo(
+                id: 1,
+                bookId: '積読1',
+                format: BookFormat.paper,
+                price: 1500,
+              ),
+            ],
+          },
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.text('積読 3冊・¥2,380・金額不明 1冊'), findsOneWidget);
+
+      await tester.tap(find.text('積読 3冊・¥2,380・金額不明 1冊'));
+      await tester.pumpAndSettle();
+
+      // 積読に絞り込むと、まとめは絞り込みのサマリーに代わる
+      expect(find.byType(TsundokuSummaryBar), findsNothing);
+      expect(find.text('積読: 3冊 / 合計 ¥2,380'), findsOneWidget);
+      expect(find.text('金額の分からない1冊は合計に含みません'), findsOneWidget);
+      expect(find.text('読了1'), findsNothing);
+    });
+
+    testWidgets('積読が無ければ出さない', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _buildApp([_book('読了1', ReadingStatus.completed, price: 1000)]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TsundokuSummaryBar), findsOneWidget);
+      expect(find.textContaining('積読 '), findsNothing);
+    });
+  });
+
   for (final (status, expected) in [
     (ReadingStatus.wishlist, '未購入: 1冊 / 合計 ¥1,500'),
     (ReadingStatus.tsundoku, '積読: 3冊 / 合計 ¥2,860'),
@@ -97,7 +146,7 @@ void main() {
 
     await tester.tap(find.widgetWithText(FilterChip, '積読'));
     await tester.pumpAndSettle();
-    expect(find.text('価格未入力の1冊は合計に含みません'), findsOneWidget);
+    expect(find.text('金額の分からない1冊は合計に含みません'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(FilterChip, '読了'));
     await tester.pumpAndSettle();

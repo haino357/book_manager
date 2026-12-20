@@ -20,6 +20,16 @@ class PurchaseInfoRepository {
     return purchase.copyWith(id: id);
   }
 
+  /// 全ての購入情報を、本の ID ごとにまとめて取得
+  Future<Map<String, List<PurchaseInfo>>> getAllPurchaseInfosByBook() async {
+    final result = <String, List<PurchaseInfo>>{};
+    for (final map in await _dbHelper.queryAllPurchaseInfos()) {
+      final purchase = PurchaseInfo.fromMap(map);
+      (result[purchase.bookId] ??= []).add(purchase);
+    }
+    return result;
+  }
+
   /// 本IDで購入情報を取得
   Future<List<PurchaseInfo>> getPurchaseInfosByBookId(String bookId) async {
     final maps = await _dbHelper.queryPurchaseInfosByBookId(bookId);

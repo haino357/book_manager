@@ -691,6 +691,15 @@ class DatabaseHelper {
   }
 
   /// 本IDで購入情報を取得（購入日の古い順。購入日なしは最後）
+  /// 全ての購入情報（積読の金額・期間の計算に使う）
+  Future<List<Map<String, dynamic>>> queryAllPurchaseInfos() async {
+    final db = await database;
+    return await db.query(
+      purchaseInfoTable,
+      orderBy: 'purchased_at IS NULL, purchased_at ASC, id ASC',
+    );
+  }
+
   Future<List<Map<String, dynamic>>> queryPurchaseInfosByBookId(
     String bookId,
   ) async {
