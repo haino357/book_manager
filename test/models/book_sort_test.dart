@@ -120,6 +120,49 @@ void main() {
     expect(BookSortField.createdAt.defaultAscending, isFalse);
     expect(BookSortField.rating.defaultAscending, isFalse);
     expect(BookSortField.completedAt.defaultAscending, isFalse);
+    expect(BookSortField.updatedAt.defaultAscending, isFalse);
+  });
+
+  group('更新日順', () {
+    Book updated(String title, {required int day, required int updatedDay}) =>
+        Book(
+          id: title,
+          title: title,
+          author: '',
+          status: ReadingStatus.tsundoku,
+          createdAt: DateTime(2026, 1, day),
+          updatedAt: DateTime(2026, 2, updatedDay),
+        );
+    final updatedBooks = [
+      updated('古い登録・新しい更新', day: 1, updatedDay: 20),
+      updated('同じ更新・古い登録', day: 2, updatedDay: 10),
+      updated('同じ更新・新しい登録', day: 3, updatedDay: 10),
+      updated('古い更新', day: 4, updatedDay: 1),
+    ];
+
+    test('新しい順が最初。同じ更新日時は登録日の新しい順', () {
+      expect(_titles(BookSort.of(BookSortField.updatedAt), updatedBooks), [
+        '古い登録・新しい更新',
+        '同じ更新・新しい登録',
+        '同じ更新・古い登録',
+        '古い更新',
+      ]);
+    });
+
+    test('古い順にもできる（同じ更新日時は登録日の新しい順のまま）', () {
+      const sort = BookSort(field: BookSortField.updatedAt, ascending: true);
+      expect(_titles(sort, updatedBooks), [
+        '古い更新',
+        '同じ更新・新しい登録',
+        '同じ更新・古い登録',
+        '古い登録・新しい更新',
+      ]);
+    });
+
+    test('更新日時が無い本は登録日を更新日時にする', () {
+      final book = _book('x', day: 5);
+      expect(book.updatedAt, book.createdAt);
+    });
   });
 
   group('sortKey', () {

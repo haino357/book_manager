@@ -117,7 +117,11 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
   /// お気に入りを切り替える
   Future<void> toggleFavorite(Book book) async {
     final repository = ref.read(bookRepositoryProvider);
-    await repository.updateBook(book.copyWith(isFavorite: !book.isFavorite));
+    // 並びがすぐ変わると押しにくいので、更新日時は変えない
+    await repository.updateBook(
+      book.copyWith(isFavorite: !book.isFavorite),
+      touch: false,
+    );
     ref.invalidateSelf();
   }
 

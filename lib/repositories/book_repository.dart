@@ -83,6 +83,7 @@ class BookRepository {
       currentPage: _pageForStatus(status, totalPages, currentPage),
       seriesTitle: seriesTitle,
       volumeNumber: volumeNumber,
+      updatedAt: now,
     );
 
     await _dbHelper.insert(book.toMap());
@@ -111,9 +112,12 @@ class BookRepository {
   }
 
   /// 本を更新
-  Future<Book> updateBook(Book book) async {
-    Book updatedBook = book;
+  ///
+  /// 更新日時を今にする。お気に入りの付け外しのように、本棚の並びを変えたくない
+  /// 操作では [touch] を false にして、更新日時をそのままにする。
+  Future<Book> updateBook(Book book, {bool touch = true}) async {
     final now = DateTime.now();
+    Book updatedBook = touch ? book.copyWith(updatedAt: now) : book;
 
     // reading に変更 → startedAt が null なら自動設定
     if (book.status == ReadingStatus.reading && book.startedAt == null) {

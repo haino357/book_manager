@@ -39,6 +39,7 @@ class BookMemoRepository {
     final map = memo.toMap();
     map.remove('id'); // AUTOINCREMENTのため除外
     final id = await _dbHelper.insertMemo(map);
+    await _dbHelper.touchBook(bookId, now);
     return memo.copyWith(id: id);
   }
 
@@ -61,6 +62,7 @@ class BookMemoRepository {
   Future<BookMemo> updateMemo(BookMemo memo) async {
     final updatedMemo = memo.copyWith(updatedAt: DateTime.now());
     await _dbHelper.updateMemo(updatedMemo.toMap());
+    await _dbHelper.touchBook(memo.bookId, updatedMemo.updatedAt);
     return updatedMemo;
   }
 
@@ -82,7 +84,11 @@ class BookMemoRepository {
 
   /// メモを削除（付けた画像のファイルも消す）
   Future<void> deleteMemo(int id) async {
+    final bookId = await _dbHelper.queryBookIdOfMemo(id);
     await _dbHelper.deleteMemo(id);
+    if (bookId != null) {
+      await _dbHelper.touchBook(bookId, DateTime.now());
+    }
     await cleanUpImageFiles();
   }
 

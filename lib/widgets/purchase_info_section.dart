@@ -1,5 +1,6 @@
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/purchase_info.dart';
+import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/screens/purchase_info_form_screen.dart';
 import 'package:book_manager/utils/app_logger.dart';
@@ -250,7 +251,10 @@ class _PurchaseInfoTile extends ConsumerWidget {
         );
       }
     } finally {
-      ref.invalidate(purchaseInfosProvider(purchase.bookId));
+      // 本の更新日時が変わるので、本棚の並びも取り直す
+      ref
+        ..invalidate(purchaseInfosProvider(purchase.bookId))
+        ..invalidate(booksProvider);
     }
   }
 }

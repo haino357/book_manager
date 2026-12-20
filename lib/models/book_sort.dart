@@ -15,14 +15,18 @@ enum BookSortField {
   rating,
 
   /// 読了日
-  completedAt;
+  completedAt,
+
+  /// 更新日（本の情報・メモ・購入情報・タグ・読書記録を変えた日時）
+  updatedAt;
 
   /// この基準を選んだときの、最初の向き（日付・評価は新しい・高い順、文字は昇順）
   bool get defaultAscending => switch (this) {
     BookSortField.title || BookSortField.author => true,
     BookSortField.createdAt ||
     BookSortField.rating ||
-    BookSortField.completedAt => false,
+    BookSortField.completedAt ||
+    BookSortField.updatedAt => false,
   };
 }
 
@@ -77,6 +81,7 @@ class BookSort {
         book.author.trim().isEmpty ? null : sortKey(book.author),
       BookSortField.rating => book.rating,
       BookSortField.completedAt => book.completedAt,
+      BookSortField.updatedAt => book.updatedAt,
     } as Comparable<Object>?;
   }
 

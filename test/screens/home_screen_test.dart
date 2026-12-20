@@ -152,6 +152,7 @@ void main() {
         author: '',
         status: ReadingStatus.tsundoku,
         createdAt: DateTime(2026),
+        updatedAt: DateTime(2026, 5),
       ),
       Book(
         id: '2',
@@ -191,7 +192,16 @@ void main() {
 
       await tester.tap(find.byIcon(Icons.sort));
       await tester.pumpAndSettle();
-      for (final label in ['登録日', 'タイトル', '著者', '評価', '読了日', '新しい順', '古い順']) {
+      for (final label in [
+        '登録日',
+        'タイトル',
+        '著者',
+        '評価',
+        '読了日',
+        '更新日',
+        '新しい順',
+        '古い順',
+      ]) {
         expect(find.text(label), findsOneWidget);
       }
       await tester.tap(find.text('タイトル'));
@@ -209,6 +219,22 @@ void main() {
       expect(cardTitles(tester), ['ぶどう', 'いちご', 'アップル']);
       expect(_preferences.getString('book_sort_field'), 'title');
       expect(_preferences.getBool('book_sort_ascending'), isFalse);
+    });
+
+    testWidgets('更新日を選ぶと、最近更新した本から並ぶ', (WidgetTester tester) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(_buildApp(books));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.sort));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('更新日'));
+      await tester.pumpAndSettle();
+
+      // いちごは登録がいちばん古いが、更新がいちばん新しい
+      expect(cardTitles(tester), ['いちご', 'アップル', 'ぶどう']);
+      expect(find.byTooltip('並び替え（更新日・新しい順）'), findsOneWidget);
+      expect(_preferences.getString('book_sort_field'), 'updatedAt');
     });
 
     testWidgets('保存した並び順で開く', (WidgetTester tester) async {

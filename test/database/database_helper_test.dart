@@ -358,6 +358,49 @@ void main() {
     expect(updated['comment'], '自分の考え');
   });
 
+  test('v17 から v18 へのマイグレーションで更新日時の列が追加され、本でいちばん新しい日時で埋まる', () async {
+    final helper = DatabaseHelper();
+    // 登録日だけの本
+    await helper.insert({..._bookRow('created'), 'created_at': 100});
+    // 読了日がいちばん新しい本
+    await helper.insert({
+      ..._bookRow('completed'),
+      'created_at': 100,
+      'started_at': 200,
+      'completed_at': 300,
+    });
+    // メモの更新がいちばん新しい本
+    await helper.insert({..._bookRow('memo'), 'created_at': 100});
+    await helper.insertMemo({
+      'book_id': 'memo',
+      'content': 'x',
+      'created_at': 150,
+      'updated_at': 500,
+    });
+    // 読書記録の日がいちばん新しい本
+    await helper.insert({..._bookRow('log'), 'created_at': 100});
+    await helper.insertReadingLog({
+      'date': 700,
+      'book_id': 'log',
+      'created_at': 50,
+    });
+    // 最新の DB から列を消して v17 の形にする
+    final db = await helper.database;
+    await db.execute('ALTER TABLE books DROP COLUMN updated_at');
+    await db.setVersion(17);
+    await DatabaseHelper.resetForTest();
+
+    final reopened = DatabaseHelper();
+    final upgraded = await reopened.database;
+    expect(await upgraded.getVersion(), DatabaseHelper.databaseVersion);
+    Future<Object?> updatedAt(String id) async =>
+        (await reopened.queryById(id))!['updated_at'];
+    expect(await updatedAt('created'), 100);
+    expect(await updatedAt('completed'), 300);
+    expect(await updatedAt('memo'), 500);
+    expect(await updatedAt('log'), 700);
+  });
+
   test('v16 から v17 へのマイグレーションで表紙の写真の列が追加され、今の本はそのまま残る', () async {
     final helper = DatabaseHelper();
     await helper.insert(_bookRow('book-1'));

@@ -85,7 +85,9 @@ class Book {
     this.currentPage,
     this.seriesTitle,
     this.volumeNumber,
-  }) : assert(
+    DateTime? updatedAt,
+  }) : updatedAt = updatedAt ?? createdAt,
+       assert(
          rating == null || (rating >= minRating && rating <= maxRating),
          'rating must be between $minRating and $maxRating',
        ),
@@ -128,6 +130,9 @@ class Book {
       currentPage: map['current_page'] as int?,
       seriesTitle: map['series_title'] as String?,
       volumeNumber: (map['volume_number'] as num?)?.toDouble(),
+      updatedAt: map['updated_at'] != null
+          ? DateTime.fromMillisecondsSinceEpoch(map['updated_at'] as int)
+          : null,
     );
   }
 
@@ -173,6 +178,11 @@ class Book {
 
   /// 巻数（「1.5巻」なども表せるよう小数。未入力はnull）
   final double? volumeNumber;
+
+  /// 更新日時（本の情報・メモ・購入情報・タグ・読書記録を変えた日時。無ければ登録日）
+  ///
+  /// お気に入りの付け外しなど、本棚の並びがすぐ変わると困る操作では変えない。
+  final DateTime updatedAt;
 
   /// シリーズとしてまとめるときのキー（シリーズ名が無ければ null）
   ///
@@ -224,6 +234,7 @@ class Book {
       'current_page': currentPage,
       'series_title': seriesTitle,
       'volume_number': volumeNumber,
+      'updated_at': updatedAt.millisecondsSinceEpoch,
     };
   }
 
@@ -251,6 +262,7 @@ class Book {
     Object? currentPage = _sentinel,
     Object? seriesTitle = _sentinel,
     Object? volumeNumber = _sentinel,
+    DateTime? updatedAt,
   }) {
     return Book(
       id: id ?? this.id,
@@ -285,6 +297,7 @@ class Book {
       volumeNumber: volumeNumber == _sentinel
           ? this.volumeNumber
           : volumeNumber as double?,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -313,7 +326,8 @@ class Book {
         other.totalPages == totalPages &&
         other.currentPage == currentPage &&
         other.seriesTitle == seriesTitle &&
-        other.volumeNumber == volumeNumber;
+        other.volumeNumber == volumeNumber &&
+        other.updatedAt == updatedAt;
   }
 
   @override
@@ -336,5 +350,6 @@ class Book {
     currentPage,
     seriesTitle,
     volumeNumber,
+    updatedAt,
   );
 }
