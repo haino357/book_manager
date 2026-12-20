@@ -507,9 +507,11 @@ class AppStrings {
   // ---------------------------------------------------------------------------
   static const dataSection = 'データ';
   static const exportBackup = 'バックアップを書き出す';
-  static const exportBackupDescription = '機種変更のときに、新しい端末で読み込めるファイルを作ります';
+  static const exportBackupDescription =
+      '機種変更のときに、新しい端末で読み込めるファイル（ZIP）を作ります。メモ・表紙の写真も入ります';
   static const restoreBackup = 'バックアップから復元';
-  static const restoreBackupDescription = '書き出したファイルを読み込み、今のデータと置き換えます';
+  static const restoreBackupDescription =
+      '書き出した ZIP ファイルを展開せずにそのまま選ぶと、今のデータと置き換えます';
   static const backupExportFailed = 'バックアップを書き出せませんでした';
   static const backupNotJson =
       'ファイルを読み込めませんでした。書き出したバックアップファイル（.zip または .json）を選んでください';
