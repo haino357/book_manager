@@ -173,6 +173,14 @@ class AppStrings {
   static const updateCurrentPage = 'ページを更新';
   static String readingProgressPercent(int percent) => '$percent%';
   static const coverPreview = '表紙プレビュー';
+  static const coverPhotoLabel = '表紙の写真';
+  static const coverPhotoHint =
+      '表紙が見つからないときは、本を撮って表紙にできます（表紙の画像URLより優先して表示します）';
+  static const takeCoverPhoto = '表紙を撮る';
+  static const pickCoverPhoto = '写真から選ぶ';
+  static const removeCoverPhoto = '表紙の写真を外す';
+  static const cropCover = '表紙の大きさに合わせる';
+  static const done = '完了';
   static const coverLoadError = '画像を読み込めません';
   static const bookAdded = '本を追加しました';
   static const bookUpdated = '本を更新しました';
@@ -499,9 +507,11 @@ class AppStrings {
   // ---------------------------------------------------------------------------
   static const dataSection = 'データ';
   static const exportBackup = 'バックアップを書き出す';
-  static const exportBackupDescription = '機種変更のときに、新しい端末で読み込めるファイルを作ります';
+  static const exportBackupDescription =
+      '機種変更のときに、新しい端末で読み込めるファイル（ZIP）を作ります。メモ・表紙の写真も入ります';
   static const restoreBackup = 'バックアップから復元';
-  static const restoreBackupDescription = '書き出したファイルを読み込み、今のデータと置き換えます';
+  static const restoreBackupDescription =
+      '書き出した ZIP ファイルを展開せずにそのまま選ぶと、今のデータと置き換えます';
   static const backupExportFailed = 'バックアップを書き出せませんでした';
   static const backupNotJson =
       'ファイルを読み込めませんでした。書き出したバックアップファイル（.zip または .json）を選んでください';
@@ -520,9 +530,11 @@ class AppStrings {
     required int readingLogs,
     required int tags,
     int images = 0,
+    int covers = 0,
   }) =>
       '本 $books冊・メモ $memos件・購入情報 $purchases件・読書記録 $readingLogs件・タグ $tags個'
-      '${images > 0 ? '・写真 $images枚' : ''}';
+      '${images > 0 ? '・メモの写真 $images枚' : ''}'
+      '${covers > 0 ? '・表紙の写真 $covers枚' : ''}';
   static String restoreConfirmWarning(int currentBooks) =>
       '今のデータ（本 $currentBooks冊とそのメモ・購入情報・読書記録・タグ）はすべて消え、'
       'このファイルの内容に置き換わります。元に戻せません。';

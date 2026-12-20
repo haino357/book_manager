@@ -30,9 +30,10 @@ class BackupFormatException implements Exception {
       'BackupFormatException($error${detail == null ? '' : ': $detail'})';
 }
 
-/// 端末移行用のバックアップ（全てのテーブルの全ての行と、メモの画像）
+/// 端末移行用のバックアップ（全てのテーブルの全ての行と、メモの画像・表紙の写真）
 ///
-/// ファイルは ZIP で、`backup.json` と、メモの画像（`memo_images/` の中）を入れる
+/// ファイルは ZIP で、`backup.json` と、メモの画像（`memo_images/` の中）・
+/// 表紙の写真（`cover_images/` の中）を入れる
 /// （画像を付けられるようになる前は JSON のファイルだけだった。そのファイルも読み込める）。
 /// `backup.json` は次の形の JSON。テーブルの行は DB の列名・値のまま入れる
 /// （日時はミリ秒、真偽値は 0 / 1）。
@@ -55,6 +56,7 @@ class BackupData {
     required this.exportedAt,
     required this.tables,
     this.images = const {},
+    this.covers = const {},
   });
 
   /// JSON の文字列から読み込む
@@ -137,8 +139,14 @@ class BackupData {
   /// メモの画像（ファイル名と中身。JSON には入れず、ZIP に入れる）
   final Map<String, Uint8List> images;
 
+  /// 表紙の写真（ファイル名と中身。JSON には入れず、ZIP に入れる）
+  final Map<String, Uint8List> covers;
+
   /// 画像を加えたバックアップ
-  BackupData withImages(Map<String, Uint8List> images) {
+  BackupData withImages(
+    Map<String, Uint8List> images, {
+    Map<String, Uint8List> covers = const {},
+  }) {
     return BackupData(
       formatVersion: formatVersion,
       databaseVersion: databaseVersion,
@@ -146,8 +154,15 @@ class BackupData {
       exportedAt: exportedAt,
       tables: tables,
       images: images,
+      covers: covers,
     );
   }
+
+  /// 表紙の写真を付けている本の数
+  int get coverImageCount => [
+    for (final row in tables['books'] ?? const <Map<String, Object?>>[])
+      if (row['cover_image'] != null) row,
+  ].length;
 
   /// テーブルの行数（テーブルがなければ 0）
   int countOf(String table) => tables[table]?.length ?? 0;

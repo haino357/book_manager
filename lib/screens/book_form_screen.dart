@@ -1,6 +1,7 @@
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/book_search_result.dart';
+import 'package:book_manager/models/image_draft.dart';
 import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
@@ -9,6 +10,7 @@ import 'package:book_manager/screens/barcode_scanner_screen.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/series_guess.dart';
 import 'package:book_manager/widgets/book_search_dialog.dart';
+import 'package:book_manager/widgets/cover_photo_field.dart';
 import 'package:book_manager/widgets/date_picker_field.dart';
 import 'package:book_manager/widgets/purchase_info_fields.dart';
 import 'package:book_manager/widgets/purchase_info_section.dart';
@@ -59,6 +61,10 @@ class BookFormScreen extends HookConsumerWidget {
 
     final selectedStatus = useState(book?.status ?? ReadingStatus.tsundoku);
     final isLoading = useState(false);
+    // 撮った・選んだ表紙の写真（表紙の URL より優先して表示する）
+    final coverPhoto = useState<ImageDraft?>(
+      book?.coverImage == null ? null : ImageDraft.saved(book!.coverImage!),
+    );
     final startedAt = useState<DateTime?>(book?.startedAt);
     final completedAt = useState<DateTime?>(book?.completedAt);
     final rating = useState<int?>(book?.rating);
@@ -237,6 +243,13 @@ class BookFormScreen extends HookConsumerWidget {
               ),
               keyboardType: TextInputType.url,
               textInputAction: TextInputAction.next,
+            ),
+            const SizedBox(height: 16),
+
+            // 表紙の写真
+            CoverPhotoField(
+              photo: coverPhoto.value,
+              onChanged: (value) => coverPhoto.value = value,
             ),
             const SizedBox(height: 16),
 
@@ -424,8 +437,9 @@ class BookFormScreen extends HookConsumerWidget {
               const SizedBox(height: 24),
             ],
 
-            // 表紙プレビュー
-            if (coverUrlController.text.isNotEmpty) ...[
+            // 表紙プレビュー（表紙の写真があれば、写真の見本を上の欄に出す）
+            if (coverPhoto.value == null &&
+                coverUrlController.text.isNotEmpty) ...[
               Text(
                 AppStrings.coverPreview,
                 style: Theme.of(context).textTheme.titleMedium,
@@ -447,6 +461,7 @@ class BookFormScreen extends HookConsumerWidget {
                       authorController.text,
                       isbnController.text,
                       coverUrlController.text,
+                      coverPhoto.value,
                       priceController.text,
                       totalPagesController.text,
                       currentPageController.text,
@@ -486,6 +501,7 @@ class BookFormScreen extends HookConsumerWidget {
     String author,
     String isbn,
     String coverUrl,
+    ImageDraft? coverPhoto,
     String price,
     String totalPages,
     String currentPage,
@@ -516,6 +532,13 @@ class BookFormScreen extends HookConsumerWidget {
       final trimmedSeries = seriesTitle.trim();
       final series = trimmedSeries.isEmpty ? null : trimmedSeries;
       final volumeNumber = parseVolumeInput(volume);
+      // 撮った・選んだばかりの表紙の写真は、アプリのフォルダに写してから本に付ける
+      final coverImage = switch (coverPhoto) {
+        null => null,
+        ImageDraft(:final tempPath?) =>
+          await ref.read(bookRepositoryProvider).saveCoverImageFile(tempPath),
+        ImageDraft(:final fileName) => fileName,
+      };
 
       if (isEditing) {
         bookId = book!.id;
@@ -525,6 +548,7 @@ class BookFormScreen extends HookConsumerWidget {
             author: author.trim(),
             isbn: isbn.trim().isEmpty ? null : isbn.trim(),
             coverUrl: coverUrl.trim().isEmpty ? null : coverUrl.trim(),
+            coverImage: coverImage,
             price: int.tryParse(price),
             totalPages: total,
             currentPage: current,
@@ -542,6 +566,7 @@ class BookFormScreen extends HookConsumerWidget {
           author: author.trim(),
           isbn: isbn.trim().isEmpty ? null : isbn.trim(),
           coverUrl: coverUrl.trim().isEmpty ? null : coverUrl.trim(),
+          coverImage: coverImage,
           price: int.tryParse(price),
           totalPages: total,
           currentPage: current,

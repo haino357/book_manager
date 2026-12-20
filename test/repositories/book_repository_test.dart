@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:book_manager/database/database_helper.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/repositories/book_repository.dart';
+import 'package:book_manager/services/image_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:path/path.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
@@ -11,6 +12,7 @@ void main() {
   late String dbPath;
   late Directory tempDir;
   late BookRepository repository;
+  late CoverImageStorage covers;
 
   setUpAll(() async {
     sqfliteFfiInit();
@@ -28,7 +30,9 @@ void main() {
     await DatabaseHelper.resetForTest();
     dbPath = join(await getDatabasesPath(), 'book_manager.db');
     await deleteDatabase(dbPath);
-    repository = BookRepository();
+    final coverBase = await tempDir.createTemp('covers');
+    covers = CoverImageStorage(baseDirectory: () async => coverBase);
+    repository = BookRepository(coverStorage: covers);
   });
 
   tearDown(() async {
@@ -179,6 +183,78 @@ void main() {
       );
 
       expect((await repository.getBookById(added.id))?.currentPage, 50);
+    });
+  });
+
+  group('表紙の写真', () {
+    /// 撮った写真の代わりの一時ファイル
+    Future<String> photo(String name) async {
+      final file = File(join(tempDir.path, name));
+      await file.writeAsBytes([1, 2, 3]);
+      return file.path;
+    }
+
+    Future<List<String>> coverFileNames() async => [
+      for (final entity in (await covers.directory()).listSync())
+        basename(entity.path),
+    ]..sort();
+
+    test('写した写真を付けて登録でき、DB にはファイル名だけを持つ', () async {
+      final name = await repository.saveCoverImageFile(await photo('a.jpg'));
+      final added = await repository.addBook(
+        title: 'こころ',
+        author: '夏目漱石',
+        coverImage: name,
+      );
+
+      expect((await repository.getBookById(added.id))!.coverImage, name);
+      expect(await coverFileNames(), [name]);
+    });
+
+    test('表紙の写真を変えたり外したりすると、前の写真のファイルを消す', () async {
+      final first = await repository.saveCoverImageFile(await photo('a.jpg'));
+      final book = await repository.addBook(
+        title: 'こころ',
+        author: '',
+        coverImage: first,
+      );
+
+      final second = await repository.saveCoverImageFile(await photo('b.jpg'));
+      await repository.updateBook(book.copyWith(coverImage: second));
+      expect(await coverFileNames(), [second]);
+
+      await repository.updateBook(book.copyWith(coverImage: null));
+      expect(await coverFileNames(), isEmpty);
+    });
+
+    test('本を消すと、表紙の写真のファイルも消す（ほかの本の写真は残す）', () async {
+      final gone = await repository.saveCoverImageFile(await photo('a.jpg'));
+      final kept = await repository.saveCoverImageFile(await photo('b.jpg'));
+      final book = await repository.addBook(
+        title: 'こころ',
+        author: '',
+        coverImage: gone,
+      );
+      await repository.addBook(title: '三四郎', author: '', coverImage: kept);
+
+      await repository.deleteBook(book.id);
+
+      expect(await coverFileNames(), [kept]);
+    });
+
+    test('写したばかりで保存前の写真は、ほかの本の片付けで消さない', () async {
+      final old = await repository.saveCoverImageFile(await photo('a.jpg'));
+      final book = await repository.addBook(
+        title: 'こころ',
+        author: '',
+        coverImage: old,
+      );
+      // 別の本の登録画面で撮った（まだ保存していない）
+      final pending = await repository.saveCoverImageFile(await photo('b.jpg'));
+
+      await repository.deleteBook(book.id);
+
+      expect(await coverFileNames(), [pending]);
     });
   });
 }

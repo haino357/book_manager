@@ -2,41 +2,15 @@ import 'dart:io';
 
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book_memo.dart';
+import 'package:book_manager/models/image_draft.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/widgets/memo_image_thumbnail.dart';
 import 'package:flutter/services.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:path/path.dart' as p;
 
 const _log = AppLogger('MemoImage');
-
-/// メモの入力画面で付けている画像（保存済みのファイル名か、撮った・選んだ一時ファイル）
-@immutable
-class MemoImageDraft {
-  /// すでに保存してある画像
-  const MemoImageDraft.saved(String this.fileName) : tempPath = null;
-
-  /// 撮った・選んだばかりの画像（保存するときにアプリのフォルダに写す）
-  const MemoImageDraft.picked(String this.tempPath) : fileName = null;
-
-  final String? fileName;
-  final String? tempPath;
-
-  /// 表示に使うファイル
-  File fileIn(Directory directory) =>
-      File(tempPath ?? p.join(directory.path, fileName));
-
-  @override
-  bool operator ==(Object other) =>
-      other is MemoImageDraft &&
-      other.fileName == fileName &&
-      other.tempPath == tempPath;
-
-  @override
-  int get hashCode => Object.hash(fileName, tempPath);
-}
 
 /// メモに付ける画像の欄（撮る・選ぶ・外す・並べ替える）
 class MemoImageEditor extends ConsumerWidget {
@@ -46,8 +20,8 @@ class MemoImageEditor extends ConsumerWidget {
     required this.onChanged,
   });
 
-  final List<MemoImageDraft> images;
-  final ValueChanged<List<MemoImageDraft>> onChanged;
+  final List<ImageDraft> images;
+  final ValueChanged<List<ImageDraft>> onChanged;
 
   static const _thumbnailSize = 80.0;
 
@@ -137,7 +111,7 @@ class MemoImageEditor extends ConsumerWidget {
     try {
       final path = await ref.read(memoImagePickerProvider).takePhoto();
       if (path != null) {
-        onChanged([...images, MemoImageDraft.picked(path)]);
+        onChanged([...images, ImageDraft.picked(path)]);
       }
     } on PlatformException catch (e) {
       _log.warning('写真を撮れませんでした（${e.code}）', e);
@@ -164,7 +138,7 @@ class MemoImageEditor extends ConsumerWidget {
       if (paths.isNotEmpty) {
         onChanged([
           ...images,
-          for (final path in paths.take(limit)) MemoImageDraft.picked(path),
+          for (final path in paths.take(limit)) ImageDraft.picked(path),
         ]);
       }
     } on PlatformException catch (e) {

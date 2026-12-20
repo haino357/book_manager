@@ -14,6 +14,7 @@ class HomeWidgetData {
     this.progressText,
     this.progressPercent,
     this.coverUrl,
+    this.coverImage,
     required this.streakDays,
     this.lastReadDate,
   });
@@ -29,6 +30,9 @@ class HomeWidgetData {
   /// 進み具合のバー（0〜100。総ページ数が無ければ null）
   final int? progressPercent;
   final String? coverUrl;
+
+  /// 撮った・選んだ表紙の写真のファイル名（[coverUrl] より優先する）
+  final String? coverImage;
 
   /// [lastReadDate] の時点の連続読書日数
   final int streakDays;
@@ -60,6 +64,7 @@ class HomeWidgetData {
       other.progressText == progressText &&
       other.progressPercent == progressPercent &&
       other.coverUrl == coverUrl &&
+      other.coverImage == coverImage &&
       other.streakDays == streakDays &&
       other.lastReadDate == lastReadDate;
 
@@ -71,6 +76,7 @@ class HomeWidgetData {
     progressText,
     progressPercent,
     coverUrl,
+    coverImage,
     streakDays,
     lastReadDate,
   );
@@ -128,6 +134,7 @@ HomeWidgetData buildHomeWidgetData({
     progressText: book == null ? null : _progressText(book),
     progressPercent: book?.readingProgressPercent,
     coverUrl: (book?.coverUrl?.isEmpty ?? true) ? null : book!.coverUrl,
+    coverImage: (book?.coverImage?.isEmpty ?? true) ? null : book!.coverImage,
     streakDays: streakDays,
     lastReadDate: lastReadDate,
   );

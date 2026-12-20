@@ -34,8 +34,10 @@ class ShelfSeriesEntry extends ShelfEntry {
   String get title => books.first.seriesTitle!.trim();
 
   /// 表紙に使う本（巻数がいちばん小さく、表紙のある本。どれも無ければ最初の本）
-  Book get coverBook =>
-      books.firstWhere((b) => b.coverUrl != null, orElse: () => books.first);
+  Book get coverBook => books.firstWhere(
+    (b) => b.coverImage != null || b.coverUrl != null,
+    orElse: () => books.first,
+  );
 
   /// 読了した本の冊数
   int get completedCount =>

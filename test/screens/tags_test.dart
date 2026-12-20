@@ -121,6 +121,7 @@ class _FakeBooksNotifier extends BooksNotifier {
     required String author,
     String? isbn,
     String? coverUrl,
+    String? coverImage,
     ReadingStatus status = ReadingStatus.tsundoku,
     DateTime? startedAt,
     DateTime? completedAt,

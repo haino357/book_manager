@@ -5,7 +5,7 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:book_manager/database/database_helper.dart';
 import 'package:book_manager/models/backup_data.dart';
-import 'package:book_manager/services/memo_image_storage.dart';
+import 'package:book_manager/services/image_storage.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:path/path.dart' as p;
@@ -14,12 +14,17 @@ import 'package:share_plus/share_plus.dart';
 
 /// 端末移行用のバックアップを作成・復元するサービス
 class BackupService {
-  BackupService({DatabaseHelper? dbHelper, MemoImageStorage? imageStorage})
-    : _dbHelper = dbHelper ?? DatabaseHelper(),
-      _imageStorage = imageStorage ?? MemoImageStorage();
+  BackupService({
+    DatabaseHelper? dbHelper,
+    MemoImageStorage? imageStorage,
+    CoverImageStorage? coverStorage,
+  }) : _dbHelper = dbHelper ?? DatabaseHelper(),
+       _imageStorage = imageStorage ?? MemoImageStorage(),
+       _coverStorage = coverStorage ?? CoverImageStorage();
 
   final DatabaseHelper _dbHelper;
   final MemoImageStorage _imageStorage;
+  final CoverImageStorage _coverStorage;
 
   /// ZIP の中の JSON のファイル名
   static const jsonEntryName = 'backup.json';
@@ -27,7 +32,10 @@ class BackupService {
   /// ZIP の中のメモの画像のフォルダ
   static const imagesFolder = 'memo_images';
 
-  /// 今の全てのデータ（メモの画像も）からバックアップを作る
+  /// ZIP の中の表紙の写真のフォルダ
+  static const coversFolder = 'cover_images';
+
+  /// 今の全てのデータ（メモの画像・表紙の写真も）からバックアップを作る
   Future<BackupData> createBackup({
     required String appVersion,
     DateTime? now,
@@ -39,6 +47,11 @@ class BackupService {
               const <Map<String, Object?>>[])
         row['path']! as String,
     };
+    final coverNames = {
+      for (final row
+          in tables[DatabaseHelper.tableName] ?? const <Map<String, Object?>>[])
+        if (row['cover_image'] case final String name) name,
+    };
     return BackupData(
       formatVersion: BackupData.currentFormatVersion,
       databaseVersion: DatabaseHelper.databaseVersion,
@@ -46,18 +59,24 @@ class BackupService {
       exportedAt: now ?? DateTime.now(),
       tables: tables,
       images: await _imageStorage.readAll(fileNames),
+      covers: await _coverStorage.readAll(coverNames),
     );
   }
 
-  /// バックアップを ZIP（backup.json とメモの画像）にする
+  /// バックアップを ZIP（backup.json とメモの画像・表紙の写真）にする
   static Uint8List encode(BackupData backup) {
     final archive = Archive()
       ..addFile(ArchiveFile.string(jsonEntryName, backup.toJson()));
-    for (final MapEntry(key: name, value: bytes) in backup.images.entries) {
-      // JPEG は縮まないので、そのまま入れる
-      archive.addFile(
-        ArchiveFile.noCompress('$imagesFolder/$name', bytes.length, bytes),
-      );
+    for (final (folder, files) in [
+      (imagesFolder, backup.images),
+      (coversFolder, backup.covers),
+    ]) {
+      for (final MapEntry(key: name, value: bytes) in files.entries) {
+        // JPEG は縮まないので、そのまま入れる
+        archive.addFile(
+          ArchiveFile.noCompress('$folder/$name', bytes.length, bytes),
+        );
+      }
     }
     return ZipEncoder().encodeBytes(archive);
   }
@@ -87,13 +106,16 @@ class BackupService {
       throw const BackupFormatException(BackupFormatError.notBackup);
     }
     final backup = parse(utf8.decode(jsonFile.content, allowMalformed: true));
-    final images = <String, Uint8List>{
+    Map<String, Uint8List> filesIn(String folder) => {
       for (final file in archive.files)
-        if (file.isFile && p.posix.dirname(file.name) == imagesFolder)
+        if (file.isFile && p.posix.dirname(file.name) == folder)
           // 「../」などで画像のフォルダの外に書かないよう、ファイル名だけを使う
           p.posix.basename(file.name): file.content,
     };
-    return backup.withImages(images);
+    return backup.withImages(
+      filesIn(imagesFolder),
+      covers: filesIn(coversFolder),
+    );
   }
 
   /// JSON の文字列を読み込む（読めなければ [BackupFormatException]）
@@ -110,9 +132,13 @@ class BackupService {
   /// 画像は先に書いておき、データを置き換えたあとで使わなくなった画像を消す。
   Future<void> restore(BackupData backup) async {
     await _imageStorage.writeAll(backup.images);
+    await _coverStorage.writeAll(backup.covers);
     await _dbHelper.replaceAllTablesFromBackup(backup.tables);
     await _imageStorage.removeUnused(
       await _dbHelper.queryAllMemoImageFileNames(),
+    );
+    await _coverStorage.removeUnused(
+      await _dbHelper.queryAllCoverImageFileNames(),
     );
   }
 

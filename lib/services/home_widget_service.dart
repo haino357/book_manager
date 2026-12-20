@@ -48,16 +48,23 @@ class HomeWidgetService {
   }
 
   /// 表紙の画像を保存する（URL が無い・読み込めないときは消す）
-  Future<void> saveCover(String? url) async {
+  ///
+  /// 撮った・選んだ表紙の写真（[file]）があればそれを、無ければ [url] の画像を使う。
+  Future<void> saveCover({String? url, File? file}) async {
     await _ensureAppGroup();
-    if (url == null) {
+    final ImageProvider<Object> image;
+    if (file != null) {
+      image = FileImage(file);
+    } else if (url != null) {
+      image = NetworkImage(url);
+    } else {
       await HomeWidget.saveWidgetData<String>(HomeWidgetKeys.cover, null);
       return;
     }
     try {
       await HomeWidget.saveImage(
         HomeWidgetKeys.cover,
-        ResizeImage(NetworkImage(url), width: _coverWidth),
+        ResizeImage(image, width: _coverWidth),
       );
     } on Object catch (e, stackTrace) {
       _log.warning('ウィジェットの表紙を保存できなかった', e, stackTrace);
