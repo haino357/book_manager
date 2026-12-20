@@ -4,6 +4,40 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+// リリース版の署名の設定（アップロード鍵）を読み込む
+//
+// 既定は android/key.properties。環境変数 ANDROID_KEY_PROPERTIES でほかのファイルを指定できる。
+// 鍵（.jks）と、パスワードを書いたこのファイルは Git に入れない（android/.gitignore で除外）。
+// 作り方は docs/android-release-signing.md を参照。
+def keyPropertiesFile = System.getenv("ANDROID_KEY_PROPERTIES") != null
+        ? file(System.getenv("ANDROID_KEY_PROPERTIES"))
+        : rootProject.file("key.properties")
+def keyProperties = new Properties()
+def hasReleaseKey = keyPropertiesFile.exists()
+if (hasReleaseKey) {
+    keyPropertiesFile.withInputStream { keyProperties.load(it) }
+    def missing = ["storeFile", "storePassword", "keyAlias", "keyPassword"].findAll {
+        !keyProperties.getProperty(it)
+    }
+    if (!missing.isEmpty()) {
+        throw new GradleException(
+                "${keyPropertiesFile} に ${missing.join(', ')} がありません（docs/android-release-signing.md を参照）")
+    }
+}
+
+// 鍵のファイルの場所（~ はホームフォルダ。相対パスは設定ファイルのあるフォルダから見た場所）
+def releaseStoreFile(File propertiesFile, String path) {
+    def expanded = path.startsWith("~/") ? System.getProperty("user.home") + path.substring(1) : path
+    def storeFile = new File(expanded)
+    if (!storeFile.isAbsolute()) {
+        storeFile = new File(propertiesFile.parentFile, expanded)
+    }
+    if (!storeFile.exists()) {
+        throw new GradleException("鍵のファイルがありません: ${storeFile}（${propertiesFile} の storeFile）")
+    }
+    return storeFile.canonicalFile
+}
+
 android {
     namespace = "io.github.haino357.tsundoku"
     compileSdk = flutter.compileSdkVersion
@@ -25,11 +59,22 @@ android {
         versionName = flutter.versionName
     }
 
+    signingConfigs {
+        if (hasReleaseKey) {
+            release {
+                storeFile = releaseStoreFile(keyPropertiesFile, keyProperties.getProperty("storeFile"))
+                storePassword = keyProperties.getProperty("storePassword")
+                keyAlias = keyProperties.getProperty("keyAlias")
+                keyPassword = keyProperties.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.debug
+            // 鍵の設定が無い端末でも `flutter run --release` できるよう、そのときはデバッグ用の鍵で署名する。
+            // ストアに出す .aab は `make build-aab` で作る（鍵の設定が無いと止まる）
+            signingConfig = hasReleaseKey ? signingConfigs.release : signingConfigs.debug
         }
     }
 }

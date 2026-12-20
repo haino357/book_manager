@@ -8,7 +8,8 @@ DEFINE_ARGS := --dart-define-from-file=$(DART_DEFINES)
 .DEFAULT_GOAL := help
 
 .PHONY: help setup get analyze format test gen check run run-release \
-	build-ipa build-ios build-apk build-aab install-ios after-merge clean check-defines
+	build-ipa build-ios build-apk build-aab install-ios after-merge clean check-defines \
+	check-android-signing
 
 help: ## コマンド一覧を表示
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
@@ -54,7 +55,7 @@ build-ios: check-defines ## iOS のビルド（.app）
 build-apk: check-defines ## Android の .apk ビルド
 	$(FLUTTER) build apk $(DEFINE_ARGS)
 
-build-aab: check-defines ## Android の配布用ビルド（.aab）
+build-aab: check-defines check-android-signing ## Android の配布用ビルド（.aab。リリース用の鍵で署名する）
 	$(FLUTTER) build appbundle $(DEFINE_ARGS)
 
 install-ios: check-defines ## iPhone にリリース版を上書きで入れる（データは残す。端末指定: make install-ios DEVICE=<デバイスID>）
@@ -71,5 +72,13 @@ clean: ## ビルド成果物を削除して依存パッケージを取り直す
 check-defines:
 	@if [ ! -f $(DART_DEFINES) ]; then \
 		echo '$(DART_DEFINES) がありません。make setup を実行してAPIキーを設定してください'; \
+		exit 1; \
+	fi
+
+# ストアに出す .aab を、デバッグ用の鍵で署名しないようにする
+# （鍵の設定は android/key.properties か、環境変数 ANDROID_KEY_PROPERTIES のファイル）
+check-android-signing:
+	@if [ -z "$$ANDROID_KEY_PROPERTIES" ] && [ ! -f android/key.properties ]; then \
+		echo 'リリース用の鍵の設定（android/key.properties）がありません。docs/android-release-signing.md を見て作ってください'; \
 		exit 1; \
 	fi
