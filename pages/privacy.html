@@ -26,6 +26,7 @@
       </a>
       <nav class="site-nav">
         <a href="./">ホーム</a>
+        <a href="support.html">サポート</a>
         <a href="privacy.html" aria-current="page">プライバシーポリシー</a>
         <a href="terms.html">利用規約</a>
       </nav>
@@ -34,7 +35,7 @@
 
   <main class="container doc">
     <h1>プライバシーポリシー</h1>
-    <p class="meta">制定日：2026年12月5日<br>改定日：2026年12月20日（メモの写真・表紙の写真・カメラの利用、バックアップのファイルについて追記）</p>
+    <p class="meta">制定日：2026年12月5日<br>改定日：2026年12月21日（Android 版のバーコード読み取りで使う Google ML Kit について追記）<br>2026年12月20日（メモの写真・表紙の写真・カメラの利用、バックアップのファイルについて追記）</p>
 
     <p>Tsundoku - 積読・読書記録の開発者（以下「開発者」）は、スマートフォン向けアプリ「Tsundoku - 積読・読書記録」（以下「本アプリ」）での利用者の情報の扱いについて、次のとおりプライバシーポリシー（以下「本ポリシー」）を定めます。</p>
 
@@ -53,6 +54,7 @@
     <p>本アプリのバックアップ機能（設定画面の「データ」）で書き出したファイル（ZIP）には、上の全ての情報と写真が入ります。ファイルは利用者が共有シートで選んだ保存先（ファイルアプリ、クラウドストレージなど）に置かれ、開発者に送られることはありません。保存先での扱いは、それぞれのサービスの定めによります。</p>
 
     <h2>3. 外部サービスとの通信</h2>
+    <h3>Google Books API</h3>
     <p>本アプリは、書籍の検索と表紙画像の表示のために、Google LLC が提供する Google Books API と通信します。</p>
     <ul>
       <li><strong>書籍の検索時</strong>：利用者が入力した検索語（タイトルまたは ISBN）を Google Books API に送信します。</li>
@@ -60,8 +62,18 @@
     </ul>
     <p>このとき、通信に伴って IP アドレスや端末・OS の情報などが Google に送られることがあります。Google での情報の扱いについては、<a href="https://policies.google.com/privacy?hl=ja" target="_blank" rel="noopener">Google プライバシーポリシー</a>をご覧ください。</p>
 
+    <h3>Google ML Kit（Android 版のバーコード読み取り）</h3>
+    <p>Android 版の本アプリは、本のバーコード（ISBN）の読み取りに、Google LLC が提供する ML Kit（バーコードスキャン）を使います。バーコードの読み取りは端末の中で行われ、カメラの映像や読み取った内容が Google に送られることはありません。</p>
+    <p>ただし ML Kit は、機能の不具合の調査や改善のため、次の情報を Google に送ることがあります。これらは HTTPS で暗号化して送られ、利用者個人を特定することを目的としたものではありません。</p>
+    <ul>
+      <li>端末の情報（機種、OS のバージョンなど）とアプリの情報（アプリの ID、バージョンなど）</li>
+      <li>インストールごとに作られる識別子</li>
+      <li>機能の動作の情報（処理にかかった時間、設定、機能のバージョン、エラーの種類など）</li>
+    </ul>
+    <p>詳しくは、Google の <a href="https://developers.google.com/ml-kit/android-data-disclosure" target="_blank" rel="noopener">ML Kit のデータの開示</a>と <a href="https://developers.google.com/ml-kit/terms" target="_blank" rel="noopener">ML Kit の利用規約</a>をご覧ください。iOS 版は、端末に組み込まれた Apple の機能（Vision）でバーコードを読み取るため、この通信はありません。</p>
+
     <h2>4. 広告・アクセス解析</h2>
-    <p>本アプリは、広告配信サービス、アクセス解析ツール、クラッシュレポートの収集ツールを使っていません。</p>
+    <p>本アプリは、広告配信サービス、アクセス解析ツール、クラッシュレポートの収集ツールを使っていません（3. に書いた ML Kit が Google に送る情報を除きます）。</p>
 
     <h2>5. 第三者への提供</h2>
     <p>開発者は利用者の個人情報を保有していないため、第三者に提供することはありません。</p>
@@ -69,7 +81,7 @@
     <h2>6. 端末の権限</h2>
     <p>本アプリは、次の目的で端末の権限を使います。連絡先、位置情報などの権限は使いません。</p>
     <ul>
-      <li><strong>インターネット接続</strong>：書籍の検索と表紙画像の取得のため</li>
+      <li><strong>インターネット接続</strong>：書籍の検索と表紙画像の取得のため。Android 版では、3. に書いた ML Kit の通信にも使われます</li>
       <li><strong>カメラ</strong>：本のバーコード（ISBN）を読み取って本を登録するため、また、本の表紙・ページやノートを撮って本の表紙や読書メモに付けるため。読み取ったバーコードや撮った写真を外部へ送信することはありません</li>
       <li><strong>写真ライブラリ</strong>：利用者が選んだ写真を本の表紙や読書メモに付けるため。選んだ写真だけを読み込み、端末の中だけに保存します</li>
     </ul>
@@ -81,10 +93,7 @@
     <p>開発者は、法令の変更や本アプリの機能の追加・変更にあわせて、本ポリシーを変更することがあります。変更後の本ポリシーは、このページに掲載した時点から効力を持ちます。</p>
 
     <h2>9. お問い合わせ</h2>
-    <p>本ポリシーについてのお問い合わせは、次の窓口からお願いします。</p>
-    <ul>
-      <li><a href="https://github.com/haino357/book_manager/issues" target="_blank" rel="noopener">GitHub Issues</a></li>
-    </ul>
+    <p>本ポリシーについてのお問い合わせは、<a href="support.html">サポート</a>のページにある窓口からお願いします。</p>
   </main>
 
   <footer class="site-footer">
@@ -93,7 +102,7 @@
       <span>
         <a href="./">ホーム</a>
         <a href="terms.html">利用規約</a>
-        <a href="https://github.com/haino357/book_manager/issues">お問い合わせ</a>
+        <a href="support.html">サポート</a>
       </span>
     </div>
   </footer>

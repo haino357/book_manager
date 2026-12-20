@@ -123,7 +123,7 @@ class SettingsScreen extends ConsumerWidget {
           _LinkTile(
             icon: Icons.mail_outline,
             title: AppStrings.contact,
-            uri: AppUrls.contact,
+            uri: AppUrls.support,
           ),
         ],
       ),

@@ -19,8 +19,8 @@ class AppUrls {
     'https://haino357.github.io/book_manager/terms.html',
   );
 
-  /// お問い合わせ（GitHub Issues）
-  static final Uri contact = Uri.parse(
-    'https://github.com/haino357/book_manager/issues',
+  /// サポート（よくある質問とお問い合わせの窓口）
+  static final Uri support = Uri.parse(
+    'https://haino357.github.io/book_manager/support.html',
   );
 }
