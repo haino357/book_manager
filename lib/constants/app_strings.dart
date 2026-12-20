@@ -526,7 +526,21 @@ class AppStrings {
   static String seriesTagPartial(int count, int total) => '$count/$total冊';
   static String seriesTagsUpdated(int count) => '$count冊のタグを更新しました';
   static const seriesTagsUpdateError = 'タグの更新に失敗しました。どの巻のタグも変わっていません';
-  static String tagFilterSemantics(String name) => 'タグ「$name」で絞り込む';
+  static String tagFilterSemantics(String name, int bookCount) =>
+      'タグ「$name」$bookCount冊で絞り込む';
+  static String allTagsChip(int count) => 'すべてのタグ $count';
+  static String allTagsChipSemantics(int count) => 'すべてのタグ（$count個）から選ぶ';
+  static const tagFilterSheetTitle = 'タグで絞り込む';
+  static const searchTags = 'タグを検索';
+  static const recentTags = '最近使ったタグ';
+  static const allTagsByName = 'すべてのタグ（名前順）';
+  static const noMatchingTags = '一致するタグはありません';
+  static const clearTagFilter = '解除';
+  static String tagSheetItemSemantics(
+    String name,
+    int bookCount, {
+    required bool selected,
+  }) => 'タグ「$name」$bookCount冊${selected ? '、選択中' : ''}';
 
   // ---------------------------------------------------------------------------
   // バックアップ（端末移行）
