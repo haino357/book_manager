@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # PR をマージしたあとの作業をまとめて行う
 #
-#   scripts/after_merge.sh             develop を最新にし、マージ済みのブランチを消し、iPhone にリリース版を入れる
-#   scripts/after_merge.sh install     iPhone にリリース版を入れるだけ
+#   scripts/after_merge.sh             develop を最新にし、マージ済みのブランチを消し、iPhone に本番（prod）のリリース版を入れる
+#   scripts/after_merge.sh install     iPhone に本番（prod）のリリース版を入れるだけ
 #   scripts/after_merge.sh update      develop を最新にし、マージ済みのブランチを消すだけ（iPhone には入れない）
 #
 # iPhone は、つながっている実機を自動で選ぶ（2台以上なら DEVICE=<デバイスID> で指定する）。
@@ -12,6 +12,8 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 APP=build/ios/iphoneos/Runner.app
+# 本番（prod）のアプリの ID。開発用（dev）のビルドを間違えて入れないために確かめる
+PROD_BUNDLE_ID=io.github.haino357.tsundoku
 DB_PATH=Documents/book_manager.db
 
 step() { printf '\n\033[36m==> %s\033[0m\n' "$1"; }
@@ -51,7 +53,7 @@ update_develop() {
   fi
 }
 
-# --- iPhone にリリース版を入れる --------------------------------------------------
+# --- iPhone に本番（prod）のリリース版を入れる --------------------------------------------------
 find_device() {
   if [ -n "${DEVICE:-}" ]; then
     echo "$DEVICE"
@@ -89,8 +91,8 @@ install_ios() {
   device=$(find_device)
   xcrun devicectl list devices 2>/dev/null | grep "$device" || true
 
-  step 'リリース版をビルド（API キー入り）'
-  make build-ios
+  step '本番のリリース版をビルド（API キー入り）'
+  make build-ios FLAVOR=prod
 
   step 'ビルドしたアプリを確認'
   local plist="$APP/Info.plist"
@@ -98,6 +100,7 @@ install_ios() {
   bundle=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")
   echo "表示名: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "${plist}")"
   echo "ID: $bundle"
+  [ "$bundle" = "$PROD_BUNDLE_ID" ] || fail "本番のアプリではありません（${PROD_BUNDLE_ID} のはず）"
   echo "バージョン: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "${plist}") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "${plist}"))"
   /usr/libexec/PlistBuddy -c 'Print :NSCameraUsageDescription' "$plist" >/dev/null 2>&1 \
     || fail 'カメラの使用目的（NSCameraUsageDescription）がありません'
@@ -106,7 +109,7 @@ install_ios() {
   echo 'ウィジェット: あり'
   # キーの値は表示しない
   grep -qaE 'AIza[0-9A-Za-z_-]{35}' "$APP/Frameworks/App.framework/App" \
-    || fail 'API キーが入っていません（dart_defines.json を確認してください）'
+    || fail 'API キーが入っていません（dart_defines.prod.json を確認してください）'
   echo 'API キー: 入っている'
 
   step 'iPhone のデータ（入れる前）'

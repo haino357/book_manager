@@ -2,7 +2,8 @@ import SwiftUI
 import WidgetKit
 
 /// アプリと情報を受け渡す App Group（lib/services/home_widget_service.dart と合わせる）
-private let appGroupId = "group.io.github.haino357.tsundoku"
+// dev と prod で違うので、ビルド設定の APP_GROUP_ID を Info.plist から読む
+private let appGroupId = Bundle.main.object(forInfoDictionaryKey: "AppGroupId") as? String
 
 // MARK: - 情報
 

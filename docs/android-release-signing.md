@@ -43,12 +43,12 @@ Google Play に出す App Bundle（.aab）は、自分で作った「アップ�
    make build-aab
    ```
 
-   `build/app/outputs/bundle/release/app-release.aab` ができる。
+   `build/app/outputs/bundle/prodRelease/app-prod-release.aab` ができる。
 
 4. 署名を確かめる（任意）
 
    ```bash
-   keytool -printcert -jarfile build/app/outputs/bundle/release/app-release.aab
+   keytool -printcert -jarfile build/app/outputs/bundle/prodRelease/app-prod-release.aab
    ```
 
    `keytool -genkey` で答えた名前が出れば、アップロード鍵で署名できている。`.apk` は `keytool` では読めないので、`~/Library/Android/sdk/build-tools/<バージョン>/apksigner verify --print-certs <apk>` で確かめる（鍵の設定が無いときは `CN=Android Debug` になる）。

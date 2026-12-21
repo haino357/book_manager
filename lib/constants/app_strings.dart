@@ -720,6 +720,7 @@ class AppStrings {
   static const appName = 'アプリ名';
   static const version = 'バージョン';
   static const versionFetchFailed = '取得失敗';
+  static String versionForDev(String version) => '$version（開発用）';
   static const license = 'ライセンス';
   static const support = 'サポート';
   static const privacyPolicy = 'プライバシーポリシー';

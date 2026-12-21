@@ -1,0 +1,15 @@
+# 開発用（dev）のアプリアイコンの設定。本番用は直下の flutter_launcher_icons.yaml
+#
+# 直下に flutter_launcher_icons-*.yaml があると、本番用の設定が読まれなくなる。
+# そのため普段はここ（assets/icon/）に置き、再生成するときだけプロジェクトの直下に移して
+# `fvm dart run flutter_launcher_icons` を実行し、終わったらここに戻す。
+#
+# 元画像は本番用の色を変え（#D84315）、本の左のページに DEV の文字を入れたもの
+flutter_launcher_icons:
+  image_path: assets/icon/app_icon_dev.png
+  android: true
+  ios: true
+  remove_alpha_ios: true
+  adaptive_icon_background: "#D84315"
+  adaptive_icon_foreground: assets/icon/app_icon_foreground_dev.png
+  adaptive_icon_monochrome: assets/icon/app_icon_foreground_dev.png
