@@ -177,10 +177,10 @@ fvm flutter run --flavor dev --dart-define-from-file=dart_defines.dev.json
 | `make build-ios` / `make build-apk` | iOS / Android のビルド（初期値は開発用。本番は `FLAVOR=prod` を付ける） |
 | `make build-ipa` / `make build-aab` | iOS / Android の配布用ビルド（いつも本番。`.aab` はリリース用の鍵が要る。[Android のリリース署名](docs/android-release-signing.md)） |
 | `make install-ios` | iPhone に本番のリリース版を上書きで入れる（データは残す。つながっている iPhone を自動で選ぶ。2台以上なら `DEVICE=<デバイスID>`） |
-| `make after-merge` | PR のマージ後に、`develop` を最新にし、マージ済みのローカルブランチを消し、iPhone にリリース版を入れる |
+| `make after-merge` | PR のマージ後に、`develop` を最新にし、マージ済みのローカルブランチを消し、iPhone に本番のリリース版を入れる |
 | `make update-develop` | `make after-merge` のうち、`develop` の更新とマージ済みのローカルブランチの削除だけ（iPhone には入れない） |
 
-Android Studio では、実行構成 **book_manager**（開発用）を選んで実行ボタンを押すと、`dart_defines.dev.json` が渡されます。本番は **book_manager (prod)** を選びます（どちらも `.run/`）。
+Android Studio では、画面上部の実行構成で **Tsundoku Dev（開発用）** を選んで実行ボタンを押すと、`dart_defines.dev.json` が渡されます。本番は **Tsundoku（本番）** を選びます（どちらも `.run/`。本番は普段使いのアプリを上書きするので、普段の開発では選ばない）。
 
 #### 開発用（dev）と本番（prod）
 

@@ -78,7 +78,7 @@ install-ios after-merge: FLAVOR := prod
 install-ios: check-defines ## iPhone に本番のリリース版を上書きで入れる（データは残す。端末指定: make install-ios DEVICE=<デバイスID>）
 	scripts/after_merge.sh install
 
-after-merge: check-defines ## PR のマージ後: develop を最新にし、マージ済みのブランチを消し、iPhone にリリース版を入れる
+after-merge: check-defines ## PR のマージ後: develop を最新にし、マージ済みのブランチを消し、iPhone に本番のリリース版を入れる
 	scripts/after_merge.sh
 
 update-develop: ## PR のマージ後: develop を最新にし、マージ済みのブランチを消すだけ（iPhone には入れない）

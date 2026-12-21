@@ -1,5 +1,5 @@
 ---
-description: PR のマージ後に develop を最新にし、マージ済みのブランチを消し、iPhone にリリース版を入れて報告する
+description: PR のマージ後に develop を最新にし、マージ済みのブランチを消し、iPhone に本番（prod）のリリース版を入れて報告する
 argument-hint: "[install|update]（install: iPhone に入れるだけ / update: develop の更新だけ）"
 allowed-tools: Bash(make after-merge), Bash(make update-develop), Bash(make install-ios), Bash(make install-ios DEVICE=*), Bash(git log:*), Bash(git status:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(xcrun devicectl list devices:*)
 ---
@@ -9,9 +9,9 @@ PR のマージ後の作業を、`make` のコマンドで実行して結果を�
 ## 実行するコマンド
 
 - 引数が無いとき: `make after-merge`
-  - develop に切り替えて最新を取り込み、マージ済みのローカルブランチを消してから、iPhone にリリース版を入れる
+  - develop に切り替えて最新を取り込み、マージ済みのローカルブランチを消してから、iPhone に本番（prod）のリリース版を入れる
 - 引数が `install` のとき: `make install-ios`
-  - iPhone にリリース版を入れるだけ
+  - iPhone に本番（prod）のリリース版を入れるだけ
 - 引数が `update` のとき: `make update-develop`
   - develop に切り替えて最新を取り込み、マージ済みのローカルブランチを消すだけ（iPhone には入れない）
 - 引数がこれ以外のとき: 何も実行せず、使える引数（なし・`install`・`update`）を伝える

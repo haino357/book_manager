@@ -23,7 +23,7 @@ fvm flutter test test/widget_test.dart  # 個別テスト実行
 fvm dart run build_runner build --delete-conflicting-outputs  # コード生成
 make run                      # アプリ実行（開発用 dev。本番は FLAVOR=prod）
 make install-ios              # iPhone に本番（prod）のリリース版を上書きで入れる（データは残す）
-make after-merge              # PR のマージ後: develop を最新に・マージ済みブランチ削除・iPhone に入れる
+make after-merge              # PR のマージ後: develop を最新に・マージ済みブランチ削除・iPhone に本番（prod）を入れる
 make update-develop           # PR のマージ後: develop を最新に・マージ済みブランチ削除だけ（iPhone に入れない）
 ```
 

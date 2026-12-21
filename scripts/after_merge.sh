@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # PR をマージしたあとの作業をまとめて行う
 #
-#   scripts/after_merge.sh             develop を最新にし、マージ済みのブランチを消し、iPhone にリリース版を入れる
-#   scripts/after_merge.sh install     iPhone にリリース版を入れるだけ
+#   scripts/after_merge.sh             develop を最新にし、マージ済みのブランチを消し、iPhone に本番（prod）のリリース版を入れる
+#   scripts/after_merge.sh install     iPhone に本番（prod）のリリース版を入れるだけ
 #   scripts/after_merge.sh update      develop を最新にし、マージ済みのブランチを消すだけ（iPhone には入れない）
 #
 # iPhone は、つながっている実機を自動で選ぶ（2台以上なら DEVICE=<デバイスID> で指定する）。
@@ -53,7 +53,7 @@ update_develop() {
   fi
 }
 
-# --- iPhone にリリース版を入れる --------------------------------------------------
+# --- iPhone に本番（prod）のリリース版を入れる --------------------------------------------------
 find_device() {
   if [ -n "${DEVICE:-}" ]; then
     echo "$DEVICE"
