@@ -3,6 +3,7 @@
 #
 #   scripts/after_merge.sh             develop を最新にし、マージ済みのブランチを消し、iPhone にリリース版を入れる
 #   scripts/after_merge.sh install     iPhone にリリース版を入れるだけ
+#   scripts/after_merge.sh update      develop を最新にし、マージ済みのブランチを消すだけ（iPhone には入れない）
 #
 # iPhone は、つながっている実機を自動で選ぶ（2台以上なら DEVICE=<デバイスID> で指定する）。
 # `flutter install` はアプリのデータを消すので使わず、devicectl で上書きして入れる。
@@ -135,7 +136,11 @@ case "${1:-all}" in
   install)
     install_ios
     ;;
+  update)
+    update_develop
+    step '完了'
+    ;;
   *)
-    fail "使い方: $0 [install]"
+    fail "使い方: $0 [install|update]"
     ;;
 esac

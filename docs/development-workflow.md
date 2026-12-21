@@ -8,14 +8,15 @@
 |---|---|---|
 | `/after-merge` | PR のマージ後に、develop を最新にし、マージ済みのブランチを消し、iPhone にリリース版を入れる | リポジトリ（`.claude/commands/after-merge.md`） |
 | `/after-merge install` | iPhone にリリース版を入れるだけ | 同上 |
+| `/after-merge update` | develop を最新にし、マージ済みのブランチを消すだけ（iPhone には入れない） | 同上 |
 | `/issue <内容>` | Issue を作り、ラベル・担当・プロジェクト・優先度・サイズまで付ける | 開発者の手元（`~/.claude/commands/issue.md`） |
 
 ### `/after-merge`（`.claude/commands/after-merge.md`）
 
-PR のマージ後の作業を1回で済ませる。`/after-merge install` なら iPhone に入れるだけ。
+PR のマージ後の作業を1回で済ませる。`/after-merge install` なら iPhone に入れるだけ、`/after-merge update` なら develop の更新だけ（ドキュメントだけの PR など、アプリを入れなくてよいとき）。
 
 - 手順そのものは `scripts/after_merge.sh` に任せ、コマンドは「実行して報告する」だけにしている。手順を変えるときはスクリプトだけを直せばよい
-- 実行してよいコマンドを `allowed-tools` で限っている（`make after-merge`・`git log`・`gh pr view` など）
+- 実行してよいコマンドを `allowed-tools` で限っている（`make after-merge`・`make update-develop`・`git log`・`gh pr view` など）
 - 止まったときの理由ごとに、何を見せるかを決めてある（コミットしていない変更・マージされていない PR・iPhone が2台以上・データの変化・ビルドの失敗）
 - してはいけないこと（`flutter install`・マージ・push・聞かずにファイルを直す）を書いてある
 

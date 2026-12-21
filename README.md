@@ -176,6 +176,7 @@ fvm flutter run --dart-define-from-file=dart_defines.json
 | `make build-ipa` / `make build-aab` | iOS / Android の配布用ビルド |
 | `make install-ios` | iPhone にリリース版を上書きで入れる（データは残す。つながっている iPhone を自動で選ぶ。2台以上なら `DEVICE=<デバイスID>`） |
 | `make after-merge` | PR のマージ後に、`develop` を最新にし、マージ済みのローカルブランチを消し、iPhone にリリース版を入れる |
+| `make update-develop` | `make after-merge` のうち、`develop` の更新とマージ済みのローカルブランチの削除だけ（iPhone には入れない） |
 
 Android Studio では、実行構成 **book_manager**（`.run/book_manager.run.xml`）を選んで実行ボタンを押すと、`dart_defines.json` が渡されます。
 
@@ -200,7 +201,9 @@ make run-release DEVICE=<デバイスID>
 
 PR をマージしたあとは `make after-merge` で、`develop` への切り替え・最新の取り込み・マージ済みのローカルブランチの削除のあとに、同じ手順で入れられる。コミットしていない変更があるときと、今のブランチの PR がマージされていないときは何もしない。
 
-Claude Code からは `/after-merge`（iPhone に入れるだけなら `/after-merge install`）で、同じコマンドを実行して結果を報告させられる（`.claude/commands/after-merge.md`）。
+iPhone に入れなくてよいとき（ドキュメントだけの PR など）は `make update-develop` を使う。
+
+Claude Code からは `/after-merge`（iPhone に入れるだけなら `/after-merge install`、develop の更新だけなら `/after-merge update`）で、同じコマンドを実行して結果を報告させられる（`.claude/commands/after-merge.md`）。
 
 - **`flutter install` は使わない**。古いアプリを削除してから入れ直すため、**端末のデータが消える**
 - `fvm flutter build ios` などを直接使うときは `--dart-define-from-file=dart_defines.json` を付ける（付けないと APIキーが入らない）。`make build-ios` を使えば自動で付く

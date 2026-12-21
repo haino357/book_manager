@@ -1,7 +1,7 @@
 ---
 description: PR のマージ後に develop を最新にし、マージ済みのブランチを消し、iPhone にリリース版を入れて報告する
-argument-hint: "[install]（iPhone に入れるだけのときに付ける）"
-allowed-tools: Bash(make after-merge), Bash(make install-ios), Bash(make install-ios DEVICE=*), Bash(git log:*), Bash(git status:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(xcrun devicectl list devices:*)
+argument-hint: "[install|update]（install: iPhone に入れるだけ / update: develop の更新だけ）"
+allowed-tools: Bash(make after-merge), Bash(make update-develop), Bash(make install-ios), Bash(make install-ios DEVICE=*), Bash(git log:*), Bash(git status:*), Bash(gh pr list:*), Bash(gh pr view:*), Bash(xcrun devicectl list devices:*)
 ---
 
 PR のマージ後の作業を、`make` のコマンドで実行して結果を報告する。手順そのものは `scripts/after_merge.sh` に任せ、ここで手順を増やしたり、別の方法で同じことをしたりしない。
@@ -12,6 +12,9 @@ PR のマージ後の作業を、`make` のコマンドで実行して結果を�
   - develop に切り替えて最新を取り込み、マージ済みのローカルブランチを消してから、iPhone にリリース版を入れる
 - 引数が `install` のとき: `make install-ios`
   - iPhone にリリース版を入れるだけ
+- 引数が `update` のとき: `make update-develop`
+  - develop に切り替えて最新を取り込み、マージ済みのローカルブランチを消すだけ（iPhone には入れない）
+- 引数がこれ以外のとき: 何も実行せず、使える引数（なし・`install`・`update`）を伝える
 
 引数: $ARGUMENTS
 
@@ -20,8 +23,9 @@ PR のマージ後の作業を、`make` のコマンドで実行して結果を�
 ## 報告すること（日本語）
 
 うまくいったとき:
-- 入れたコミット（`git log --oneline -1` の内容）。`make after-merge` なら、取り込んだ PR の番号とタイトルも
+- 入れたコミット（`git log --oneline -1` の内容）。`make after-merge`・`make update-develop` なら、取り込んだ PR の番号とタイトルも
 - 消したブランチ
+- `make update-develop` のときは、ここまでで終わり（以下のアプリ・iPhone のことは報告しない）
 - アプリの表示名・ID・バージョン。カメラの使用目的・ウィジェット・API キーが入っていたこと
 - iPhone のデータ（大きさ・更新日時）が入れる前と後で変わっていないこと
 - 取り込んだ PR の内容から、実機で試すとよいこと（1〜3個）
