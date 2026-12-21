@@ -8,12 +8,12 @@ DEFINE_ARGS := --dart-define-from-file=$(DART_DEFINES)
 .DEFAULT_GOAL := help
 
 .PHONY: help setup get analyze format test gen check run run-release \
-	build-ipa build-ios build-apk build-aab install-ios after-merge clean check-defines \
+	build-ipa build-ios build-apk build-aab install-ios after-merge update-develop clean check-defines \
 	check-android-signing
 
 help: ## コマンド一覧を表示
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | \
-		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+		awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-15s\033[0m %s\n", $$1, $$2}'
 
 setup: ## 初回セットアップ（FVMのFlutter取得・依存パッケージ取得・dart_defines.json作成）
 	fvm install
@@ -63,6 +63,9 @@ install-ios: check-defines ## iPhone にリリース版を上書きで入れる�
 
 after-merge: check-defines ## PR のマージ後: develop を最新にし、マージ済みのブランチを消し、iPhone にリリース版を入れる
 	scripts/after_merge.sh
+
+update-develop: ## PR のマージ後: develop を最新にし、マージ済みのブランチを消すだけ（iPhone には入れない）
+	scripts/after_merge.sh update
 
 clean: ## ビルド成果物を削除して依存パッケージを取り直す
 	$(FLUTTER) clean
