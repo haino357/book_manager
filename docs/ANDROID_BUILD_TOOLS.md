@@ -6,10 +6,12 @@
 
 | ツール | バージョン | 最終更新日 |
 |--------|-----------|-----------|
-| Gradle | 8.10.2 | 2026-02-05 |
-| Android Gradle Plugin (AGP) | 8.7.2 | 2026-02-05 |
-| Kotlin | 1.9.22 | 2026-02-05 |
-| Java Compatibility | 1.8 | - |
+| Gradle | 9.5.0 | 2026-12-17 |
+| Android Gradle Plugin (AGP) | 9.3.1 | 2026-12-17 |
+| Kotlin | 2.4.20 | 2026-12-17 |
+| Java（ソース・JVM ターゲット） | 17 | - |
+
+バージョンを上げたら、この表と README の「ネイティブ（ビルド環境）」の表も直す。
 
 ## 設定ファイルの場所
 
@@ -18,7 +20,7 @@
 **ファイル**: `android/gradle/wrapper/gradle-wrapper.properties`
 
 ```properties
-distributionUrl=https\://services.gradle.org/distributions/gradle-8.10.2-all.zip
+distributionUrl=https\://services.gradle.org/distributions/gradle-9.5.0-all.zip
 ```
 
 ### AGP / Kotlin バージョン
@@ -28,8 +30,8 @@ distributionUrl=https\://services.gradle.org/distributions/gradle-8.10.2-all.zip
 ```gradle
 plugins {
     id "dev.flutter.flutter-plugin-loader" version "1.0.0"
-    id "com.android.application" version "8.7.2" apply false
-    id "org.jetbrains.kotlin.android" version "1.9.22" apply false
+    id "com.android.application" version "9.3.1" apply false
+    id "org.jetbrains.kotlin.android" version "2.4.20" apply false
 }
 ```
 
@@ -39,23 +41,16 @@ plugins {
 
 - `namespace`: io.github.haino357.tsundoku
 - `applicationId`: io.github.haino357.tsundoku
-- `compileSdk`: Flutter SDK に依存
-- `minSdk`: Flutter SDK に依存
-- `targetSdk`: Flutter SDK に依存
+- `compileSdk` / `targetSdk` / `minSdk` / `ndkVersion`: Flutter の既定値（`flutter.compileSdkVersion` など）。今の値は README の表を見る
+- Java: `sourceCompatibility` / `targetCompatibility` / `jvmTarget` が 17
+- リリース版の署名: `android/key.properties` を読み込む（[Android のリリース署名](android-release-signing.md)）
 
 ## バージョン互換性
 
-Gradle と AGP には互換性の制約があります。アップグレード時は以下の組み合わせを参考にしてください。
+Gradle と AGP、AGP と Kotlin には組み合わせの制約がある。上げる前に、公式の対応表で今の組み合わせを確かめる。
 
-| AGP バージョン | 必要な Gradle バージョン |
-|---------------|------------------------|
-| 8.7.x | 8.9 以上 |
-| 8.5.x | 8.7 以上 |
-| 8.4.x | 8.6 以上 |
-| 8.3.x | 8.4 以上 |
-| 8.1.x | 8.0 以上 |
-
-参考: [Android Gradle Plugin リリースノート](https://developer.android.com/build/releases/gradle-plugin)
+- [Android Gradle Plugin のリリースノート（必要な Gradle のバージョン）](https://developer.android.com/build/releases/gradle-plugin)
+- Flutter が求める最低のバージョンは、ビルドのときの警告（下の「よくあるエラー」）で分かる
 
 ## アップグレード手順
 
@@ -78,9 +73,8 @@ id "com.android.application" version "{VERSION}" apply false
 ### 3. クリーンビルド
 
 ```bash
-flutter clean
-flutter pub get
-flutter run
+make clean        # fvm flutter clean と fvm flutter pub get
+make build-apk    # ビルドが通るか確かめる
 ```
 
 ## トラブルシューティング

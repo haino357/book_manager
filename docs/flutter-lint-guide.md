@@ -14,6 +14,14 @@ analyzer:
   errors:
     missing_return: error           # 戻り値の欠落をエラーに
     missing_required_param: error   # 必須パラメータの欠落をエラーに
+  exclude:                          # 解析しないフォルダ（ビルド成果物・各プラットフォームのフォルダ）
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
+    - macos/**
+    - linux/**
   language:
     strict-casts: true              # 暗黙的なキャストを禁止
     strict-raw-types: true          # raw型の使用を警告
@@ -69,7 +77,6 @@ analyzer:
 
 | ルール | 値 | 説明 |
 |---|---|---|
-| `avoid_returning_null_for_future` | true | `Future` を返す関数で `null` を返さない |
 | `unawaited_futures` | true | await忘れの `Future` を警告 |
 | `avoid_void_async` | true | `void` を返す `async` 関数を警告 |
 | `cancel_subscriptions` | true | `StreamSubscription` のキャンセル漏れを検出 |
@@ -80,7 +87,7 @@ analyzer:
 
 | ルール | 値 | 説明 |
 |---|---|---|
-| `avoid_print` | true | `print()` の使用を警告（`debugPrint()` やロガーを使用） |
+| `avoid_print` | true | `print()` の使用を警告。ログは `AppLogger`（`lib/utils/app_logger.dart`）を使う |
 
 ### 無駄削減
 

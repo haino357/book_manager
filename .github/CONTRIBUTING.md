@@ -30,7 +30,7 @@ fvm flutter pub get
 ## コードスタイル
 
 - `fvm dart format lib test` で整形する（CIで整形漏れをチェック）
-- `flutter analyze` でエラーがないことを確認
+- `fvm flutter analyze` でエラーがないことを確認（`make check` で解析とテストをまとめて実行できる）
 - Dart公式のスタイルガイドに従う
 
 ## コミットメッセージ
