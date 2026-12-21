@@ -4,6 +4,12 @@
 
 ## Claude Code のスラッシュコマンド
 
+| コマンド | 内容 | 置き場所 |
+|---|---|---|
+| `/after-merge` | PR のマージ後に、develop を最新にし、マージ済みのブランチを消し、iPhone にリリース版を入れる | リポジトリ（`.claude/commands/after-merge.md`） |
+| `/after-merge install` | iPhone にリリース版を入れるだけ | 同上 |
+| `/issue <内容>` | Issue を作り、ラベル・担当・プロジェクト・優先度・サイズまで付ける | 開発者の手元（`~/.claude/commands/issue.md`） |
+
 ### `/after-merge`（`.claude/commands/after-merge.md`）
 
 PR のマージ後の作業を1回で済ませる。`/after-merge install` なら iPhone に入れるだけ。
@@ -27,16 +33,7 @@ Issue を作り、ラベル・担当・プロジェクト・優先度・サイ�
 
 ### `Makefile`
 
-長い `fvm flutter ...` を短い名前で実行する。一覧は `make help`。
-
-| コマンド | 内容 |
-|---|---|
-| `make setup` | 初回の準備（FVM の Flutter・依存パッケージ・`dart_defines.json` の作成） |
-| `make check` | 静的解析とテストをまとめて実行 |
-| `make run` / `make run-release` | 実行（`DEVICE=<デバイスID>` で端末を指定） |
-| `make build-ios` / `make build-ipa` / `make build-apk` / `make build-aab` | ビルド |
-| `make install-ios` | iPhone にリリース版を上書きで入れる（データは残す） |
-| `make after-merge` | PR のマージ後の作業 |
+長い `fvm flutter ...` を短い名前で実行する。コマンドの一覧は [README の「アプリの実行」](../README.md#4-アプリの実行) の表を見る。ターミナルで `make`（または `make help`）と打っても、`Makefile` の説明から一覧が出る。
 
 - API キー（`dart_defines.json`）を毎回自動で付ける。ファイルが無ければ実行前に止める（`check-defines`）
 - `make build-aab` は、Android のリリース用の鍵があるかをビルド前に確かめる（`check-android-signing`）
