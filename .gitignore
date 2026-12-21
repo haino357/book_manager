@@ -48,3 +48,5 @@ app.*.map.json
 .fvm/
 # ビルド時に渡すAPIキーなど（dart_defines.example.json をコピーして作成）
 dart_defines.json
+dart_defines.dev.json
+dart_defines.prod.json

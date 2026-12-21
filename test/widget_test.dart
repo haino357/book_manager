@@ -286,9 +286,9 @@ void main() {
 
     // 設定画面の内容が表示されることを確認
     expect(find.widgetWithText(AppBar, '設定'), findsOneWidget);
-    // バージョンが表示されていることを確認
+    // バージョンが表示されていることを確認（テストは開発用として動く）
     expect(find.text('バージョン'), findsOneWidget);
-    expect(find.text('1.0.0'), findsOneWidget);
+    expect(find.text('1.0.0（開発用）'), findsOneWidget);
   });
 
   testWidgets('Tapping add button navigates to BookFormScreen', (

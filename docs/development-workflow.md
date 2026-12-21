@@ -36,13 +36,15 @@ Issue を作り、ラベル・担当・プロジェクト・優先度・サイ�
 
 長い `fvm flutter ...` を短い名前で実行する。コマンドの一覧は [README の「アプリの実行」](../README.md#4-アプリの実行) の表を見る。ターミナルで `make`（または `make help`）と打っても、`Makefile` の説明から一覧が出る。
 
-- API キー（`dart_defines.json`）を毎回自動で付ける。ファイルが無ければ実行前に止める（`check-defines`）
+- 開発用（dev）と本番（prod）を `FLAVOR` で選ぶ。初期値は dev で、本番は `FLAVOR=prod` と書いたときだけ（ストア用の `build-ipa`・`build-aab` と、iPhone に入れる `install-ios`・`after-merge` はいつも本番）
+- 環境ごとの API キー（`dart_defines.dev.json`・`dart_defines.prod.json`）を毎回自動で付ける。ファイルが無いとき・`FLAVOR` の書き間違いは実行前に止める（`check-defines`）
 - `make build-aab` は、Android のリリース用の鍵があるかをビルド前に確かめる（`check-android-signing`）
 
 ### `scripts/after_merge.sh`
 
 - コミットしていない変更が無いこと・今のブランチの PR がマージ済みであることを確かめてから、develop を最新にし、マージ済みのローカルブランチを消す
 - つながっている iPhone が1台なら自動で選ぶ（2台以上なら `DEVICE=<デバイスID>`）
+- 本番（prod）をビルドし、ID が本番のものでなければ止める
 - ビルドしたアプリの中身（表示名・ID・バージョン・カメラの使用目的・ウィジェット・API キー）を確かめる。API キーの値は表示しない
 - `flutter install` はデータを消すので使わず、`xcrun devicectl device install app` で上書きする
 - 入れる前と後で、端末のデータベースの大きさ・更新日時を比べ、データが消えていないことを確かめる

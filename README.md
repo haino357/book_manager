@@ -4,7 +4,7 @@
 
 本の登録から読書記録・メモ・統計まで、端末内だけで管理できる Flutter 製の読書記録アプリ（iOS / Android）。
 
-ホーム画面の表示名は「Tsundoku」。アプリの ID は iOS・Android とも `io.github.haino357.tsundoku`（GitHub Pages のドメインを逆にした形。ほかの開発者と重ならないようにするため）。リポジトリ名・Dart のパッケージ名は `book_manager` のまま。
+ホーム画面の表示名は「Tsundoku」。アプリの ID は iOS・Android とも `io.github.haino357.tsundoku`（GitHub Pages のドメインを逆にした形。ほかの開発者と重ならないようにするため）。リポジトリ名・Dart のパッケージ名は `book_manager` のまま。開発用のアプリは「Tsundoku Dev」（ID の末尾が `.dev`）として、本番と同じ端末に別に入る（[開発用と本番](#開発用devと本番prod)）。
 
 ## 主な機能
 
@@ -85,7 +85,7 @@
 
 | サービス | 用途 |
 |---|---|
-| Google Books API | タイトル・ISBN での書籍検索（APIキーは `dart_defines.json` で渡す） |
+| Google Books API | タイトル・ISBN での書籍検索（APIキーは `dart_defines.dev.json`・`dart_defines.prod.json` で渡す） |
 | GitHub Pages | アプリ紹介ページ・プライバシーポリシー・利用規約（ソースは `pages/`） |
 | GitHub Actions | CI（整形チェック・静的解析・テスト）と、GitHub Pages の公開（`pages/` を変えたとき） |
 
@@ -136,11 +136,12 @@ fvm flutter pub get
 書籍検索には Google Books API を使います。APIキーなしでも動きますが、利用回数の上限にすぐ達して検索が失敗しやすくなるため、APIキーを設定してください。
 
 ```bash
-cp dart_defines.example.json dart_defines.json
-# dart_defines.json の GOOGLE_BOOKS_API_KEY にAPIキーを書く
+cp dart_defines.example.json dart_defines.dev.json   # 開発用
+cp dart_defines.example.json dart_defines.prod.json  # 本番
+# それぞれの GOOGLE_BOOKS_API_KEY にAPIキーを書く（同じキーでよい）
 ```
 
-`dart_defines.json` は `.gitignore` に入っているので、コミットされません。
+どちらも `.gitignore` に入っているので、コミットされません。`make setup` でも作れます（環境を分ける前の `dart_defines.json` があれば、そこからコピーします）。
 
 APIキーは [Google Cloud コンソール](https://console.cloud.google.com/) で発行します。
 
@@ -154,31 +155,50 @@ APIキーは [Google Cloud コンソール](https://console.cloud.google.com/) �
 
 APIキーは Google Cloud コンソールだけで管理し、ほかの場所には保管しません。
 
-- 必要になったら（PCの入れ替え、リポジトリのクローンし直しなど）、Google Cloud コンソールの「APIとサービス」→「認証情報」でキーを表示してコピーし、`dart_defines.json` を作り直す
-- `dart_defines.json` はコミットしない。キーをソースコード・Issue・PR・チャットなどに書かない
-- キーが漏れた疑いがあるときは、「認証情報」でキーを再生成（または削除して新規発行）し、`dart_defines.json` を更新する
+- 必要になったら（PCの入れ替え、リポジトリのクローンし直しなど）、Google Cloud コンソールの「APIとサービス」→「認証情報」でキーを表示してコピーし、`dart_defines.dev.json`・`dart_defines.prod.json` を作り直す
+- `dart_defines.dev.json`・`dart_defines.prod.json` はコミットしない。ビルドで作られる `ios/Flutter/Generated.xcconfig` などにもキーが（base64 で）入るので、中身を貼らない。キーをソースコード・Issue・PR・チャットなどに書かない
+- キーが漏れた疑いがあるときは、「認証情報」でキーを再生成（または削除して新規発行）し、`dart_defines.dev.json`・`dart_defines.prod.json` を更新する
 
 ### 4. アプリの実行
 
 ```bash
-fvm flutter run --dart-define-from-file=dart_defines.json
+fvm flutter run --flavor dev --dart-define-from-file=dart_defines.dev.json
 ```
 
 `make run` でも同じように実行できます（`make` でコマンド一覧を表示）。
 
 | コマンド | 内容 |
 |---|---|
-| `make setup` | 初回セットアップ（Flutter取得・依存パッケージ取得・`dart_defines.json` 作成） |
-| `make run` / `make run-release` | デバッグ / リリースモードで実行（`DEVICE=<デバイスID>` で端末指定） |
+| `make setup` | 初回セットアップ（Flutter取得・依存パッケージ取得・`dart_defines.dev.json` と `dart_defines.prod.json` の作成） |
+| `make run` / `make run-release` | デバッグ / リリースモードで実行（初期値は開発用。`DEVICE=<デバイスID>` で端末指定） |
 | `make check` | 静的解析とテスト |
 | `make test` | テスト（`TARGET=test/xxx_test.dart` で個別実行） |
 | `make gen` | コード生成（build_runner） |
-| `make build-ipa` / `make build-aab` | iOS / Android の配布用ビルド（`.aab` はリリース用の鍵が要る。[Android のリリース署名](docs/android-release-signing.md)） |
-| `make install-ios` | iPhone にリリース版を上書きで入れる（データは残す。つながっている iPhone を自動で選ぶ。2台以上なら `DEVICE=<デバイスID>`） |
+| `make build-ios` / `make build-apk` | iOS / Android のビルド（初期値は開発用。本番は `FLAVOR=prod` を付ける） |
+| `make build-ipa` / `make build-aab` | iOS / Android の配布用ビルド（いつも本番。`.aab` はリリース用の鍵が要る。[Android のリリース署名](docs/android-release-signing.md)） |
+| `make install-ios` | iPhone に本番のリリース版を上書きで入れる（データは残す。つながっている iPhone を自動で選ぶ。2台以上なら `DEVICE=<デバイスID>`） |
 | `make after-merge` | PR のマージ後に、`develop` を最新にし、マージ済みのローカルブランチを消し、iPhone にリリース版を入れる |
 | `make update-develop` | `make after-merge` のうち、`develop` の更新とマージ済みのローカルブランチの削除だけ（iPhone には入れない） |
 
-Android Studio では、実行構成 **book_manager**（`.run/book_manager.run.xml`）を選んで実行ボタンを押すと、`dart_defines.json` が渡されます。
+Android Studio では、実行構成 **book_manager**（開発用）を選んで実行ボタンを押すと、`dart_defines.dev.json` が渡されます。本番は **book_manager (prod)** を選びます（どちらも `.run/`）。
+
+#### 開発用（dev）と本番（prod）
+
+試しのビルドで普段使いのデータを壊さないよう、ビルドの種類（flavor）を分けている。2つは同じ端末に別のアプリとして入り、データも別になる。
+
+| | dev（開発用） | prod（本番） |
+|---|---|---|
+| アプリ名 | Tsundoku Dev | Tsundoku |
+| ID | `io.github.haino357.tsundoku.dev` | `io.github.haino357.tsundoku` |
+| iOS の App Group | `group.io.github.haino357.tsundoku.dev` | `group.io.github.haino357.tsundoku` |
+| アイコン | 朱色で、DEV の文字入り | インディゴ |
+| API キー | `dart_defines.dev.json` | `dart_defines.prod.json` |
+| 設定画面のバージョン | 「（開発用）」が付く | そのまま |
+
+- `make` のコマンドも `fvm flutter ...` も、何も指定しなければ開発用になる（`pubspec.yaml` の `default-flavor`）。本番は `make run FLAVOR=prod` のように書く
+- `make build-ipa`・`make build-aab`・`make install-ios`・`make after-merge` は、いつも本番
+- 設定の場所: Android は `android/app/build.gradle` の `productFlavors`、iOS は `ios/Runner.xcodeproj` の構成（`Debug-dev`・`Release-prod` など）とスキーム（`dev`・`prod`。`Runner` は `dev` と同じ中身）、Dart は `lib/utils/app_environment.dart`
+- 開発用のアイコンの作り直し方は `assets/icon/flutter_launcher_icons-dev.yaml` に書いている
 
 ### 5. 実機でアプリ単体で使う
 
@@ -187,15 +207,15 @@ Android Studio では、実行構成 **book_manager**（`.run/book_manager.run.x
 ```bash
 # USB でつないで、リリースビルドを上書きで入れる
 make install-ios
-# または、PC とつないだまま起動する
+# または、PC とつないだまま起動する（開発用のアプリ）
 make run-release DEVICE=<デバイスID>
 ```
 
 `make install-ios`（`scripts/after_merge.sh install`）は、次をまとめて行う。
 
 1. つながっている iPhone を探す
-2. リリース版をビルドする（`make build-ios`）
-3. 表示名・ID・バージョン・カメラの使用目的・ウィジェット・API キー（値は表示しない）を確認する
+2. 本番のリリース版をビルドする（`make build-ios FLAVOR=prod`）
+3. 表示名・ID（本番の ID でなければ止める）・バージョン・カメラの使用目的・ウィジェット・API キー（値は表示しない）を確認する
 4. `xcrun devicectl device install app` で上書きで入れる
 5. 入れる前と後で、端末のデータベースの大きさ・更新日時が変わっていないことを確認する
 
@@ -206,7 +226,7 @@ iPhone に入れなくてよいとき（ドキュメントだけの PR など）
 Claude Code からは `/after-merge`（iPhone に入れるだけなら `/after-merge install`、develop の更新だけなら `/after-merge update`）で、同じコマンドを実行して結果を報告させられる（`.claude/commands/after-merge.md`）。
 
 - **`flutter install` は使わない**。古いアプリを削除してから入れ直すため、**端末のデータが消える**
-- `fvm flutter build ios` などを直接使うときは `--dart-define-from-file=dart_defines.json` を付ける（付けないと APIキーが入らない）。`make build-ios` を使えば自動で付く
+- `fvm flutter build ios` などを直接使うときは `--flavor prod --dart-define-from-file=dart_defines.prod.json` を付ける（付けないと開発用になり、APIキーも入らない）。`make build-ios` を使えば自動で付く
 - iOS でビルド済みのアプリを上書きで入れる場合は `xcrun devicectl device install app --device <デバイスID> build/ios/iphoneos/Runner.app`
 - iOS は無料の Apple ID で署名すると 7 日で起動できなくなる。その場合も上書きで入れ直せばデータは残る
 

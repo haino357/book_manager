@@ -3,7 +3,7 @@
     <!-- ホーム画面のウィジェットを、端末を再起動したあとも 0 時に描き直すため -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
     <application
-        android:label="Tsundoku"
+        android:label="${appLabel}"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

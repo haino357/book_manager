@@ -38,14 +38,14 @@ fvm install
 fvm flutter pub get
 ```
 
-`make setup` を使うと、上の2つと `dart_defines.json` の作成をまとめて行います。
+`make setup` を使うと、上の2つと `dart_defines.dev.json`・`dart_defines.prod.json` の作成をまとめて行います。
 
 ## コマンドの実行
 
 Flutter・Dart のコマンドは、必ず `fvm` を付けて実行します（付けないと、端末全体に入っている別のバージョンが使われることがあります）。
 
 ```bash
-fvm flutter run
+fvm flutter run --flavor dev --dart-define-from-file=dart_defines.dev.json
 fvm flutter pub get
 fvm dart format lib test
 fvm dart run build_runner build --delete-conflicting-outputs

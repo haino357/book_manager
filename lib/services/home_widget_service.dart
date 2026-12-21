@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:book_manager/utils/app_environment.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/home_widget_data.dart';
 import 'package:home_widget/home_widget.dart';
@@ -19,9 +20,6 @@ class HomeWidgetService {
   /// iOS のウィジェットの kind（ios/ReadingWidget/ReadingWidget.swift と合わせる）
   static const _iosKinds = ['ReadingWidgetSmall', 'ReadingWidgetMedium'];
 
-  /// iOS でアプリとウィジェットが情報を受け渡す App Group
-  static const _iosAppGroupId = 'group.io.github.haino357.tsundoku';
-
   var _appGroupReady = false;
 
   /// 表紙の画像の幅（ウィジェットの表示に十分な大きさに縮める）
@@ -35,7 +33,7 @@ class HomeWidgetService {
     if (_appGroupReady || !Platform.isIOS) {
       return;
     }
-    await HomeWidget.setAppGroupId(_iosAppGroupId);
+    await HomeWidget.setAppGroupId(AppEnvironment.current.iosAppGroupId);
     _appGroupReady = true;
   }
 

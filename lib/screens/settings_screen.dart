@@ -8,6 +8,7 @@ import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/providers/url_launcher_provider.dart';
 import 'package:book_manager/screens/tag_management_screen.dart';
 import 'package:book_manager/screens/tutorial_screen.dart';
+import 'package:book_manager/utils/app_environment.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/app_urls.dart';
 import 'package:book_manager/utils/shelf_layout_display.dart';
@@ -75,7 +76,11 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             leading: const Icon(Icons.new_releases_outlined),
             title: const Text(AppStrings.version),
-            subtitle: Text(version),
+            subtitle: Text(
+              AppEnvironment.current.isDev
+                  ? AppStrings.versionForDev(version)
+                  : version,
+            ),
           ),
           ListTile(
             leading: const Icon(Icons.description_outlined),
