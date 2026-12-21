@@ -28,6 +28,8 @@ make after-merge              # PR のマージ後: develop を最新に・マ�
 
 PR のマージ後の作業は `make after-merge`（Claude Code からは `/after-merge`）にまとめている。手順を変えるときは `scripts/after_merge.sh` を直す。
 
+開発を効率化する仕組み（コマンド・CI・Issue の運用など）は `docs/development-workflow.md` に記録している。仕組みを足したり変えたりしたら、そこも直す。
+
 ## アーキテクチャ
 
 Riverpod + Flutter Hooks を採用。主要4層 + 補助ディレクトリで構成:
