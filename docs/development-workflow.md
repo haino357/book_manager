@@ -51,7 +51,7 @@ Issue を作り、ラベル・担当・プロジェクト・優先度・サイ�
 
 - **`CLAUDE.md`**（Claude Code 向け）: FVM、4層の作り、コーディング規約、Git の決まり、`AppStrings`・`colorScheme`・`AppLogger`・`actionSnackBar()` を使う決まりなど。毎回同じことを伝えずに済むようにしている
 - 不具合を直したら、同じ間違いを防ぐ決まりを足す（例: #123 の「消えない SnackBar」のあとに `actionSnackBar()` の決まりを足した）
-- **`.github/copilot-instructions.md`**（GitHub Copilot 向け）: 同じ内容
+- **`.github/copilot-instructions.md`**（GitHub Copilot 向け）: 規約は書かず、`CLAUDE.md` と `docs/` の資料を読むよう案内するだけにしている（2か所に書くとずれていくため。規約を変えるときは `CLAUDE.md` だけを直す）
 
 ## Claude Code の設定（開発者の手元）
 
@@ -94,4 +94,3 @@ Issue を作り、ラベル・担当・プロジェクト・優先度・サイ�
 
 - [ ] `scripts/after_merge.sh` が、iPhone への書き込みに失敗しても「完了」と出す。`App installed` が出なければ止める
 - [ ] ファイルを書いたあとに `dart format` を自動でかける Claude Code の hook を足す（CI の整形の失敗を防ぐ）
-- [ ] `CLAUDE.md` と `.github/copilot-instructions.md` に同じことを書いているので、片方をもう片方の参照にする

@@ -41,7 +41,7 @@
         <h1>積んだ本も、読んだ本も、<br>ひとつの本棚に。</h1>
         <p>買ったまま積んである本、これから買いたい本、読み終えた本。本の登録から読書の進み具合、気づきのメモ、読書の記録までをまとめて管理できるアプリです。</p>
         <div class="badges">
-          <span class="badge">iOS 15.0 以降</span>
+          <span class="badge">iOS 17.6 以降</span>
           <span class="badge">Android 7.0 以降</span>
           <span class="badge">アカウント登録不要</span>
         </div>
@@ -55,7 +55,7 @@
           <article class="feature">
             <div class="feature-icon" aria-hidden="true">🔍</div>
             <h3>かんたん登録</h3>
-            <p>タイトルや ISBN で検索すると、書名・著者・表紙画像を自動で入力できます。手入力でも登録できます。表紙が見つからない本は、表紙を撮って（写真ライブラリから選んで）表紙の大きさに切り抜き、表紙にできます。</p>
+            <p>タイトルや ISBN で検索するか、本のバーコードをカメラで読み取ると、書名・著者・表紙画像を自動で入力できます。手入力でも登録できます。表紙が見つからない本は、表紙を撮って（写真ライブラリから選んで）表紙の大きさに切り抜き、表紙にできます。</p>
           </article>
           <article class="feature">
             <div class="feature-icon" aria-hidden="true">📖</div>
@@ -65,7 +65,7 @@
           <article class="feature">
             <div class="feature-icon" aria-hidden="true">🔖</div>
             <h3>次に読む・今日の1冊</h3>
-            <p>積読の中から次に読む本を選んで並べておけます。本棚の上に表紙が並び、順番は長押しで入れ替えられます。どれから読むか迷ったら「今日の1冊」で積読から1冊を選んでもらえます。</p>
+            <p>積読や未購入の本の中から、次に読む本を選んで並べておけます。本棚の上に表紙が並び、順番は長押しで入れ替えられます。どれから読むか迷ったら「今日の1冊」で積読から1冊を選んでもらえます。</p>
           </article>
           <article class="feature">
             <div class="feature-icon" aria-hidden="true">❤️</div>
@@ -83,6 +83,16 @@
             <p>読み始めた日と読み終えた日を記録できます。「もう一度読む」で再読の記録も残せます。</p>
           </article>
           <article class="feature">
+            <div class="feature-icon" aria-hidden="true">📈</div>
+            <h3>読書の進み具合</h3>
+            <p>本のページ数と読んだページを記録すると、どこまで読んだかが割合（%）で分かります。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true">📚</div>
+            <h3>シリーズ・本棚の表示</h3>
+            <p>シリーズ名と巻数を記録すると、本棚でシリーズをまとめて表示できます。シリーズの全巻にまとめてタグを付けることもできます。本棚は「大きく」「小さく」「リスト」で表示を切り替えられ、登録日・タイトル・著者・評価・読了日・更新日の順に並べ替えられます。</p>
+          </article>
+          <article class="feature">
             <div class="feature-icon" aria-hidden="true">📝</div>
             <h3>読書メモ</h3>
             <p>ページ数や章といっしょに、引用や感想を本ごとに残せます。引用は本の文と自分のコメントを分けて書けます。本のページやノートを撮った写真も 4 枚まで付けられます。</p>
@@ -95,17 +105,27 @@
           <article class="feature">
             <div class="feature-icon" aria-hidden="true">📊</div>
             <h3>統計</h3>
-            <p>登録した冊数、ステータス別の内訳（円グラフ）、月別・年別に読み終えた冊数（棒グラフ）を確認できます。積読の冊数・合計金額・積んでいる期間もまとめて見られ、いちばん長く積んでいる本も分かります。</p>
+            <p>登録した冊数、ステータス別の内訳（円グラフ）、月別・年別に読み終えた冊数（棒グラフ）を確認できます。積読の冊数・合計金額・積んでいる期間もまとめて見られ、いちばん長く積んでいる本も分かります。読んだ本や積読の山を積み上げた高さを、建物などの高さと比べることもできます。</p>
           </article>
           <article class="feature">
             <div class="feature-icon" aria-hidden="true">📅</div>
             <h3>読書カレンダー</h3>
-            <p>本を読んだ日を記録して、月ごとの読書日数と連続読書日数を確認できます。</p>
+            <p>本を読んだ日を記録して、月ごとの読書日数と連続読書日数を確認できます。読んだページを進めたときや、読書中・読了にしたときは、自動で記録されます（設定でオフにもできます）。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true">📱</div>
+            <h3>ホーム画面のウィジェット</h3>
+            <p>ホーム画面に、連続読書日数（小）や、読書中の本の表紙・進み具合（中）を表示できます。</p>
+          </article>
+          <article class="feature">
+            <div class="feature-icon" aria-hidden="true">📤</div>
+            <h3>Markdown で書き出す</h3>
+            <p>本とメモを Markdown のファイルに書き出せます。1 つのファイルにまとめて AI に渡したり、1 冊ずつのファイルにしてメモアプリに取り込んだりできます。書き出す形は、自分のテンプレートに変えられます。</p>
           </article>
           <article class="feature">
             <div class="feature-icon" aria-hidden="true">💾</div>
             <h3>バックアップ（機種変更）</h3>
-            <p>設定画面の「データ」から、全てのデータとメモ・表紙の写真を 1 つの ZIP ファイルに書き出せます。新しい端末では「バックアップから復元」で、書き出した ZIP を展開せずにそのまま選ぶと元どおりになります。</p>
+            <p>設定画面の「データ」から、登録した本・メモ・記録などのデータと、メモ・表紙の写真を 1 つの ZIP ファイルに書き出せます（テーマや本棚の表示などの設定は入りません）。新しい端末では「バックアップから復元」で、書き出した ZIP を展開せずにそのまま選ぶと元どおりになります。</p>
           </article>
           <article class="feature">
             <div class="feature-icon" aria-hidden="true">🌙</div>
@@ -150,7 +170,7 @@
           <tbody>
             <tr>
               <th scope="row">iOS</th>
-              <td>15.0 以降</td>
+              <td>17.6 以降</td>
             </tr>
             <tr>
               <th scope="row">Android</th>
@@ -162,7 +182,7 @@
             </tr>
             <tr>
               <th scope="row">インターネット接続</th>
-              <td>書籍検索と表紙画像の表示に使います</td>
+              <td>書籍検索と表紙画像の表示に使います（Android 版では、バーコード読み取りの機能の通信にも使います）</td>
             </tr>
           </tbody>
         </table>

@@ -62,6 +62,7 @@ Screen → `ref.watch(provider)` → Provider → `ref.read(xxxRepositoryProvide
 
 - シングルクォート（`'text'`）
 - package importのみ（`import 'package:book_manager/...'`、相対import禁止）
+- UI は `package:material_ui/material_ui.dart` を使う（`package:flutter/material.dart` は使わない）
 - 変数は `final` を優先
 - Widget生成時は `const` を検討
 - 戻り値型を常に宣言

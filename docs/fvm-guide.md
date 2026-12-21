@@ -2,12 +2,20 @@
 
 ## FVMとは
 
-FVMはFlutterのバージョンをプロジェクトごとに管理できるツールです。
+FVMはFlutterのバージョンをプロジェクトごとに管理できるツールです。このプロジェクトは FVM 3 系で管理しています。
 
-## 現在のプロジェクト設定
+## このプロジェクトのバージョン
 
-- **Flutter**: 3.38.7 (stable)
-- **Dart**: 3.10.7
+- 使う Flutter のバージョンは **`.fvmrc` が正**です。CI（`.github/workflows/ci.yml`）も `.fvmrc` から読み込みます
+- 今のバージョン（Flutter・Dart）は README の「技術スタック」の表に書いています。この資料には数字を書きません（バージョンを上げたときにずれないようにするため）
+
+```bash
+# .fvmrc のバージョンを確かめる
+cat .fvmrc
+
+# 今のプロジェクトで使っているバージョン
+fvm flutter --version
+```
 
 ## インストール
 
@@ -20,131 +28,107 @@ brew install fvm
 dart pub global activate fvm
 ```
 
-## 基本的な使い方
-
-### プロジェクトにFlutterバージョンを設定
+## 初回の準備
 
 ```bash
-# 特定のバージョンを設定（未インストールの場合は自動インストール）
-fvm use 3.38.7
+# .fvmrc のバージョンの Flutter を入れる（引数は付けない）
+fvm install
 
-# 強制インストール（確認プロンプトをスキップ）
-fvm use 3.38.7 --force
-
-# 最新の安定版を使用
-fvm use stable
-
-# ベータ版を使用
-fvm use beta
-
-# 開発版を使用
-fvm use dev
-```
-
-### バージョンの確認
-
-```bash
-# 現在のプロジェクトで使用中のバージョン
-fvm current
-
-# インストール済みバージョン一覧
-fvm list
-
-# 利用可能なすべてのリリース一覧
-fvm releases
-```
-
-### Flutterコマンドの実行
-
-```bash
-# FVM経由でFlutterコマンドを実行
-fvm flutter run
-fvm flutter build apk
+# 依存パッケージを取得
 fvm flutter pub get
-
-# FVM経由でDartコマンドを実行
-fvm dart analyze
 ```
 
-## バージョンの追加・削除
+`make setup` を使うと、上の2つと `dart_defines.json` の作成をまとめて行います。
 
-### 新しいバージョンをインストール
+## コマンドの実行
+
+Flutter・Dart のコマンドは、必ず `fvm` を付けて実行します（付けないと、端末全体に入っている別のバージョンが使われることがあります）。
 
 ```bash
-# 特定のバージョンをインストール
-fvm install 3.38.7
-
-# 複数バージョンをインストール
-fvm install 3.38.7
-fvm install 3.32.0
+fvm flutter run
+fvm flutter pub get
+fvm dart format lib test
+fvm dart run build_runner build --delete-conflicting-outputs
 ```
 
-### バージョンを削除
+よく使うものは `make` にまとめています（一覧は `make help`、または README の「アプリの実行」）。
+
+## バージョンを上げる手順
 
 ```bash
-# 特定のバージョンを削除
-fvm remove 3.32.0
+# 1. 使える版を確かめる
+fvm releases
+
+# 2. プロジェクトのバージョンを変える（未インストールなら入れる）
+fvm use <バージョン>
+
+# 3. 依存パッケージを取り直し、解析・テストを通す
+fvm flutter pub get
+make check
 ```
 
-## 生成されるファイル
+`fvm use` のあとに、次も確かめて直します。
 
-| ファイル/フォルダ | 説明 |
-|---|---|
-| `.fvmrc` | プロジェクトのFlutterバージョン設定（CI もこのバージョンを使う） |
-| `.fvm/` | FVM管理フォルダ（SDKへのシンボリックリンク含む） |
-| `.fvm/flutter_sdk` | Flutter SDKへのシンボリックリンク |
+- [ ] `.fvmrc` が新しいバージョンになった
+- [ ] `.vscode/settings.json` の `dart.flutterSdkPath` が `.fvm/versions/<新しいバージョン>` になった（FVM が自動で書き換える）
+- [ ] README の「技術スタック」の表（Flutter・Dart のバージョン）
+- [ ] 必要なら `pubspec.yaml` の `environment`（`sdk`・`flutter` の下限）
+- [ ] iOS（`fvm flutter build ios`）・Android のビルドが通る
 
-## .gitignore設定
+## ファイルとフォルダ
 
-`.fvm/` をgitignoreに追加してください：
+| ファイル/フォルダ | 説明 | Git |
+|---|---|---|
+| `.fvmrc` | プロジェクトの Flutter のバージョン（CI もこのバージョンを使う） | 管理する |
+| `.fvm/` | FVM が作るフォルダ | 無視（`.gitignore`） |
+| `.fvm/versions/<バージョン>` | Flutter SDK へのリンク。VS Code はここを使う | 無視 |
+| `.fvm/flutter_sdk` | 今のバージョンの Flutter SDK へのリンク。Android Studio はここを使う | 無視 |
+| `.fvm/fvm_config.json` | 古い FVM（2 系）との互換のためのファイル | 無視 |
 
-```
-# FVM
-.fvm/
-```
+SDK の本体は、プロジェクトの外のキャッシュ（`~/fvm/versions/`）に置かれます。
 
 ## IDEの設定
 
 ### VS Code
 
-`.vscode/settings.json` に追加：
+`.vscode/settings.json` の `dart.flutterSdkPath` は、`fvm use` のときに FVM が自動で書き換えます。手で書く必要はありません。
 
 ```json
 {
-  "dart.flutterSdkPath": ".fvm/flutter_sdk"
+  "dart.flutterSdkPath": ".fvm/versions/<バージョン>"
 }
 ```
 
 ### Android Studio / IntelliJ
 
-1. `Preferences` > `Languages & Frameworks` > `Flutter` を開く
-2. `Flutter SDK path` に以下を設定：
+1. `Settings` > `Languages & Frameworks` > `Flutter` を開く
+2. `Flutter SDK path` に次を設定する（バージョンを上げてもリンク先が変わるだけなので、設定し直さなくてよい）
    ```
    /プロジェクトのパス/.fvm/flutter_sdk
    ```
 
-## グローバル設定
+## 確認とトラブルシューティング
 
 ```bash
-# デフォルトのFlutterバージョンを設定（全プロジェクト共通）
-fvm global 3.38.7
-
-# グローバル設定を解除
-fvm global --unlink
-```
-
-## トラブルシューティング
-
-### キャッシュのクリア
-
-```bash
-# FVMのキャッシュをクリア
+# 設定の状態を表示する（.fvmrc・VS Code の設定・.gitignore など）
 fvm doctor
+
+# 入っているバージョンの一覧（Local に ● が付いたものがこのプロジェクトのバージョン）
+fvm list
 ```
 
-### SDKのパスを確認
+### 使わなくなったバージョンを消す
+
+SDK は1つで数 GB あります。ほかのプロジェクトで使っていないバージョンは消せます。
 
 ```bash
-# 現在使用中のSDKパスを表示
-fvm which
+# 特定のバージョンを消す
+fvm remove <バージョン>
+
+# キャッシュをすべて消す（全プロジェクトで fvm install のやり直しになる）
+fvm destroy
 ```
+
+### `fvm list` で「Need setup」と出る
+
+SDK のはじめの準備（Dart SDK の取得など）がまだという表示です。`fvm flutter` を一度実行すれば済みます。`fvm install --setup` で入れると、はじめから準備されます。

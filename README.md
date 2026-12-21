@@ -52,7 +52,7 @@
 |---|---|---|---|
 | 状態管理 | hooks_riverpod | 2.6.1 | 画面と状態の受け渡し（AsyncNotifier・FutureProvider など） |
 | 状態管理 | flutter_hooks | 0.21.3+1 | 画面内の状態（入力欄のコントローラーなど） |
-| データベース | sqflite | 2.4.2 | 端末内の SQLite（DB スキーマは v14） |
+| データベース | sqflite | 2.4.2 | 端末内の SQLite（DB スキーマは v19） |
 | データベース | path | 1.9.1 | DB ファイルのパス組み立て |
 | ID | uuid | 4.5.3 | 本の ID の採番 |
 | 通信 | http | 1.6.0 | Google Books API での書籍検索 |
@@ -63,12 +63,12 @@
 | グラフ | fl_chart | 1.3.2 | 統計画面の円グラフ・棒グラフ |
 | 外部リンク | url_launcher | 6.3.3 | 設定画面からプライバシーポリシーなどを開く |
 | アプリ情報 | package_info_plus | 9.0.0 | 設定画面のバージョン表示 |
-| 設定の保存 | shared_preferences | 2.5.6 | テーマ（ダークモード）の設定を端末に保存 |
-| バックアップ | share_plus | 12.0.2 | バックアップファイルを共有シートで書き出す |
+| 設定の保存 | shared_preferences | 2.5.6 | 設定を端末に保存（テーマ・本棚の表示と並び順・自動記録のオン・オフ・最近使ったタグ・Markdown のテンプレート・使い方を見たか）。バックアップには入らない |
+| バックアップ | share_plus | 12.0.2 | バックアップ・Markdown のファイルを共有シートで書き出す |
 | バックアップ | file_selector | 1.1.0 | 復元するバックアップファイルを選ぶ（Flutter 公式） |
 | バックアップ | path_provider | 2.1.7 | 書き出すファイルを置く一時フォルダ・メモの写真・表紙の写真を置くフォルダ |
 | Markdown の書き出し | archive | 4.7.1 | 1冊1ファイルの Markdown を ZIP にまとめる |
-| アイコン | cupertino_icons | 1.0.8 | iOS 風アイコン |
+| アイコン | cupertino_icons | 1.0.8 | iOS 風アイコン（Flutter のテンプレートで入ったもの。現在のコードでは未使用） |
 
 ### 開発用パッケージ
 
@@ -78,7 +78,7 @@
 | sqflite_common_ffi | 2.4.8 | テストで実際の SQLite を使う（DB・リポジトリのテスト） |
 | flutter_native_splash | 2.4.8 | スプラッシュ画面の生成（`flutter_native_splash.yaml`） |
 | flutter_launcher_icons | 0.14.4 | アプリアイコンの生成（`flutter_launcher_icons.yaml`） |
-| build_runner | 2.5.4 | コード生成 |
+| build_runner | 2.5.4 | コード生成（下の riverpod_generator 用。現在のコードでは未使用） |
 | riverpod_annotation / riverpod_generator | 2.6.1 / 2.6.5 | Riverpod のコード生成（導入済みだが、現在のコードでは未使用） |
 
 ### 外部サービス
@@ -87,7 +87,7 @@
 |---|---|
 | Google Books API | タイトル・ISBN での書籍検索（APIキーは `dart_defines.json` で渡す） |
 | GitHub Pages | アプリ紹介ページ・プライバシーポリシー・利用規約（ソースは `pages/`） |
-| GitHub Actions | CI（整形チェック・静的解析・テスト） |
+| GitHub Actions | CI（整形チェック・静的解析・テスト）と、GitHub Pages の公開（`pages/` を変えたとき） |
 
 ### ネイティブ（ビルド環境）
 
@@ -99,7 +99,7 @@
 | Android | Java（ソース・JVM ターゲット） | 17 |
 | Android | compileSdk / targetSdk | 36（Flutter の既定値） |
 | Android | minSdk | 24（Android 7.0。Flutter の既定値） |
-| iOS | 最低対応バージョン | 15.0 |
+| iOS | 最低対応バージョン | 17.6（アプリ本体・ウィジェットとも。Xcode のターゲットの設定） |
 | iOS | Xcode（開発で使用） | 27.0 |
 
 ## 対応OS
@@ -107,7 +107,7 @@
 | プラットフォーム | 最低バージョン             |
 |---|---------------------|
 | Android | 7.0 Nougat (API 24) |
-| iOS | 15.0                |
+| iOS | 17.6                |
 
 ## セットアップ
 
@@ -173,7 +173,7 @@ fvm flutter run --dart-define-from-file=dart_defines.json
 | `make check` | 静的解析とテスト |
 | `make test` | テスト（`TARGET=test/xxx_test.dart` で個別実行） |
 | `make gen` | コード生成（build_runner） |
-| `make build-ipa` / `make build-aab` | iOS / Android の配布用ビルド |
+| `make build-ipa` / `make build-aab` | iOS / Android の配布用ビルド（`.aab` はリリース用の鍵が要る。[Android のリリース署名](docs/android-release-signing.md)） |
 | `make install-ios` | iPhone にリリース版を上書きで入れる（データは残す。つながっている iPhone を自動で選ぶ。2台以上なら `DEVICE=<デバイスID>`） |
 | `make after-merge` | PR のマージ後に、`develop` を最新にし、マージ済みのローカルブランチを消し、iPhone にリリース版を入れる |
 | `make update-develop` | `make after-merge` のうち、`develop` の更新とマージ済みのローカルブランチの削除だけ（iPhone には入れない） |
@@ -214,4 +214,8 @@ Claude Code からは `/after-merge`（iPhone に入れるだけなら `/after-m
 
 - [FVMガイド](docs/fvm-guide.md) - FVMの詳細な使い方
 - [開発の効率化の記録](docs/development-workflow.md) - スラッシュコマンド・make・CI・Issue の運用など
+- [Android のリリース署名](docs/android-release-signing.md) - Google Play に出す `.aab` の署名鍵の作り方・保管
+- [Android ビルドツール](docs/ANDROID_BUILD_TOOLS.md) - Gradle・AGP・Kotlin の設定の場所と上げ方
+- [Flutter Lint ガイド](docs/flutter-lint-guide.md) - `analysis_options.yaml` のルールの説明
+- [Riverpod + Hooks ガイド](docs/riverpod-guide.md) - このプロジェクトでの Provider・Hooks の書き方
 - [アプリ紹介ページ](https://haino357.github.io/book_manager/) / [プライバシーポリシー](https://haino357.github.io/book_manager/privacy.html) / [利用規約](https://haino357.github.io/book_manager/terms.html) / [サポート](https://haino357.github.io/book_manager/support.html) - GitHub Pages（ソースは `pages/`）
