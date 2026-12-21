@@ -210,4 +210,5 @@ Claude Code からは `/after-merge`（iPhone に入れるだけなら `/after-m
 ## ドキュメント
 
 - [FVMガイド](docs/fvm-guide.md) - FVMの詳細な使い方
+- [開発の効率化の記録](docs/development-workflow.md) - スラッシュコマンド・make・CI・Issue の運用など
 - [アプリ紹介ページ](https://haino357.github.io/book_manager/) / [プライバシーポリシー](https://haino357.github.io/book_manager/privacy.html) / [利用規約](https://haino357.github.io/book_manager/terms.html) / [サポート](https://haino357.github.io/book_manager/support.html) - GitHub Pages（ソースは `pages/`）
