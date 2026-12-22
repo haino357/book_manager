@@ -68,16 +68,18 @@ Future<void> _pump(
   WidgetTester tester,
   Size size, {
   String layout = 'largeGrid',
+  List<Book>? books,
 }) async {
   _resize(tester, size);
   addTearDown(tester.view.reset);
   SharedPreferences.setMockInitialValues({'shelf_layout': layout});
   final preferences = await SharedPreferences.getInstance();
+  final shelf = books ?? _books;
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         sharedPreferencesProvider.overrideWithValue(preferences),
-        booksProvider.overrideWith(() => _FakeBooksNotifier(_books)),
+        booksProvider.overrideWith(() => _FakeBooksNotifier(shelf)),
         allPurchaseInfosProvider.overrideWith(
           (ref) async => <String, List<PurchaseInfo>>{},
         ),
@@ -91,7 +93,7 @@ Future<void> _pump(
             buildNumber: '1',
           ),
         ),
-        for (final book in _books) ...[
+        for (final book in shelf) ...[
           bookMemosProvider(book.id).overrideWith((ref) async => []),
           readingHistoriesProvider(book.id).overrideWith((ref) async => []),
           purchaseInfosProvider(book.id).overrideWith((ref) async => []),
@@ -161,6 +163,27 @@ void main() {
       _resize(tester, _tabletPortrait);
       await tester.pumpAndSettle();
       expect(_columns<BookCard>(tester), greaterThan(2));
+    });
+
+    testWidgets('「大きく」は、カードが細くなる幅でも中身がはみ出さない', (WidgetTester tester) async {
+      final books = [
+        for (var i = 1; i <= 8; i++)
+          Book(
+            id: 'b$i',
+            title: '2行に折り返すとても長い題名の本 その$i',
+            author: '著者$i',
+            status: ReadingStatus.values[i % 4],
+            createdAt: DateTime(2026, 1, i),
+          ),
+      ];
+      await _pump(tester, _phone, books: books);
+      // はみ出すと、描くときの例外でテストが失敗する
+      for (final width in [320.0, 375.0, 507.0, 600.0, 744.0, 921.0, 1133.0]) {
+        _resize(tester, Size(width, 900));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '幅 $width');
+        expect(find.byType(BookCard), findsWidgets);
+      }
     });
 
     testWidgets('「リスト」はスマホでは1列、広いと2列にし、全ての本を出す', (WidgetTester tester) async {
