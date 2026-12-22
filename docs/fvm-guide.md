@@ -48,7 +48,6 @@ Flutter・Dart のコマンドは、必ず `fvm` を付けて実行します（�
 fvm flutter run --flavor dev --dart-define-from-file=dart_defines.dev.json
 fvm flutter pub get
 fvm dart format lib test
-fvm dart run build_runner build --delete-conflicting-outputs
 ```
 
 よく使うものは `make` にまとめています（一覧は `make help`、または README の「アプリの実行」）。

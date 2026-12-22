@@ -20,7 +20,6 @@ fvm dart format lib test      # コード整形（CIで未整形だと失敗）
 fvm flutter analyze           # 静的解析
 fvm flutter test              # 全テスト実行
 fvm flutter test test/widget_test.dart  # 個別テスト実行
-fvm dart run build_runner build --delete-conflicting-outputs  # コード生成
 make run                      # アプリ実行（開発用 dev。本番は FLAVOR=prod）
 make install-ios              # iPhone に本番（prod）のリリース版を上書きで入れる（データは残す）
 make after-merge              # PR のマージ後: develop を最新に・マージ済みブランチ削除・iPhone に本番（prod）を入れる
