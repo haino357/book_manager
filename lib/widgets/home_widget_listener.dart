@@ -57,21 +57,7 @@ class HomeWidgetListener extends HookConsumerWidget {
         return null;
       }
       final subscription = service.bookLaunches().listen(
-        (bookId) {
-          final navigator = navigatorKey.currentState;
-          if (navigator == null) {
-            return;
-          }
-          // 何度タップしても詳細画面が重ならないよう、本棚に戻ってから開く
-          navigator.popUntil((route) => route.isFirst);
-          unawaited(
-            navigator.push(
-              MaterialPageRoute<void>(
-                builder: (context) => BookDetailScreen(bookId: bookId),
-              ),
-            ),
-          );
-        },
+        (bookId) => openBookDetailFromOutside(navigatorKey, bookId),
         onError: (Object e, StackTrace stackTrace) =>
             _log.error('ウィジェットのタップを受け取れなかった', e, stackTrace),
       );

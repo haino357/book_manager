@@ -1,4 +1,5 @@
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/clock_provider.dart';
 import 'package:book_manager/providers/cover_image_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
 import 'package:book_manager/services/home_widget_service.dart';
@@ -12,11 +13,6 @@ const _log = AppLogger('HomeWidget');
 /// ホーム画面のウィジェットとのやり取りのプロバイダー（テストでは差し替える）
 final homeWidgetServiceProvider = Provider<HomeWidgetService>(
   (ref) => HomeWidgetService(),
-);
-
-/// 今の日時（テストでは差し替える）
-final homeWidgetClockProvider = Provider<DateTime Function()>(
-  (ref) => DateTime.now,
 );
 
 /// 日付が変わったときにウィジェットを描き直す予約の日数
@@ -57,7 +53,7 @@ class HomeWidgetSync {
   Future<void> _syncOnce(HomeWidgetService service) async {
     final books = await _ref.read(booksProvider.future);
     final dates = await _ref.read(readingLogRepositoryProvider).getReadDates();
-    final today = _ref.read(homeWidgetClockProvider)();
+    final today = _ref.read(clockProvider)();
     final data = buildHomeWidgetData(
       books: books,
       streakDays: calculateStreak(dates, today: today),

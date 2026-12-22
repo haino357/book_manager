@@ -40,10 +40,13 @@ def releaseStoreFile(File propertiesFile, String path) {
 
 android {
     namespace = "io.github.haino357.tsundoku"
-    compileSdk = flutter.compileSdkVersion
+    // flutter_local_notifications が 37 以上を求める（Flutter の初期値が 37 以上になったら、それに合わせる）
+    compileSdk = Math.max(flutter.compileSdkVersion, 37)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications が使う新しい日時の API を、古い Android でも動くようにする
+        coreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -101,4 +104,8 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.4"
 }

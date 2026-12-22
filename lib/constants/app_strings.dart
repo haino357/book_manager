@@ -731,6 +731,36 @@ class AppStrings {
   };
 
   // ---------------------------------------------------------------------------
+  // 毎日の読書通知・今日読んだ
+  // ---------------------------------------------------------------------------
+  static const notificationSection = '通知';
+  static const readingReminder = '毎日の読書通知';
+  static const readingReminderDescription = '読書中の本があり、その日の記録がまだ無いときに知らせます';
+  static const readingReminderTime = '通知する時刻';
+  static const readingReminderWeekdays = '通知する曜日';
+  static String readingReminderNext(DateTime at) =>
+      '次の通知: ${at.month}/${at.day}（${weekdayLabels[at.weekday - 1]}）'
+      '${timeOfDay(at.hour, at.minute)}';
+  static const readingReminderNoBook = '読書中の本が無いため、今は通知しません';
+  static const readingReminderPaused = 'しばらく記録が無いため、通知を止めています。読書を記録すると、また通知します';
+  static const notificationNotAllowed = '端末の設定で通知が許可されていません';
+  static const openDeviceSettings = '設定を開く';
+  static const readingReminderFailed = '通知を設定できませんでした';
+  static const readingReminderTitle = '読書の時間です';
+  static String readingReminderBody(String title, int streakDays) => [
+    '『$title』の続きを読みませんか？',
+    if (streakDays > 1) '今日読むと連続$streakDays日目です',
+  ].join(' ');
+  static String timeOfDay(int hour, int minute) =>
+      '$hour:${minute.toString().padLeft(2, '0')}';
+  static String streakDays(int days) => '連続$days日';
+  static const noStreak = '今日から始めましょう';
+  static const readToday = '今日読んだ';
+  static const readTodayDone = '今日は記録済み';
+  static String readTodayRecorded(String? title) =>
+      title == null ? '今日の読書を記録しました' : '『$title』を今日の読書に記録しました';
+
+  // ---------------------------------------------------------------------------
   // 設定
   // ---------------------------------------------------------------------------
   static const organizeBooks = '本の整理';
