@@ -8,9 +8,6 @@
 |---|---|
 | `hooks_riverpod` | Riverpod + Hooks統合 |
 | `flutter_hooks` | React風のHooks |
-| `riverpod_annotation` | コード生成用アノテーション（導入済みだが未使用） |
-| `riverpod_generator` | Provider自動生成（導入済みだが未使用） |
-| `build_runner` | コード生成実行（導入済みだが未使用） |
 
 このプロジェクトでは **Provider を手で書いて** おり、`@riverpod` のコード生成は使っていません。新しい Provider も、下の「Provider定義」の形で手で書きます。
 

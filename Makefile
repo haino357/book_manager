@@ -11,7 +11,7 @@ BUILD_ARGS = --flavor $(FLAVOR) --dart-define-from-file=$(DART_DEFINES)
 
 .DEFAULT_GOAL := help
 
-.PHONY: help setup get analyze format test gen check run run-release \
+.PHONY: help setup get analyze format test check run run-release \
 	build-ipa build-ios build-apk build-aab install-ios after-merge update-develop clean check-defines \
 	check-android-signing
 
@@ -46,9 +46,6 @@ format: ## コード整形
 
 test: ## 全テスト実行（個別: make test TARGET=test/xxx_test.dart）
 	$(FLUTTER) test $(TARGET)
-
-gen: ## コード生成（build_runner）
-	$(DART) run build_runner build --delete-conflicting-outputs
 
 check: analyze test ## 静的解析とテストをまとめて実行
 

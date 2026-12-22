@@ -35,14 +35,9 @@ dependencies:
   # Material UI
   material_ui: ^1.11.0
 
-  # The following adds the Cupertino Icons font to your application.
-  # Use with the CupertinoIcons class for iOS style icons.
-  cupertino_icons: ^1.0.8
-
   # 状態管理
   hooks_riverpod: ^2.6.1
   flutter_hooks: ^0.21.3+1
-  riverpod_annotation: ^2.6.1
 
   # HTTP通信
   http: ^1.2.0
@@ -79,9 +74,7 @@ dev_dependencies:
   # rules and activating additional ones.
   flutter_lints: ^6.0.0
 
-  # コード生成
-  build_runner: ^2.4.14
-  riverpod_generator: ^2.6.1
+  # スプラッシュ画面・アイコンの生成、テスト用のデータベース
   flutter_native_splash: ^2.4.8
   sqflite_common_ffi: ^2.4.8
   flutter_launcher_icons: ^0.14.4

@@ -68,7 +68,6 @@
 | バックアップ | file_selector | 1.1.0 | 復元するバックアップファイルを選ぶ（Flutter 公式） |
 | バックアップ | path_provider | 2.1.7 | 書き出すファイルを置く一時フォルダ・メモの写真・表紙の写真を置くフォルダ |
 | Markdown の書き出し | archive | 4.7.1 | 1冊1ファイルの Markdown を ZIP にまとめる |
-| アイコン | cupertino_icons | 1.0.8 | iOS 風アイコン（Flutter のテンプレートで入ったもの。現在のコードでは未使用） |
 
 ### 開発用パッケージ
 
@@ -78,8 +77,6 @@
 | sqflite_common_ffi | 2.4.8 | テストで実際の SQLite を使う（DB・リポジトリのテスト） |
 | flutter_native_splash | 2.4.8 | スプラッシュ画面の生成（`flutter_native_splash.yaml`） |
 | flutter_launcher_icons | 0.14.4 | アプリアイコンの生成（`flutter_launcher_icons.yaml`） |
-| build_runner | 2.5.4 | コード生成（下の riverpod_generator 用。現在のコードでは未使用） |
-| riverpod_annotation / riverpod_generator | 2.6.1 / 2.6.5 | Riverpod のコード生成（導入済みだが、現在のコードでは未使用） |
 
 ### 外部サービス
 
@@ -173,7 +170,6 @@ fvm flutter run --flavor dev --dart-define-from-file=dart_defines.dev.json
 | `make run` / `make run-release` | デバッグ / リリースモードで実行（初期値は開発用。`DEVICE=<デバイスID>` で端末指定） |
 | `make check` | 静的解析とテスト |
 | `make test` | テスト（`TARGET=test/xxx_test.dart` で個別実行） |
-| `make gen` | コード生成（build_runner） |
 | `make build-ios` / `make build-apk` | iOS / Android のビルド（初期値は開発用。本番は `FLAVOR=prod` を付ける） |
 | `make build-ipa` / `make build-aab` | iOS / Android の配布用ビルド（いつも本番。`.aab` はリリース用の鍵が要る。[Android のリリース署名](docs/android-release-signing.md)） |
 | `make install-ios` | iPhone に本番のリリース版を上書きで入れる（データは残す。つながっている iPhone を自動で選ぶ。2台以上なら `DEVICE=<デバイスID>`） |
