@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/providers/auto_reading_log_provider.dart';
 import 'package:book_manager/providers/package_info_provider.dart';
+import 'package:book_manager/providers/reading_reminder_provider.dart';
 import 'package:book_manager/providers/shelf_settings_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/providers/url_launcher_provider.dart';
@@ -14,6 +15,7 @@ import 'package:book_manager/utils/app_urls.dart';
 import 'package:book_manager/utils/shelf_layout_display.dart';
 import 'package:book_manager/widgets/backup_tiles.dart';
 import 'package:book_manager/widgets/readable_width.dart';
+import 'package:book_manager/widgets/reading_reminder_tiles.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,6 +68,12 @@ class SettingsScreen extends ConsumerWidget {
                 ),
               ),
             ),
+
+            // 通知セクション（通知を使えない環境では出さない）
+            if (ref.watch(localNotificationServiceProvider).isSupported) ...[
+              const _SectionHeader(title: AppStrings.notificationSection),
+              const ReadingReminderTiles(),
+            ],
 
             // データセクション（端末移行用のバックアップ）
             const _SectionHeader(title: AppStrings.dataSection),

@@ -1,5 +1,6 @@
 import 'package:book_manager/models/reading_log.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/clock_provider.dart';
 import 'package:book_manager/repositories/reading_log_repository.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
@@ -21,14 +22,15 @@ class ReadingLogNotifier
   }
 
   /// 読書記録を追加
-  Future<void> addLog({required DateTime date, String? bookId}) async {
+  Future<ReadingLog> addLog({required DateTime date, String? bookId}) async {
     final repository = ref.read(readingLogRepositoryProvider);
-    await repository.addLog(date: date, bookId: bookId);
+    final log = await repository.addLog(date: date, bookId: bookId);
     _invalidate(date);
     if (bookId != null) {
       // 本の更新日時が変わるので、本棚の並びも取り直す
       ref.invalidate(booksProvider);
     }
+    return log;
   }
 
   /// 読書記録を削除
@@ -61,7 +63,19 @@ final monthlyReadingLogsProvider =
 /// 連続読書日数のプロバイダー
 final readingStreakProvider = FutureProvider<int>((ref) async {
   final repository = ref.read(readingLogRepositoryProvider);
-  return await repository.getStreakDays();
+  return await repository.getStreakDays(today: ref.watch(todayProvider));
+});
+
+/// 今日の読書記録
+final todayReadingLogsProvider = FutureProvider<List<ReadingLog>>((ref) async {
+  final today = ref.watch(todayProvider);
+  final logs = await ref.watch(
+    monthlyReadingLogsProvider(monthKey(today)).future,
+  );
+  return [
+    for (final log in logs)
+      if (log.date == today) log,
+  ];
 });
 
 /// 日付を [monthlyReadingLogsProvider] のキー（月初）に変換

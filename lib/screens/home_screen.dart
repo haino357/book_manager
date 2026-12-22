@@ -19,6 +19,7 @@ import 'package:book_manager/utils/shelf_layout_display.dart';
 import 'package:book_manager/utils/tsundoku_stats.dart';
 import 'package:book_manager/widgets/book_card.dart';
 import 'package:book_manager/widgets/next_to_read.dart';
+import 'package:book_manager/widgets/read_today.dart';
 import 'package:book_manager/widgets/shelf_grid_delegate.dart';
 import 'package:book_manager/widgets/shelf_items.dart';
 import 'package:book_manager/widgets/sort_button.dart';
@@ -181,7 +182,7 @@ class HomeScreen extends HookConsumerWidget {
                             }
                             return _buildEmptyState(context);
                           }
-                          // 絞り込み・検索をしていないときだけ、本の上に「次に読む」の列を出す
+                          // 絞り込み・検索をしていないときだけ、本の上に連続読書日数と「次に読む」の列を出す
                           final isFiltered =
                               ref.read(searchQueryProvider).trim().isNotEmpty ||
                               selectedStatus != null ||
@@ -195,7 +196,14 @@ class HomeScreen extends HookConsumerWidget {
                             onOpenBook: openBook,
                             header: isFiltered
                                 ? null
-                                : NextToReadShelf(onOpenBook: openBook),
+                                : Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      const ReadTodayBar(),
+                                      NextToReadShelf(onOpenBook: openBook),
+                                    ],
+                                  ),
                           );
                         },
                         loading: () =>
@@ -335,7 +343,7 @@ class HomeScreen extends HookConsumerWidget {
       }
     }
 
-    // 「次に読む」の列は、本と一緒にスクロールさせる
+    // 連続読書日数と「次に読む」の列は、本と一緒にスクロールさせる
     final headerSlivers = [
       if (header != null) SliverToBoxAdapter(child: header),
     ];

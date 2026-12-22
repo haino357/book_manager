@@ -18,6 +18,7 @@ import 'package:book_manager/widgets/book_tags_section.dart';
 import 'package:book_manager/widgets/memo_image_thumbnail.dart';
 import 'package:book_manager/widgets/memo_quote_view.dart';
 import 'package:book_manager/widgets/purchase_info_section.dart';
+import 'package:book_manager/widgets/read_today.dart';
 import 'package:book_manager/widgets/readable_width.dart';
 import 'package:book_manager/widgets/reading_progress.dart';
 import 'package:book_manager/widgets/reading_status_selector.dart';
@@ -28,6 +29,26 @@ import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 const _log = AppLogger('BookDetail');
+
+/// アプリの外（ホーム画面のウィジェット・通知）のタップで、本の詳細画面を開く
+void openBookDetailFromOutside(
+  GlobalKey<NavigatorState> navigatorKey,
+  String bookId,
+) {
+  final navigator = navigatorKey.currentState;
+  if (navigator == null) {
+    return;
+  }
+  // 何度タップしても詳細画面が重ならないよう、本棚に戻ってから開く
+  navigator.popUntil((route) => route.isFirst);
+  unawaited(
+    navigator.push(
+      MaterialPageRoute<void>(
+        builder: (context) => BookDetailScreen(bookId: bookId),
+      ),
+    ),
+  );
+}
 
 /// 本の詳細画面
 class BookDetailScreen extends ConsumerWidget {
@@ -190,6 +211,7 @@ class BookDetailScreen extends ConsumerWidget {
                       onUpdatePage: () =>
                           unawaited(_editCurrentPage(context, ref, book)),
                     ),
+                    ReadTodayButton(book: book),
                     const SizedBox(height: 16),
                   ],
 

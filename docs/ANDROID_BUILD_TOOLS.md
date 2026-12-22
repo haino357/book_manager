@@ -42,7 +42,7 @@ plugins {
 - `namespace`: io.github.haino357.tsundoku
 - `applicationId`: io.github.haino357.tsundoku
 - `productFlavors`: `dev`（ID の末尾に `.dev` を付ける・アプリ名 Tsundoku Dev）と `prod`
-- `compileSdk` / `targetSdk` / `minSdk` / `ndkVersion`: Flutter の既定値（`flutter.compileSdkVersion` など）。今の値は README の表を見る
+- `targetSdk` / `minSdk` / `ndkVersion`: Flutter の既定値（`flutter.targetSdkVersion` など）。`compileSdk` は、flutter_local_notifications が 37 以上を求めるため、Flutter の既定値と 37 の大きいほうにしている。今の値は README の表を見る
 - Java: `sourceCompatibility` / `targetCompatibility` / `jvmTarget` が 17
 - リリース版の署名: `android/key.properties` を読み込む（[Android のリリース署名](android-release-signing.md)）
 

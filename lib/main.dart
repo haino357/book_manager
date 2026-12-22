@@ -11,6 +11,7 @@ import 'package:book_manager/utils/app_theme.dart';
 import 'package:book_manager/widgets/auto_reading_log_listener.dart';
 import 'package:book_manager/widgets/home_widget_listener.dart';
 import 'package:book_manager/widgets/reading_goal_celebration.dart';
+import 'package:book_manager/widgets/reading_reminder_listener.dart';
 import 'package:book_manager/widgets/status_bar_tap_guard.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +19,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 const _log = AppLogger('App');
 
-/// アプリ全体の Navigator（ホーム画面のウィジェットのタップで画面を開くため）
+/// アプリ全体の Navigator（ホーム画面のウィジェット・通知のタップで画面を開くため）
 final _navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
@@ -92,13 +93,16 @@ class BookManagerApp extends ConsumerWidget {
       navigatorObservers: [ref.watch(autoReadingLogBannerObserverProvider)],
       home: const _AppHome(),
       // 本の更新から読書記録を自動で付けたことを、どの画面でも知らせる。
-      // 読書の目標に届いたお祝いも出し、ホーム画面のウィジェットも最新に保つ
+      // 読書の目標に届いたお祝いも出し、ホーム画面のウィジェットと毎日の読書通知も最新に保つ
       builder: (context, child) => HomeWidgetListener(
         navigatorKey: _navigatorKey,
-        child: AutoReadingLogListener(
-          child: ReadingGoalCelebration(
-            // iPad で、戻るボタンを押すと一覧が先頭へ戻るのを防ぐ
-            child: StatusBarTapGuard(child: child ?? const SizedBox.shrink()),
+        child: ReadingReminderListener(
+          navigatorKey: _navigatorKey,
+          child: AutoReadingLogListener(
+            child: ReadingGoalCelebration(
+              // iPad で、戻るボタンを押すと一覧が先頭へ戻るのを防ぐ
+              child: StatusBarTapGuard(child: child ?? const SizedBox.shrink()),
+            ),
           ),
         ),
       ),

@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/clock_provider.dart';
 import 'package:book_manager/providers/cover_image_provider.dart';
 import 'package:book_manager/providers/home_widget_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
@@ -107,9 +108,7 @@ void main() {
         coverImageStorageProvider.overrideWithValue(
           CoverImageStorage(baseDirectory: () async => _coverBase),
         ),
-        homeWidgetClockProvider.overrideWithValue(
-          () => DateTime(2026, 12, 19, 21, 30),
-        ),
+        clockProvider.overrideWithValue(() => DateTime(2026, 12, 19, 21, 30)),
       ],
     );
     addTearDown(container.dispose);
