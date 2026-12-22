@@ -9,6 +9,7 @@ import 'package:book_manager/providers/markdown_template_provider.dart';
 import 'package:book_manager/services/markdown_export_service.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/markdown_template.dart';
+import 'package:book_manager/widgets/readable_width.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -69,73 +70,78 @@ class MarkdownTemplateScreen extends HookConsumerWidget {
             ),
           ],
         ),
-        body: ListView(
-          padding: const EdgeInsets.only(bottom: 24),
-          children: [
-            SwitchListTile(
-              title: const Text(AppStrings.markdownTemplateUse),
-              subtitle: const Text(AppStrings.markdownTemplateUseDescription),
-              value: enabled.value,
-              onChanged: (value) => enabled.value = value,
-            ),
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16),
-              child: TextField(
-                controller: controller,
-                // 長いテンプレートでも下のボタンが見えるよう、高さに上限を付ける
-                minLines: 10,
-                maxLines: 18,
-                keyboardType: TextInputType.multiline,
-                style: _monospace.copyWith(fontSize: 13),
-                decoration: InputDecoration(
-                  labelText: AppStrings.markdownTemplateLabel,
-                  hintText: AppStrings.markdownTemplateHint,
-                  alignLabelWithHint: true,
-                  border: const OutlineInputBorder(),
-                  errorText: error,
-                  errorMaxLines: 3,
-                  helperText: unknown.isEmpty
-                      ? null
-                      : AppStrings.markdownTemplateUnknownFields(
-                          unknown.join('、'),
-                        ),
-                  helperMaxLines: 3,
+        body: ReadableWidth(
+          builder: (context, margin) => ListView(
+            padding: margin + const EdgeInsets.only(bottom: 24),
+            children: [
+              SwitchListTile(
+                title: const Text(AppStrings.markdownTemplateUse),
+                subtitle: const Text(AppStrings.markdownTemplateUseDescription),
+                value: enabled.value,
+                onChanged: (value) => enabled.value = value,
+              ),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextField(
+                  controller: controller,
+                  // 長いテンプレートでも下のボタンが見えるよう、高さに上限を付ける
+                  minLines: 10,
+                  maxLines: 18,
+                  keyboardType: TextInputType.multiline,
+                  style: _monospace.copyWith(fontSize: 13),
+                  decoration: InputDecoration(
+                    labelText: AppStrings.markdownTemplateLabel,
+                    hintText: AppStrings.markdownTemplateHint,
+                    alignLabelWithHint: true,
+                    border: const OutlineInputBorder(),
+                    errorText: error,
+                    errorMaxLines: 3,
+                    helperText: unknown.isEmpty
+                        ? null
+                        : AppStrings.markdownTemplateUnknownFields(
+                            unknown.join('、'),
+                          ),
+                    helperMaxLines: 3,
+                  ),
                 ),
               ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-              child: Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  OutlinedButton.icon(
-                    onPressed: () =>
-                        unawaited(_insertDefault(context, controller)),
-                    icon: const Icon(Icons.restart_alt),
-                    label: const Text(AppStrings.markdownTemplateInsertDefault),
-                  ),
-                  FilledButton.tonalIcon(
-                    onPressed: error == null && template.trim().isNotEmpty
-                        ? () => unawaited(_showPreview(context, ref, template))
-                        : null,
-                    icon: const Icon(Icons.visibility_outlined),
-                    label: const Text(AppStrings.markdownTemplatePreview),
-                  ),
-                ],
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-              child: Text(
-                AppStrings.markdownTemplateSyntaxHelp,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          unawaited(_insertDefault(context, controller)),
+                      icon: const Icon(Icons.restart_alt),
+                      label: const Text(
+                        AppStrings.markdownTemplateInsertDefault,
+                      ),
+                    ),
+                    FilledButton.tonalIcon(
+                      onPressed: error == null && template.trim().isNotEmpty
+                          ? () =>
+                                unawaited(_showPreview(context, ref, template))
+                          : null,
+                      icon: const Icon(Icons.visibility_outlined),
+                      label: const Text(AppStrings.markdownTemplatePreview),
+                    ),
+                  ],
                 ),
               ),
-            ),
-            _FieldList(onInsert: (text) => _insertAtCursor(controller, text)),
-          ],
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Text(
+                  AppStrings.markdownTemplateSyntaxHelp,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+              _FieldList(onInsert: (text) => _insertAtCursor(controller, text)),
+            ],
+          ),
         ),
       ),
     );

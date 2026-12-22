@@ -198,6 +198,7 @@ Android Studio では、画面上部の実行構成で **Tsundoku Dev（開発�
 - `make` のコマンドも `fvm flutter ...` も、何も指定しなければ開発用になる（`pubspec.yaml` の `default-flavor`）。本番は `make run FLAVOR=prod` のように書く
 - `make build-ipa`・`make build-aab`・`make install-ios`・`make after-merge` は、いつも本番
 - 設定の場所: Android は `android/app/build.gradle` の `productFlavors`、iOS は `ios/Runner.xcodeproj` の構成（`Debug-dev`・`Release-prod` など）とスキーム（`dev`・`prod`。`Runner` は `dev` と同じ中身）、Dart は `lib/utils/app_environment.dart`
+- iPad 対応: 今は**開発用（dev）だけ**。本番（prod）は v1.0.0 を iPhone 専用で出すため、iOS の `TARGETED_DEVICE_FAMILY` を `*-dev` の構成だけ `1,2`、`*-prod` は `1` にしている。一度 iPad 対応で App Store に出すと後からやめられないので、prod を変えるのは iPad にも出すと決めたとき
 - 開発用のアイコンの作り直し方は `assets/icon/flutter_launcher_icons-dev.yaml` に書いている
 
 ### 5. 実機でアプリ単体で使う

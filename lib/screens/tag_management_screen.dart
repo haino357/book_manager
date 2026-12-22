@@ -5,6 +5,7 @@ import 'package:book_manager/models/tag.dart';
 import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/repositories/tag_repository.dart';
 import 'package:book_manager/utils/app_logger.dart';
+import 'package:book_manager/widgets/readable_width.dart';
 import 'package:book_manager/widgets/tag_selector.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,38 +36,41 @@ class TagManagementScreen extends ConsumerWidget {
           if (tags.isEmpty) {
             return _buildEmptyState(context);
           }
-          return ListView.separated(
-            // FAB と最後のタグが重ならないよう下に余白を取る
-            padding: const EdgeInsets.only(bottom: 88),
-            itemCount: tags.length + 1,
-            separatorBuilder: (context, index) =>
-                index == 0 ? const SizedBox.shrink() : const Divider(height: 1),
-            itemBuilder: (context, index) {
-              if (index == 0) {
-                return Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-                  child: Text(
-                    AppStrings.tagManagementDescription,
-                    style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+          return ReadableWidth(
+            builder: (context, margin) => ListView.separated(
+              // FAB と最後のタグが重ならないよう下に余白を取る
+              padding: margin + const EdgeInsets.only(bottom: 88),
+              itemCount: tags.length + 1,
+              separatorBuilder: (context, index) => index == 0
+                  ? const SizedBox.shrink()
+                  : const Divider(height: 1),
+              itemBuilder: (context, index) {
+                if (index == 0) {
+                  return Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    child: Text(
+                      AppStrings.tagManagementDescription,
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
+                  );
+                }
+                final (:tag, :bookCount) = tags[index - 1];
+                return ListTile(
+                  leading: const Icon(Icons.sell_outlined),
+                  title: Text(tag.name),
+                  subtitle: Text(AppStrings.tagBookCount(bookCount)),
+                  onTap: () => unawaited(_renameTag(context, ref, tags, tag)),
+                  trailing: IconButton(
+                    icon: const Icon(Icons.delete_outline),
+                    tooltip: AppStrings.deleteTag,
+                    onPressed: () =>
+                        unawaited(_deleteTag(context, ref, tag, bookCount)),
                   ),
                 );
-              }
-              final (:tag, :bookCount) = tags[index - 1];
-              return ListTile(
-                leading: const Icon(Icons.sell_outlined),
-                title: Text(tag.name),
-                subtitle: Text(AppStrings.tagBookCount(bookCount)),
-                onTap: () => unawaited(_renameTag(context, ref, tags, tag)),
-                trailing: IconButton(
-                  icon: const Icon(Icons.delete_outline),
-                  tooltip: AppStrings.deleteTag,
-                  onPressed: () =>
-                      unawaited(_deleteTag(context, ref, tag, bookCount)),
-                ),
-              );
-            },
+              },
+            ),
           );
         },
         loading: () => const Center(child: CircularProgressIndicator()),

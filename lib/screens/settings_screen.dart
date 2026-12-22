@@ -13,6 +13,7 @@ import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/app_urls.dart';
 import 'package:book_manager/utils/shelf_layout_display.dart';
 import 'package:book_manager/widgets/backup_tiles.dart';
+import 'package:book_manager/widgets/readable_width.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -38,99 +39,104 @@ class SettingsScreen extends ConsumerWidget {
         title: const Text(AppStrings.navSettings),
         centerTitle: true,
       ),
-      body: ListView(
-        children: [
-          // 表示セクション
-          const _SectionHeader(title: AppStrings.display),
-          const _ThemeModeTile(),
-          const _ShelfLayoutTile(),
-          const _GroupSeriesTile(),
+      body: ReadableWidth(
+        builder: (context, margin) => ListView(
+          padding:
+              margin +
+              EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+          children: [
+            // 表示セクション
+            const _SectionHeader(title: AppStrings.display),
+            const _ThemeModeTile(),
+            const _ShelfLayoutTile(),
+            const _GroupSeriesTile(),
 
-          // 本の整理セクション
-          const _SectionHeader(title: AppStrings.organizeBooks),
-          const _AutoReadingLogTile(),
-          ListTile(
-            leading: const Icon(Icons.sell_outlined),
-            title: const Text(AppStrings.tagManagement),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => unawaited(
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  builder: (context) => const TagManagementScreen(),
-                ),
-              ),
-            ),
-          ),
-
-          // データセクション（端末移行用のバックアップ）
-          const _SectionHeader(title: AppStrings.dataSection),
-          const BackupTiles(),
-
-          // アプリ情報セクション
-          const _SectionHeader(title: AppStrings.appInfo),
-          const ListTile(
-            leading: Icon(Icons.info_outline),
-            title: Text(AppStrings.appName),
-            subtitle: Text(AppStrings.appFullName),
-          ),
-          ListTile(
-            leading: const Icon(Icons.new_releases_outlined),
-            title: const Text(AppStrings.version),
-            subtitle: Text(
-              AppEnvironment.current.isDev
-                  ? AppStrings.versionForDev(version)
-                  : version,
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.description_outlined),
-            title: const Text(AppStrings.license),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => showLicensePage(
-              context: context,
-              applicationName: _appName,
-              applicationVersion: version,
-            ),
-          ),
-
-          // サポートセクション
-          const _SectionHeader(title: AppStrings.support),
-          ListTile(
-            leading: const Icon(Icons.school_outlined),
-            title: const Text(AppStrings.showTutorial),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => unawaited(
-              Navigator.of(context).push(
-                MaterialPageRoute<void>(
-                  fullscreenDialog: true,
-                  builder: (context) => TutorialScreen(
-                    onFinished: () => Navigator.of(context).pop(),
+            // 本の整理セクション
+            const _SectionHeader(title: AppStrings.organizeBooks),
+            const _AutoReadingLogTile(),
+            ListTile(
+              leading: const Icon(Icons.sell_outlined),
+              title: const Text(AppStrings.tagManagement),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => unawaited(
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    builder: (context) => const TagManagementScreen(),
                   ),
                 ),
               ),
             ),
-          ),
-          _LinkTile(
-            icon: Icons.privacy_tip_outlined,
-            title: AppStrings.privacyPolicy,
-            uri: AppUrls.privacyPolicy,
-          ),
-          _LinkTile(
-            icon: Icons.gavel_outlined,
-            title: AppStrings.termsOfService,
-            uri: AppUrls.termsOfService,
-          ),
-          _LinkTile(
-            icon: Icons.public,
-            title: AppStrings.appIntroPage,
-            uri: AppUrls.website,
-          ),
-          _LinkTile(
-            icon: Icons.mail_outline,
-            title: AppStrings.contact,
-            uri: AppUrls.support,
-          ),
-        ],
+
+            // データセクション（端末移行用のバックアップ）
+            const _SectionHeader(title: AppStrings.dataSection),
+            const BackupTiles(),
+
+            // アプリ情報セクション
+            const _SectionHeader(title: AppStrings.appInfo),
+            const ListTile(
+              leading: Icon(Icons.info_outline),
+              title: Text(AppStrings.appName),
+              subtitle: Text(AppStrings.appFullName),
+            ),
+            ListTile(
+              leading: const Icon(Icons.new_releases_outlined),
+              title: const Text(AppStrings.version),
+              subtitle: Text(
+                AppEnvironment.current.isDev
+                    ? AppStrings.versionForDev(version)
+                    : version,
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.description_outlined),
+              title: const Text(AppStrings.license),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => showLicensePage(
+                context: context,
+                applicationName: _appName,
+                applicationVersion: version,
+              ),
+            ),
+
+            // サポートセクション
+            const _SectionHeader(title: AppStrings.support),
+            ListTile(
+              leading: const Icon(Icons.school_outlined),
+              title: const Text(AppStrings.showTutorial),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => unawaited(
+                Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    fullscreenDialog: true,
+                    builder: (context) => TutorialScreen(
+                      onFinished: () => Navigator.of(context).pop(),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            _LinkTile(
+              icon: Icons.privacy_tip_outlined,
+              title: AppStrings.privacyPolicy,
+              uri: AppUrls.privacyPolicy,
+            ),
+            _LinkTile(
+              icon: Icons.gavel_outlined,
+              title: AppStrings.termsOfService,
+              uri: AppUrls.termsOfService,
+            ),
+            _LinkTile(
+              icon: Icons.public,
+              title: AppStrings.appIntroPage,
+              uri: AppUrls.website,
+            ),
+            _LinkTile(
+              icon: Icons.mail_outline,
+              title: AppStrings.contact,
+              uri: AppUrls.support,
+            ),
+          ],
+        ),
       ),
     );
   }

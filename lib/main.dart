@@ -10,6 +10,7 @@ import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/app_theme.dart';
 import 'package:book_manager/widgets/auto_reading_log_listener.dart';
 import 'package:book_manager/widgets/home_widget_listener.dart';
+import 'package:book_manager/widgets/status_bar_tap_guard.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -93,7 +94,10 @@ class BookManagerApp extends ConsumerWidget {
       // ホーム画面のウィジェットも最新に保つ
       builder: (context, child) => HomeWidgetListener(
         navigatorKey: _navigatorKey,
-        child: AutoReadingLogListener(child: child ?? const SizedBox.shrink()),
+        child: AutoReadingLogListener(
+          // iPad で、戻るボタンを押すと一覧が先頭へ戻るのを防ぐ
+          child: StatusBarTapGuard(child: child ?? const SizedBox.shrink()),
+        ),
       ),
     );
   }

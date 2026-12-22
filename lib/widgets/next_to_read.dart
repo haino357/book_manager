@@ -17,7 +17,10 @@ import 'package:material_ui/material_ui.dart';
 /// 「今日の1冊」のボタンと、一覧画面（並べ替え）へのボタンも置く。
 /// 「次に読む」が空で積読も無ければ何も出さない。
 class NextToReadShelf extends ConsumerWidget {
-  const NextToReadShelf({super.key});
+  const NextToReadShelf({super.key, this.onOpenBook});
+
+  /// 表紙を押したとき（省略すると、詳細画面を開く）
+  final void Function(String bookId)? onOpenBook;
 
   static const _coverWidth = 64.0;
   static const _coverHeight = 96.0;
@@ -91,6 +94,14 @@ class NextToReadShelf extends ConsumerWidget {
                   order: index + 1,
                   width: _coverWidth,
                   height: _coverHeight,
+                  onTap: () {
+                    final open = onOpenBook;
+                    if (open != null) {
+                      open(books[index].id);
+                    } else {
+                      unawaited(openBookDetail(context, books[index].id));
+                    }
+                  },
                 ),
               ),
             ),
@@ -106,12 +117,14 @@ class _NextCover extends StatelessWidget {
     required this.order,
     required this.width,
     required this.height,
+    required this.onTap,
   });
 
   final Book book;
   final int order;
   final double width;
   final double height;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -124,7 +137,7 @@ class _NextCover extends StatelessWidget {
         message: book.title,
         child: InkWell(
           borderRadius: BorderRadius.circular(6),
-          onTap: () => unawaited(openBookDetail(context, book.id)),
+          onTap: onTap,
           child: SizedBox(
             width: width,
             child: Column(

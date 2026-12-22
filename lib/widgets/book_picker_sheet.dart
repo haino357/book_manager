@@ -151,8 +151,9 @@ class BookPickerSheet extends HookWidget {
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     sliver: SliverGrid.builder(
                       gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: 3,
+                          // スマホで3列。広いときは、表紙が大きくなりすぎないよう列を増やす
+                          const SliverGridDelegateWithMaxCrossAxisExtent(
+                            maxCrossAxisExtent: 130,
                             mainAxisSpacing: 12,
                             crossAxisSpacing: 12,
                             // 表紙（2:3）と、その下のタイトル2行

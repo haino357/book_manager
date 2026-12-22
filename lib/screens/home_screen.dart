@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
@@ -11,6 +12,7 @@ import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
 import 'package:book_manager/screens/book_form_screen.dart';
 import 'package:book_manager/screens/series_screen.dart';
+import 'package:book_manager/utils/breakpoints.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/reading_status_color.dart';
 import 'package:book_manager/utils/shelf_layout_display.dart';
@@ -39,147 +41,200 @@ class HomeScreen extends HookConsumerWidget {
     final selectedStatus = ref.watch(selectedStatusFilterProvider);
     final layout = ref.watch(shelfLayoutProvider);
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text(AppStrings.appTitle),
-        centerTitle: true,
-        actions: const [ShelfDisplayMenu()],
-      ),
-      floatingActionButton: FloatingActionButton(
-        // タブの画面はほかのタブと同時に存在するため、FAB ごとに別のタグにする
-        heroTag: 'add_book',
-        tooltip: AppStrings.addBook,
-        onPressed: () => unawaited(
-          Navigator.of(context).push(
-            MaterialPageRoute<void>(
-              builder: (context) => const BookFormScreen(),
-            ),
-          ),
-        ),
-        child: const Icon(Icons.add),
-      ),
-      body: Column(
-        children: [
-          // 検索バーと並び替え
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: searchController,
-                    decoration: InputDecoration(
-                      hintText: AppStrings.searchHint,
-                      prefixIcon: const Icon(Icons.search),
-                      suffixIcon: ValueListenableBuilder<TextEditingValue>(
-                        valueListenable: searchController,
-                        builder: (context, value, _) {
-                          if (value.text.isEmpty) {
-                            return const SizedBox.shrink();
+    // 広い画面で、本棚の横に詳細を出している本
+    final selectedBookId = useState<String?>(null);
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final showsDetail = constraints.maxWidth >= Breakpoints.twoPane;
+        void openBook(String bookId) {
+          if (showsDetail) {
+            selectedBookId.value = bookId;
+          } else {
+            unawaited(openBookDetail(context, bookId));
+          }
+        }
+
+        return Row(
+          children: [
+            // 詳細の有無が変わっても、本棚の状態（検索文字・スクロール位置）を保つ
+            Expanded(
+              key: const ValueKey('bookshelf'),
+              flex: 3,
+              child: Scaffold(
+                appBar: AppBar(
+                  title: const Text(AppStrings.appTitle),
+                  centerTitle: true,
+                  actions: const [ShelfDisplayMenu()],
+                ),
+                floatingActionButton: FloatingActionButton(
+                  // タブの画面はほかのタブと同時に存在するため、FAB ごとに別のタグにする
+                  heroTag: 'add_book',
+                  tooltip: AppStrings.addBook,
+                  onPressed: () => unawaited(
+                    Navigator.of(context).push(
+                      MaterialPageRoute<void>(
+                        builder: (context) => const BookFormScreen(),
+                      ),
+                    ),
+                  ),
+                  child: const Icon(Icons.add),
+                ),
+                body: Column(
+                  children: [
+                    // 検索バーと並び替え
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: searchController,
+                              decoration: InputDecoration(
+                                hintText: AppStrings.searchHint,
+                                prefixIcon: const Icon(Icons.search),
+                                suffixIcon:
+                                    ValueListenableBuilder<TextEditingValue>(
+                                      valueListenable: searchController,
+                                      builder: (context, value, _) {
+                                        if (value.text.isEmpty) {
+                                          return const SizedBox.shrink();
+                                        }
+                                        return IconButton(
+                                          icon: const Icon(Icons.clear),
+                                          onPressed: () {
+                                            searchController.clear();
+                                            ref
+                                                    .read(
+                                                      searchQueryProvider
+                                                          .notifier,
+                                                    )
+                                                    .state =
+                                                '';
+                                          },
+                                        );
+                                      },
+                                    ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                contentPadding: EdgeInsets.zero,
+                              ),
+                              onChanged: (value) {
+                                ref.read(searchQueryProvider.notifier).state =
+                                    value;
+                              },
+                            ),
+                          ),
+                          const SortButton(),
+                        ],
+                      ),
+                    ),
+                    // ステータスフィルター（広くて全て収まるときも、左にそろえる）
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: StatusFilter(),
+                    ),
+                    // タグフィルター（タグがあるときのみ）
+                    const Align(
+                      alignment: Alignment.centerLeft,
+                      child: TagFilter(),
+                    ),
+                    // 積読のまとめ（ステータスで絞り込んでいないとき。タップで積読に絞り込む）
+                    if (selectedStatus == null) const TsundokuSummaryBar(),
+                    // 選択中のステータスの冊数と合計金額（ステータスで絞り込み中のみ）
+                    if (selectedStatus != null)
+                      filteredBooks.maybeWhen(
+                        data: (books) => books.isEmpty
+                            ? const SizedBox.shrink()
+                            : StatusPriceSummary(
+                                status: selectedStatus,
+                                books: books,
+                              ),
+                        orElse: () => const SizedBox.shrink(),
+                      ),
+                    // 本の一覧
+                    Expanded(
+                      child: shelfEntries.when(
+                        data: (entries) {
+                          if (entries.isEmpty) {
+                            final hasQuery = ref
+                                .read(searchQueryProvider)
+                                .trim()
+                                .isNotEmpty;
+                            final hasStatusFilter =
+                                ref.read(selectedStatusFilterProvider) != null;
+                            final hasFavoriteFilter = ref.read(
+                              favoriteOnlyFilterProvider,
+                            );
+                            final hasTagFilter =
+                                ref.read(selectedTagFilterProvider) != null;
+                            if (hasQuery ||
+                                hasStatusFilter ||
+                                hasFavoriteFilter ||
+                                hasTagFilter) {
+                              return _buildNoResultsState(context);
+                            }
+                            return _buildEmptyState(context);
                           }
-                          return IconButton(
-                            icon: const Icon(Icons.clear),
-                            onPressed: () {
-                              searchController.clear();
-                              ref.read(searchQueryProvider.notifier).state = '';
-                            },
+                          // 絞り込み・検索をしていないときだけ、本の上に「次に読む」の列を出す
+                          final isFiltered =
+                              ref.read(searchQueryProvider).trim().isNotEmpty ||
+                              selectedStatus != null ||
+                              ref.read(favoriteOnlyFilterProvider) ||
+                              ref.read(selectedTagFilterProvider) != null;
+                          return _buildShelf(
+                            context,
+                            ref,
+                            entries,
+                            layout,
+                            onOpenBook: openBook,
+                            header: isFiltered
+                                ? null
+                                : NextToReadShelf(onOpenBook: openBook),
                           );
                         },
+                        loading: () =>
+                            const Center(child: CircularProgressIndicator()),
+                        error: (error, stackTrace) => Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.error_outline,
+                                size: 48,
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                AppStrings.errorOccurred,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                error.toString(),
+                                style: Theme.of(context).textTheme.bodySmall,
+                                textAlign: TextAlign.center,
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      contentPadding: EdgeInsets.zero,
-                    ),
-                    onChanged: (value) {
-                      ref.read(searchQueryProvider.notifier).state = value;
-                    },
-                  ),
-                ),
-                const SortButton(),
-              ],
-            ),
-          ),
-          // ステータスフィルター
-          const StatusFilter(),
-          // タグフィルター（タグがあるときのみ）
-          const TagFilter(),
-          // 積読のまとめ（ステータスで絞り込んでいないとき。タップで積読に絞り込む）
-          if (selectedStatus == null) const TsundokuSummaryBar(),
-          // 選択中のステータスの冊数と合計金額（ステータスで絞り込み中のみ）
-          if (selectedStatus != null)
-            filteredBooks.maybeWhen(
-              data: (books) => books.isEmpty
-                  ? const SizedBox.shrink()
-                  : StatusPriceSummary(status: selectedStatus, books: books),
-              orElse: () => const SizedBox.shrink(),
-            ),
-          // 本の一覧
-          Expanded(
-            child: shelfEntries.when(
-              data: (entries) {
-                if (entries.isEmpty) {
-                  final hasQuery = ref
-                      .read(searchQueryProvider)
-                      .trim()
-                      .isNotEmpty;
-                  final hasStatusFilter =
-                      ref.read(selectedStatusFilterProvider) != null;
-                  final hasFavoriteFilter = ref.read(
-                    favoriteOnlyFilterProvider,
-                  );
-                  final hasTagFilter =
-                      ref.read(selectedTagFilterProvider) != null;
-                  if (hasQuery ||
-                      hasStatusFilter ||
-                      hasFavoriteFilter ||
-                      hasTagFilter) {
-                    return _buildNoResultsState(context);
-                  }
-                  return _buildEmptyState(context);
-                }
-                // 絞り込み・検索をしていないときだけ、本の上に「次に読む」の列を出す
-                final isFiltered =
-                    ref.read(searchQueryProvider).trim().isNotEmpty ||
-                    selectedStatus != null ||
-                    ref.read(favoriteOnlyFilterProvider) ||
-                    ref.read(selectedTagFilterProvider) != null;
-                return _buildShelf(
-                  context,
-                  ref,
-                  entries,
-                  layout,
-                  header: isFiltered ? null : const NextToReadShelf(),
-                );
-              },
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (error, stackTrace) => Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      Icons.error_outline,
-                      size: 48,
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      AppStrings.errorOccurred,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      error.toString(),
-                      style: Theme.of(context).textTheme.bodySmall,
-                      textAlign: TextAlign.center,
                     ),
                   ],
                 ),
               ),
             ),
-          ),
-        ],
-      ),
+            if (showsDetail) ...[
+              const VerticalDivider(width: 1),
+              Expanded(
+                flex: 2,
+                child: _DetailPane(bookId: selectedBookId.value),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 
@@ -238,6 +293,7 @@ class HomeScreen extends HookConsumerWidget {
     WidgetRef ref,
     List<ShelfEntry> entries,
     ShelfLayout layout, {
+    required void Function(String bookId) onOpenBook,
     Widget? header,
   }) {
     // 追加ボタンと最後の本が重ならないよう下に余白を取る
@@ -246,7 +302,7 @@ class HomeScreen extends HookConsumerWidget {
       final entry = entries[index];
       switch (entry) {
         case ShelfBookEntry(:final book):
-          void open() => unawaited(_navigateToDetail(context, book.id));
+          void open() => onOpenBook(book.id);
           void toggleFavorite() =>
               unawaited(ref.read(booksProvider.notifier).toggleFavorite(book));
           return switch (layout) {
@@ -286,11 +342,32 @@ class HomeScreen extends HookConsumerWidget {
             ...headerSlivers,
             SliverPadding(
               padding: const EdgeInsets.only(top: 8, bottom: bottomPadding),
-              sliver: SliverList.separated(
-                itemCount: entries.length,
-                separatorBuilder: (context, index) =>
-                    const Divider(height: 1, indent: 76),
-                itemBuilder: (context, index) => item(index),
+              // 広いときは段組みにする（高さは本ごとに違うので、1行ずつ並べる）
+              sliver: SliverLayoutBuilder(
+                builder: (context, constraints) {
+                  final columns = math.max(
+                    1,
+                    constraints.crossAxisExtent ~/ Breakpoints.listColumnWidth,
+                  );
+                  return SliverList.separated(
+                    itemCount: (entries.length / columns).ceil(),
+                    separatorBuilder: (context, index) =>
+                        const Divider(height: 1, indent: 76),
+                    itemBuilder: (context, row) => columns == 1
+                        ? item(row)
+                        : Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (var column = 0; column < columns; column++)
+                                Expanded(
+                                  child: row * columns + column < entries.length
+                                      ? item(row * columns + column)
+                                      : const SizedBox.shrink(),
+                                ),
+                            ],
+                          ),
+                  );
+                },
               ),
             ),
           ],
@@ -299,8 +376,9 @@ class HomeScreen extends HookConsumerWidget {
       case ShelfLayout.smallGrid:
         final isLarge = layout == ShelfLayout.largeGrid;
         final gridDelegate = isLarge
-            ? const SliverGridDelegateWithFixedCrossAxisCount(
-                crossAxisCount: 2,
+            // 大きく: スマホで2列。広いときは、カードが大きくなりすぎないよう列を増やす
+            ? const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 220,
                 childAspectRatio: 0.65,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
@@ -335,10 +413,54 @@ class HomeScreen extends HookConsumerWidget {
       ),
     );
   }
+}
 
-  Future<void> _navigateToDetail(BuildContext context, String bookId) async {
-    await Navigator.of(context).push(
-      MaterialPageRoute(builder: (context) => BookDetailScreen(bookId: bookId)),
+/// 広い画面で、本棚の右に出す本の詳細
+class _DetailPane extends ConsumerWidget {
+  const _DetailPane({required this.bookId});
+
+  final String? bookId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bookId = this.bookId;
+    // 削除した本などは、選んでいないときと同じ表示に戻す
+    final exists =
+        ref
+            .watch(booksProvider)
+            .valueOrNull
+            ?.any((book) => book.id == bookId) ??
+        false;
+    if (bookId != null && exists) {
+      return BookDetailScreen(
+        // 本を選び直したら、スクロール位置などを最初に戻す
+        key: ValueKey(bookId),
+        bookId: bookId,
+        isPane: true,
+      );
+    }
+    final theme = Theme.of(context);
+    return ColoredBox(
+      color: theme.colorScheme.surface,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(
+              Icons.menu_book,
+              size: 64,
+              color: theme.colorScheme.outlineVariant,
+            ),
+            const SizedBox(height: 16),
+            Text(
+              AppStrings.selectBookToShowDetail,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
