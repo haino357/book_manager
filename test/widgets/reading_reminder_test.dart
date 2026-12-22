@@ -28,7 +28,12 @@ class _FakeNotificationService extends LocalNotificationService {
   bool granted = true;
   var requests = 0;
   var openedSettings = 0;
+
+  /// 毎日の読書通知の予約（呼ばれた順）
   final replaced = <List<ScheduledNotification>>[];
+
+  /// 読みかけの本の通知の予約（呼ばれた順）
+  final replacedStalled = <List<ScheduledNotification>>[];
   final taps = StreamController<String>.broadcast();
 
   @override
@@ -56,7 +61,10 @@ class _FakeNotificationService extends LocalNotificationService {
   Future<void> replaceAll(
     NotificationKind kind,
     List<ScheduledNotification> notifications,
-  ) async => replaced.add(notifications);
+  ) async => switch (kind) {
+    NotificationKind.readingReminder => replaced,
+    NotificationKind.stalledBook => replacedStalled,
+  }.add(notifications);
 }
 
 final _reading = [
@@ -173,7 +181,7 @@ void main() {
 
   group('設定', () {
     testWidgets('オンにすると許可を求めて予約し、オフにすると全て取り消す', (tester) async {
-      await pump(tester, const ReadingReminderTiles());
+      await pump(tester, const NotificationSettingsTiles());
       expect(find.text('通知する時刻'), findsNothing);
 
       await tester.tap(find.text('毎日の読書通知'));
@@ -192,7 +200,7 @@ void main() {
 
     testWidgets('許可されなければオフのままにし、端末の設定へ案内する', (tester) async {
       service.granted = false;
-      await pump(tester, const ReadingReminderTiles());
+      await pump(tester, const NotificationSettingsTiles());
 
       await tester.tap(find.text('毎日の読書通知'));
       await tester.pumpAndSettle();
@@ -206,7 +214,7 @@ void main() {
     testWidgets('オンのあとで許可が外れていたら知らせる', (tester) async {
       await preferences.setBool('reading_reminder_enabled', true);
       service.granted = false;
-      await pump(tester, const ReadingReminderTiles());
+      await pump(tester, const NotificationSettingsTiles());
 
       await tester.tap(find.text('端末の設定で通知が許可されていません'));
       expect(service.openedSettings, 1);
@@ -214,7 +222,7 @@ void main() {
 
     testWidgets('曜日を外すと、その曜日を除いて予約し直す', (tester) async {
       await preferences.setBool('reading_reminder_enabled', true);
-      await pump(tester, const ReadingReminderTiles());
+      await pump(tester, const NotificationSettingsTiles());
 
       await tester.tap(find.widgetWithText(FilterChip, '火'));
       await tester.pumpAndSettle();
@@ -225,10 +233,86 @@ void main() {
 
     testWidgets('読書中の本が無ければ、通知しない理由を出す', (tester) async {
       await preferences.setBool('reading_reminder_enabled', true);
-      await pump(tester, const ReadingReminderTiles(), books: []);
+      await pump(tester, const NotificationSettingsTiles(), books: []);
 
       expect(service.replaced.last, isEmpty);
       expect(find.text('読書中の本が無いため、今は通知しません'), findsOneWidget);
+    });
+  });
+
+  group('読みかけの本の通知の設定', () {
+    testWidgets('オンにすると許可を求めて予約し、オフにすると全て取り消す', (tester) async {
+      await pump(tester, const NotificationSettingsTiles());
+      expect(find.text('知らせるまでの日数'), findsNothing);
+
+      await tester.tap(find.text('読みかけの本の通知'));
+      await tester.pumpAndSettle();
+      expect(service.requests, 1);
+      // 2冊とも14日を過ぎているので、次の時刻に1件にまとめる
+      expect(service.replacedStalled.last, hasLength(3));
+      final first = service.replacedStalled.last.first;
+      expect(first.at, DateTime(2026, 12, 22, 21));
+      expect(first.bookId, 'old');
+      expect(first.body, contains('ほかにも1冊あります'));
+      expect(find.text('次の通知: 12/22（火）21:00'), findsOneWidget);
+
+      await tester.tap(find.text('読みかけの本の通知'));
+      await tester.pumpAndSettle();
+      expect(service.replacedStalled.last, isEmpty);
+      expect(find.text('知らせるまでの日数'), findsNothing);
+    });
+
+    testWidgets('日数を選ぶと、その間隔で予約し直す', (tester) async {
+      await preferences.setBool('stalled_book_reminder_enabled', true);
+      await pump(tester, const NotificationSettingsTiles());
+
+      await tester.tap(find.widgetWithText(ChoiceChip, '7日'));
+      await tester.pumpAndSettle();
+
+      expect(service.replacedStalled.last.map((n) => n.at.day), [22, 29, 5]);
+    });
+
+    testWidgets('両方オンなら、同じ日は読みかけの本の通知だけにする', (tester) async {
+      await preferences.setBool('reading_reminder_enabled', true);
+      await pump(tester, const NotificationSettingsTiles());
+      expect(service.replaced.last.first.at, DateTime(2026, 12, 22, 21));
+
+      await tester.tap(find.text('読みかけの本の通知'));
+      await tester.pumpAndSettle();
+
+      expect(service.replacedStalled.last.first.at.day, 22);
+      expect(service.replaced.last.first.at, DateTime(2026, 12, 23, 21));
+    });
+
+    testWidgets('両方オンで許可が外れていても、案内は1つだけ出す', (tester) async {
+      await preferences.setBool('reading_reminder_enabled', true);
+      await preferences.setBool('stalled_book_reminder_enabled', true);
+      service.granted = false;
+      await pump(tester, const NotificationSettingsTiles());
+
+      expect(find.text('端末の設定で通知が許可されていません'), findsOneWidget);
+    });
+
+    testWidgets('通知しないときは、その理由を出す', (tester) async {
+      await preferences.setBool('stalled_book_reminder_enabled', true);
+      await pump(tester, const NotificationSettingsTiles());
+      // どちらの本も、3回知らせる期間を過ぎている
+      expect(service.replacedStalled.last, isEmpty);
+      expect(find.textContaining('もう3回ずつ知らせました'), findsOneWidget);
+    });
+
+    testWidgets('幅が狭く文字が大きくても崩れない', (tester) async {
+      tester.view
+        ..physicalSize = const Size(320, 1600)
+        ..devicePixelRatio = 1;
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.view.reset);
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await preferences.setBool('reading_reminder_enabled', true);
+      await preferences.setBool('stalled_book_reminder_enabled', true);
+      await pump(tester, const NotificationSettingsTiles());
+
+      expect(tester.takeException(), isNull);
     });
   });
 

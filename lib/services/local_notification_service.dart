@@ -16,6 +16,14 @@ enum NotificationKind {
     maxCount: 8,
     channelId: 'reading_reminder',
     channelName: AppStrings.readingReminder,
+  ),
+
+  /// 読みかけの本の通知
+  stalledBook(
+    idBase: 2000000,
+    maxCount: 24,
+    channelId: 'stalled_book_reminder',
+    channelName: AppStrings.stalledBookReminder,
   );
 
   const NotificationKind({
@@ -49,6 +57,11 @@ class ScheduledNotification {
     required this.body,
     required this.bookId,
   });
+
+  /// 1日に1件までの種類で使う [number]（予約し直したときに、同じ日の通知を置き換える）
+  static int numberOfDay(DateTime day) =>
+      DateTime.utc(day.year, day.month, day.day).millisecondsSinceEpoch ~/
+      Duration.millisecondsPerDay;
 
   /// 同じ種類の中での番号（0 以上 100 万未満。同じ番号で予約し直すと置き換わる）
   final int number;
