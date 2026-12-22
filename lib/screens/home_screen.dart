@@ -83,7 +83,7 @@ class HomeScreen extends HookConsumerWidget {
                 ),
                 body: Column(
                   children: [
-                    // 検索バーと並び替え
+                    // 検索バー・タグの絞り込み・並び替え
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 8, 8, 0),
                       child: Row(
@@ -116,6 +116,8 @@ class HomeScreen extends HookConsumerWidget {
                                         );
                                       },
                                     ),
+                                // 消すボタンが無いときは、その分の幅を空けない
+                                suffixIconConstraints: const BoxConstraints(),
                                 border: OutlineInputBorder(
                                   borderRadius: BorderRadius.circular(12),
                                 ),
@@ -127,6 +129,7 @@ class HomeScreen extends HookConsumerWidget {
                               },
                             ),
                           ),
+                          const TagFilterButton(),
                           const SortButton(),
                         ],
                       ),
@@ -136,7 +139,7 @@ class HomeScreen extends HookConsumerWidget {
                       alignment: Alignment.centerLeft,
                       child: StatusFilter(),
                     ),
-                    // タグフィルター（タグがあるときのみ）
+                    // 使用中のタグ（タグで絞り込んでいるときのみ）
                     const Align(
                       alignment: Alignment.centerLeft,
                       child: TagFilter(),

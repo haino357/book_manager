@@ -57,27 +57,24 @@ Future<void> _pump(WidgetTester tester, List<TagWithBookCount> tags) async {
     UncontrolledProviderScope(
       container: _container,
       child: const MaterialApp(
-        home: Scaffold(body: Column(children: [TagFilter()])),
+        home: Scaffold(
+          body: Column(children: [TagFilterButton(), TagFilter()]),
+        ),
       ),
     ),
   );
   await tester.pumpAndSettle();
 }
 
-/// チップの列に並んだタグの名前
-List<String> _chipNames(WidgetTester tester) => [
-  for (final chip in tester.widgetList<FilterChip>(find.byType(FilterChip)))
-    (chip.label as Text).data!,
-];
+/// 使用中のタグのチップ
+Finder _chip(String name) => find.widgetWithText(InputChip, name);
 
 Finder _inSheet(Finder finder) =>
     find.descendant(of: find.byType(TagFilterSheet), matching: finder);
 
-/// 列の最後の「すべてのタグ」のチップまでスクロールして、シートを開く
+/// タグボタンからシートを開く
 Future<void> _openSheet(WidgetTester tester) async {
-  await tester.ensureVisible(find.text('すべてのタグ 10'));
-  await tester.pumpAndSettle();
-  await tester.tap(find.text('すべてのタグ 10'));
+  await tester.tap(find.byType(TagFilterButton));
   await tester.pumpAndSettle();
 }
 
@@ -97,45 +94,80 @@ void main() {
     _preferences = await SharedPreferences.getInstance();
   });
 
-  testWidgets('タグが少なければ全部並べ、「すべてのタグ」は出さない', (WidgetTester tester) async {
-    await _pump(tester, _tags([('小説', 2), ('技術書', 5)]));
+  testWidgets('タグが1つも無ければ、ボタンもチップも出さない', (WidgetTester tester) async {
+    await _pump(tester, const []);
 
-    expect(_chipNames(tester), ['技術書', '小説']);
-    expect(find.textContaining('すべてのタグ'), findsNothing);
+    expect(find.byType(IconButton), findsNothing);
+    expect(find.byType(InputChip), findsNothing);
   });
 
-  testWidgets('0冊のタグは列に出さず、そのときは「すべてのタグ」から選べる', (WidgetTester tester) async {
-    await _pump(tester, _tags([('小説', 2), ('未分類', 0)]));
-
-    expect(_chipNames(tester), ['小説']);
-    expect(find.text('すべてのタグ 2'), findsOneWidget);
-  });
-
-  testWidgets('タグが多いときは本の多い8個と「すべてのタグ」を出す', (WidgetTester tester) async {
+  testWidgets('絞り込んでいないときはタグのチップを出さず、高さも取らない', (WidgetTester tester) async {
     await _pump(tester, _manyTags);
 
-    expect(_chipNames(tester), [
-      '技術書',
-      '小説',
-      'Flutter',
-      '漫画',
-      'AI',
-      'ビジネス',
-      'SF',
-      'ミステリー',
-    ]);
-    expect(find.text('すべてのタグ 10'), findsOneWidget);
+    expect(find.byType(InputChip), findsNothing);
+    expect(tester.getSize(find.byType(TagFilter)).height, 0);
+    expect(find.byTooltip('タグで絞り込む'), findsOneWidget);
+    expect(find.byIcon(Icons.sell_outlined), findsOneWidget);
+    expect(find.byType(Badge), findsNothing);
   });
 
-  testWidgets('チップで選ぶと絞り込み、もう一度タップすると解除する', (WidgetTester tester) async {
+  testWidgets('シートで選ぶとそのタグのチップだけが出て、ボタンに印が付く', (WidgetTester tester) async {
     await _pump(tester, _manyTags);
-
-    await tester.tap(find.widgetWithText(FilterChip, '小説'));
+    await _openSheet(tester);
+    await tester.tap(_inSheet(find.text('小説')));
     await tester.pumpAndSettle();
+
     expect(_container.read(selectedTagFilterProvider), 7);
     expect(_preferences.getStringList('recent_filter_tag_ids'), ['7']);
+    expect(find.byType(InputChip), findsOneWidget);
+    expect(_chip('小説'), findsOneWidget);
+    expect(find.byTooltip('タグで絞り込む（「小説」で絞り込み中）'), findsOneWidget);
+    expect(find.byType(Badge), findsOneWidget);
+  });
 
-    await tester.tap(find.widgetWithText(FilterChip, '小説'));
+  testWidgets('チップの ✕ で絞り込みを解除し、チップが消える', (WidgetTester tester) async {
+    await _pump(tester, _manyTags);
+    _container.read(selectedTagFilterProvider.notifier).state = 7;
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('タグの絞り込みを解除'));
+    await tester.pumpAndSettle();
+
+    expect(_container.read(selectedTagFilterProvider), isNull);
+    expect(find.byType(InputChip), findsNothing);
+    expect(find.byType(TagFilterSheet), findsNothing);
+  });
+
+  testWidgets('チップ本体のタップでシートを開き、別のタグに変えられる', (WidgetTester tester) async {
+    await _pump(tester, _manyTags);
+    _container.read(selectedTagFilterProvider.notifier).state = 7;
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('小説'));
+    await tester.pumpAndSettle();
+    expect(find.byType(TagFilterSheet), findsOneWidget);
+    await tester.tap(_inSheet(find.text('漫画')));
+    await tester.pumpAndSettle();
+
+    expect(_container.read(selectedTagFilterProvider), 8);
+    expect(find.byType(InputChip), findsOneWidget);
+    expect(_chip('漫画'), findsOneWidget);
+  });
+
+  testWidgets('長いタグ名は省略し、文字を大きくしても ✕ が画面の外に出ない', (WidgetTester tester) async {
+    await _pump(tester, _tags([('とても長い名前のタグ' * 5, 1)]));
+    tester.view.physicalSize = const Size(320, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 2;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    _container.read(selectedTagFilterProvider.notifier).state = 1;
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    expect(
+      tester.getRect(find.byTooltip('タグの絞り込みを解除')).right,
+      lessThanOrEqualTo(320),
+    );
+    await tester.tap(find.byTooltip('タグの絞り込みを解除'));
     await tester.pumpAndSettle();
     expect(_container.read(selectedTagFilterProvider), isNull);
   });
@@ -160,7 +192,7 @@ void main() {
     expect(_inSheet(find.text('一致するタグはありません')), findsOneWidget);
   });
 
-  testWidgets('シートで選ぶと絞り込んで閉じ、そのタグが列の先頭に出る', (WidgetTester tester) async {
+  testWidgets('シートで選ぶと絞り込んで閉じ、次に開くと最近使ったタグに出る', (WidgetTester tester) async {
     await _pump(tester, _manyTags);
     await _openSheet(tester);
 
@@ -170,8 +202,7 @@ void main() {
 
     expect(find.byType(TagFilterSheet), findsNothing);
     expect(_container.read(selectedTagFilterProvider), 9);
-    expect(_chipNames(tester).first, '歴史');
-    expect(_chipNames(tester), hasLength(8));
+    expect(_chip('歴史'), findsOneWidget);
 
     // もう一度開くと、最近使ったタグに出て、選んでいる印が付く
     await _openSheet(tester);

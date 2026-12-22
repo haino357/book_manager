@@ -260,7 +260,7 @@ void main() {
   });
 
   group('本棚のタグの絞り込み', () {
-    testWidgets('タグがないときはタグのチップを表示しない', (WidgetTester tester) async {
+    testWidgets('タグがないときはタグボタンもチップも表示しない', (WidgetTester tester) async {
       await _pump(
         tester,
         const HomeScreen(),
@@ -269,10 +269,13 @@ void main() {
       );
 
       expect(find.byType(FilterChip), findsWidgets);
-      expect(find.byIcon(Icons.sell_outlined), findsNothing);
+      expect(find.byTooltip('タグで絞り込む'), findsNothing);
+      expect(find.byType(InputChip), findsNothing);
     });
 
-    testWidgets('タグを選ぶとそのタグの本だけを表示し、もう一度タップで解除する', (WidgetTester tester) async {
+    testWidgets('タグボタンのシートで選ぶとそのタグの本だけを表示し、✕ で解除する', (
+      WidgetTester tester,
+    ) async {
       final repository = _FakeTagRepository(tags: ['小説', '技術書']);
       await repository.setBookTags('こころ', [repository.tagNamed('小説').id]);
       await repository.setBookTags('Dart入門', [repository.tagNamed('技術書').id]);
@@ -283,15 +286,36 @@ void main() {
         books: [_book('こころ'), _book('Dart入門'), _book('タグなし')],
       );
       expect(find.byType(BookCard), findsNWidgets(3));
+      // 絞り込んでいないときは、タグを並べない
+      expect(find.text('小説'), findsNothing);
 
-      await tester.tap(find.widgetWithText(FilterChip, '小説'));
+      await tester.tap(find.byTooltip('タグで絞り込む'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('小説'));
       await tester.pumpAndSettle();
       expect(find.byType(BookCard), findsOneWidget);
       expect(find.text('こころ'), findsOneWidget);
+      expect(find.widgetWithText(InputChip, '小説'), findsOneWidget);
 
-      await tester.tap(find.widgetWithText(FilterChip, '小説'));
+      await tester.tap(find.byTooltip('タグの絞り込みを解除'));
       await tester.pumpAndSettle();
       expect(find.byType(BookCard), findsNWidgets(3));
+      expect(find.byType(InputChip), findsNothing);
+    });
+
+    testWidgets('狭いスマホで文字を大きくしても、検索欄とボタンが崩れない', (WidgetTester tester) async {
+      final repository = _FakeTagRepository(tags: ['小説']);
+      await _pump(tester, const HomeScreen(), repository);
+      tester.view.physicalSize = const Size(320, 640);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), 'こころ');
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(find.byTooltip('タグで絞り込む').hitTestable(), findsOneWidget);
+      expect(find.byIcon(Icons.clear).hitTestable(), findsOneWidget);
     });
   });
 

@@ -9,81 +9,67 @@ import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// 本棚をタグで絞り込むチップの列
+/// 本棚をタグで絞り込むボタン（検索欄の横に置く）
 ///
-/// よく使うタグ（選んでいるタグ・最近使ったタグ・本の多いタグ）を最大
-/// [shelfTagLimit] 個並べ、出しきれないときは「すべてのタグ」のシートを開くチップを足す。
-/// タグが1つもないときは何も表示しない。選べるタグは1つで、
-/// 選んでいるタグをもう一度タップすると絞り込みを解除する。
+/// 押すと、タグを選ぶシートを開く。絞り込み中は塗りつぶしのアイコンに印を付ける。
+/// タグが1つもないときは何も表示しない。
+class TagFilterButton extends ConsumerWidget {
+  const TagFilterButton({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final tags = ref.watch(tagsProvider).valueOrNull ?? const [];
+    if (tags.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final selected = ref.watch(selectedTagProvider);
+    return IconButton(
+      tooltip: selected == null
+          ? AppStrings.tagFilterSheetTitle
+          : AppStrings.tagFilterActiveTooltip(selected.name),
+      isSelected: selected != null,
+      icon: const Icon(Icons.sell_outlined),
+      selectedIcon: Badge(
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        child: const Icon(Icons.sell),
+      ),
+      onPressed: () => unawaited(showTagFilterSheet(context)),
+    );
+  }
+}
+
+/// 本棚の絞り込みに使用中のタグのチップ
+///
+/// タップでシートを開いて別のタグに変えられ、✕ で絞り込みを解除する。
+/// 絞り込んでいないときは何も表示せず、高さも取らない。
 class TagFilter extends ConsumerWidget {
   const TagFilter({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final tags = ref.watch(tagsProvider).valueOrNull ?? const [];
-    final selectedTagId = ref.watch(selectedTagFilterProvider);
-    if (tags.isEmpty) {
+    final tag = ref.watch(selectedTagProvider);
+    if (tag == null) {
       return const SizedBox.shrink();
     }
-    final shown = pickShelfTags(
-      tags,
-      selectedTagId: selectedTagId,
-      recentTagIds: ref.watch(recentTagIdsProvider),
-    );
     final colorScheme = Theme.of(context).colorScheme;
-
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
+    return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-      child: Row(
-        children: [
-          Icon(
-            Icons.sell_outlined,
-            size: 20,
-            color: colorScheme.onSurfaceVariant,
-            semanticLabel: AppStrings.tags,
-          ),
-          const SizedBox(width: 8),
-          for (final (:tag, :bookCount) in shown)
-            Padding(
-              padding: const EdgeInsets.only(right: 8),
-              child: Semantics(
-                label: AppStrings.tagFilterSemantics(tag.name, bookCount),
-                excludeSemantics: true,
-                selected: selectedTagId == tag.id,
-                button: true,
-                child: FilterChip(
-                  label: Text(tag.name),
-                  selected: selectedTagId == tag.id,
-                  visualDensity: VisualDensity.compact,
-                  selectedColor: colorScheme.tertiaryContainer,
-                  checkmarkColor: colorScheme.onTertiaryContainer,
-                  onSelected: (selected) {
-                    unawaited(selectTagFilter(ref, selected ? tag.id : null));
-                  },
-                ),
-              ),
-            ),
-          // 列に出しきれないタグがあるときだけ、全てのタグのシートを開くチップを出す
-          if (shown.length < tags.length)
-            Semantics(
-              label: AppStrings.allTagsChipSemantics(tags.length),
-              excludeSemantics: true,
-              button: true,
-              child: ActionChip(
-                label: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(AppStrings.allTagsChip(tags.length)),
-                    const SizedBox(width: 2),
-                    const Icon(Icons.arrow_drop_down, size: 18),
-                  ],
-                ),
-                visualDensity: VisualDensity.compact,
-                onPressed: () => unawaited(showTagFilterSheet(context)),
-              ),
-            ),
-        ],
+      child: InputChip(
+        avatar: Icon(
+          Icons.sell_outlined,
+          size: 18,
+          color: colorScheme.onTertiaryContainer,
+        ),
+        // 長い名前は省略し、✕ が画面の外に出ないようにする
+        label: Text(tag.name, maxLines: 1, overflow: TextOverflow.ellipsis),
+        labelStyle: TextStyle(color: colorScheme.onTertiaryContainer),
+        backgroundColor: colorScheme.tertiaryContainer,
+        deleteIconColor: colorScheme.onTertiaryContainer,
+        visualDensity: VisualDensity.compact,
+        tooltip: AppStrings.changeTagFilter,
+        deleteButtonTooltipMessage: AppStrings.clearTagFilterTooltip,
+        onPressed: () => unawaited(showTagFilterSheet(context)),
+        onDeleted: () => unawaited(selectTagFilter(ref, null)),
       ),
     );
   }
