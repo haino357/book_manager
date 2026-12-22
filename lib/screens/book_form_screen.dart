@@ -39,6 +39,9 @@ class BookFormScreen extends HookConsumerWidget {
 
     final titleController = useTextEditingController(text: book?.title ?? '');
     final authorController = useTextEditingController(text: book?.author ?? '');
+    final publisherController = useTextEditingController(
+      text: book?.publisher ?? '',
+    );
     final isbnController = useTextEditingController(text: book?.isbn ?? '');
     final coverUrlController = useTextEditingController(
       text: book?.coverUrl ?? '',
@@ -90,6 +93,9 @@ class BookFormScreen extends HookConsumerWidget {
     void applySearchResult(BookSearchResult result) {
       titleController.text = result.title;
       authorController.text = result.authors;
+      if (result.publisher != null) {
+        publisherController.text = result.publisher!;
+      }
       if (result.isbn != null) {
         isbnController.text = result.isbn!;
       }
@@ -179,6 +185,18 @@ class BookFormScreen extends HookConsumerWidget {
                 decoration: const InputDecoration(
                   labelText: AppStrings.authorLabel,
                   hintText: AppStrings.authorHint,
+                  border: OutlineInputBorder(),
+                ),
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 16),
+
+              // 出版社
+              TextFormField(
+                controller: publisherController,
+                decoration: const InputDecoration(
+                  labelText: AppStrings.publisherLabel,
+                  hintText: AppStrings.publisherHint,
                   border: OutlineInputBorder(),
                 ),
                 textInputAction: TextInputAction.next,
@@ -453,6 +471,7 @@ class BookFormScreen extends HookConsumerWidget {
                         formKey,
                         titleController.text,
                         authorController.text,
+                        publisherController.text,
                         isbnController.text,
                         coverUrlController.text,
                         coverPhoto.value,
@@ -494,6 +513,7 @@ class BookFormScreen extends HookConsumerWidget {
     GlobalKey<FormState> formKey,
     String title,
     String author,
+    String publisher,
     String isbn,
     String coverUrl,
     ImageDraft? coverPhoto,
@@ -541,6 +561,7 @@ class BookFormScreen extends HookConsumerWidget {
           book!.copyWith(
             title: title.trim(),
             author: author.trim(),
+            publisher: publisher.trim().isEmpty ? null : publisher.trim(),
             isbn: isbn.trim().isEmpty ? null : isbn.trim(),
             coverUrl: coverUrl.trim().isEmpty ? null : coverUrl.trim(),
             coverImage: coverImage,
@@ -559,6 +580,7 @@ class BookFormScreen extends HookConsumerWidget {
         final added = await notifier.addBook(
           title: title.trim(),
           author: author.trim(),
+          publisher: publisher.trim().isEmpty ? null : publisher.trim(),
           isbn: isbn.trim().isEmpty ? null : isbn.trim(),
           coverUrl: coverUrl.trim().isEmpty ? null : coverUrl.trim(),
           coverImage: coverImage,

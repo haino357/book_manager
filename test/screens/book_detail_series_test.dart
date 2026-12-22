@@ -23,11 +23,12 @@ class _FakeBooksNotifier extends BooksNotifier {
   }
 }
 
-Book _book(String id, {String? series, double? volume}) {
+Book _book(String id, {String? series, double? volume, String? publisher}) {
   return Book(
     id: id,
     title: id,
     author: '',
+    publisher: publisher,
     status: ReadingStatus.tsundoku,
     createdAt: DateTime(2026),
     seriesTitle: series,
@@ -86,6 +87,33 @@ void main() {
     await _pump(tester, [_book('単巻', series: 'X', volume: 1), _book('別の本')]);
 
     expect(find.textContaining('シリーズの本を見る'), findsNothing);
+  });
+
+  testWidgets('出版社を表示し、鉛筆ボタンから変えられる（空にすると未設定）', (WidgetTester tester) async {
+    final notifier = await _pump(tester, [_book('本', publisher: '岩波書店')]);
+    expect(
+      find.descendant(of: _row('出版社'), matching: find.text('岩波書店')),
+      findsOneWidget,
+    );
+
+    Future<void> edit(String text) async {
+      await tester.tap(
+        find.descendant(of: _row('出版社'), matching: find.byIcon(Icons.edit)),
+      );
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField), text);
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+    }
+
+    await edit('新潮社');
+    expect(notifier.books.single.publisher, '新潮社');
+    await edit('');
+    expect(notifier.books.single.publisher, isNull);
+    expect(
+      find.descendant(of: _row('出版社'), matching: find.text('未設定')),
+      findsOneWidget,
+    );
   });
 
   testWidgets('鉛筆ボタンからシリーズ名・巻数を変えられる（空にすると未設定）', (WidgetTester tester) async {

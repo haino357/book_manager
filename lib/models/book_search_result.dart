@@ -3,6 +3,7 @@ class BookSearchResult {
   const BookSearchResult({
     required this.title,
     required this.authors,
+    this.publisher,
     this.isbn,
     this.coverUrl,
     this.price,
@@ -20,6 +21,12 @@ class BookSearchResult {
     // 著者（リストをカンマ区切りで結合）
     final authorsList = volumeInfo['authors'] as List<dynamic>?;
     final authors = authorsList?.map((a) => a as String).join(', ') ?? '';
+
+    // 出版社（空白だけのときは使わない）
+    final rawPublisher = (volumeInfo['publisher'] as String?)?.trim();
+    final publisher = rawPublisher == null || rawPublisher.isEmpty
+        ? null
+        : rawPublisher;
 
     // ISBN（ISBN-13を優先、なければISBN-10）
     String? isbn;
@@ -79,6 +86,7 @@ class BookSearchResult {
     return BookSearchResult(
       title: title,
       authors: authors,
+      publisher: publisher,
       isbn: isbn,
       coverUrl: coverUrl,
       price: price,
@@ -91,6 +99,9 @@ class BookSearchResult {
 
   final String title;
   final String authors;
+
+  /// 出版社
+  final String? publisher;
   final String? isbn;
   final String? coverUrl;
 

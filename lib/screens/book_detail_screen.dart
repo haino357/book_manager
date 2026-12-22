@@ -335,6 +335,12 @@ class BookDetailScreen extends ConsumerWidget {
             _SeriesLink(book: book),
             _buildEditableTextRow(
               context,
+              label: AppStrings.publisherLabel,
+              value: book.publisher,
+              onEdit: () => _editPublisher(context, ref, book),
+            ),
+            _buildEditableTextRow(
+              context,
               label: AppStrings.isbn,
               value: book.isbn,
               onEdit: () => _editIsbn(context, ref, book),
@@ -712,6 +718,24 @@ class BookDetailScreen extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _editPublisher(
+    BuildContext context,
+    WidgetRef ref,
+    Book book,
+  ) async {
+    final text = await showTextEditDialog(
+      context,
+      title: AppStrings.editItem(AppStrings.publisherLabel),
+      label: AppStrings.publisherLabel,
+      initialValue: book.publisher ?? '',
+      hintText: AppStrings.publisherHint,
+    );
+    if (text == null) {
+      return;
+    }
+    await _saveBook(ref, book.copyWith(publisher: text.isEmpty ? null : text));
   }
 
   Future<void> _editIsbn(BuildContext context, WidgetRef ref, Book book) async {

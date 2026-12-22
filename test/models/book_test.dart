@@ -230,6 +230,21 @@ void main() {
     });
   });
 
+  group('出版社', () {
+    test('toMap・fromMap で残り、copyWith で変えたり空にしたりできる', () {
+      final book = buildBook().copyWith(publisher: '岩波書店');
+      expect(Book.fromMap(book.toMap()).publisher, '岩波書店');
+      expect(book.copyWith(title: '別の本').publisher, '岩波書店');
+      expect(book.copyWith(publisher: null).publisher, isNull);
+      expect(book.copyWith(publisher: '新潮社'), isNot(book));
+    });
+
+    test('列の無い古いデータは null', () {
+      final map = buildBook().toMap()..remove('publisher');
+      expect(Book.fromMap(map).publisher, isNull);
+    });
+  });
+
   group('シリーズ名・巻数', () {
     test('toMap・fromMap で残り、copyWith で変えたり空にしたりできる', () {
       final book = buildBook().copyWith(

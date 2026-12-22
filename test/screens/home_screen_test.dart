@@ -275,6 +275,7 @@ void main() {
         '登録日',
         'タイトル',
         '著者',
+        '出版社',
         '評価',
         '読了日',
         '更新日',
@@ -321,6 +322,27 @@ void main() {
       await tester.pumpAndSettle();
       expect(cardTitles(tester), ['いちご', 'アップル', 'ぶどう']);
       expect(_preferences.getString('book_sort_field'), 'updatedAt');
+    });
+
+    testWidgets('出版社を選ぶと出版社の順になり、出版社の無い本は最後', (WidgetTester tester) async {
+      useTallSurface(tester);
+      await tester.pumpWidget(
+        _buildApp([
+          books[0],
+          books[1].copyWith(publisher: 'しんちょうしゃ'),
+          books[2].copyWith(publisher: 'いわなみしょてん'),
+        ]),
+      );
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.sort));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('出版社'));
+      await tester.pumpAndSettle();
+
+      expect(cardTitles(tester), ['ぶどう', 'アップル', 'いちご']);
+      expect(find.byTooltip('並び替え（出版社・昇順（A→Z・あ→ん））'), findsOneWidget);
+      expect(_preferences.getString('book_sort_field'), 'publisher');
     });
 
     testWidgets('保存した並び順で開く', (WidgetTester tester) async {

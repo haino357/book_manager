@@ -22,6 +22,7 @@ Future<void> _insertSampleData(
     'id': 'b1',
     'title': 'こころ',
     'author': '夏目漱石',
+    'publisher': '岩波書店',
     'isbn': '9784003101018',
     'status': 2,
     'created_at': 1,
@@ -175,6 +176,10 @@ void main() {
     expect(after, before);
     expect(after['book_memos']!.single['comment'], '引用に付けたコメント');
     expect(after['books']!.firstWhere((b) => b['id'] == 'b2')['next_order'], 1);
+    expect(
+      {for (final book in after['books']!) book['id']: book['publisher']},
+      {'b1': '岩波書店', 'b2': null},
+    );
     expect(after.keys, DatabaseHelper.backupTables);
     for (final table in DatabaseHelper.backupTables) {
       expect(after[table], isNotEmpty, reason: table);
@@ -289,6 +294,7 @@ void main() {
 
     final book = await helper.queryById('b1');
     expect(book?['is_favorite'], 0);
+    expect(book?['publisher'], isNull);
     expect(await helper.queryReadingLogsByDateRange(0, 10), hasLength(1));
     expect(await helper.queryAllTagsWithBookCount(), isEmpty);
   });

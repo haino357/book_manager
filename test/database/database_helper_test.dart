@@ -376,6 +376,26 @@ void main() {
     expect((await reopened.queryById('book-1'))!['next_order'], 1);
   });
 
+  test('v19 から v20 へのマイグレーションで出版社の列が追加され、今の本は空のまま読める', () async {
+    final helper = DatabaseHelper();
+    await helper.insert(_bookRow('book-1'));
+    // 最新の DB から列を消して v19 の形にする
+    final db = await helper.database;
+    await db.execute('ALTER TABLE books DROP COLUMN publisher');
+    await db.setVersion(19);
+    await DatabaseHelper.resetForTest();
+
+    final reopened = DatabaseHelper();
+    final upgraded = await reopened.database;
+    expect(await upgraded.getVersion(), DatabaseHelper.databaseVersion);
+    final book = await reopened.queryById('book-1');
+    expect(book?['title'], 'book-1');
+    expect(book?['publisher'], isNull);
+
+    await reopened.update({...book!, 'publisher': '岩波書店'});
+    expect((await reopened.queryById('book-1'))?['publisher'], '岩波書店');
+  });
+
   test('v17 から v18 へのマイグレーションで更新日時の列が追加され、本でいちばん新しい日時で埋まる', () async {
     final helper = DatabaseHelper();
     // 登録日だけの本
