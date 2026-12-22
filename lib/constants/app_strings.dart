@@ -731,25 +731,41 @@ class AppStrings {
   };
 
   // ---------------------------------------------------------------------------
-  // 毎日の読書通知・今日読んだ
+  // 通知（毎日の読書通知・読みかけの本の通知）・今日読んだ
   // ---------------------------------------------------------------------------
   static const notificationSection = '通知';
-  static const readingReminder = '毎日の読書通知';
-  static const readingReminderDescription = '読書中の本があり、その日の記録がまだ無いときに知らせます';
-  static const readingReminderTime = '通知する時刻';
-  static const readingReminderWeekdays = '通知する曜日';
-  static String readingReminderNext(DateTime at) =>
+  static const notificationTime = '通知する時刻';
+  static String notificationNext(DateTime at) =>
       '次の通知: ${at.month}/${at.day}（${weekdayLabels[at.weekday - 1]}）'
       '${timeOfDay(at.hour, at.minute)}';
-  static const readingReminderNoBook = '読書中の本が無いため、今は通知しません';
-  static const readingReminderPaused = 'しばらく記録が無いため、通知を止めています。読書を記録すると、また通知します';
+  static const notificationNoReadingBook = '読書中の本が無いため、今は通知しません';
   static const notificationNotAllowed = '端末の設定で通知が許可されていません';
   static const openDeviceSettings = '設定を開く';
-  static const readingReminderFailed = '通知を設定できませんでした';
+  static const notificationSettingFailed = '通知を設定できませんでした';
+  static const readingReminder = '毎日の読書通知';
+  static const readingReminderDescription = '読書中の本があり、その日の記録がまだ無いときに知らせます';
+  static const readingReminderWeekdays = '通知する曜日';
+  static const readingReminderPaused = 'しばらく記録が無いため、通知を止めています。読書を記録すると、また通知します';
   static const readingReminderTitle = '読書の時間です';
   static String readingReminderBody(String title, int streakDays) => [
     '『$title』の続きを読みませんか？',
     if (streakDays > 1) '今日読むと連続$streakDays日目です',
+  ].join(' ');
+  static const stalledBookReminder = '読みかけの本の通知';
+  static const stalledBookReminderDescription = '読書中のまま、しばらく更新していない本を知らせます';
+  static const stalledBookReminderDays = '知らせるまでの日数';
+  static const stalledBookReminderRepeat =
+      '更新しないままなら、同じ間隔で3回まで知らせます。毎日の読書通知と同じ日になるときは、こちらだけを知らせます';
+  static const stalledBookReminderFinished =
+      '読書中の本は、もう3回ずつ知らせました。本を更新すると、また日数を数えます';
+  static const stalledBookReminderTitle = '読みかけの本があります';
+  static String stalledBookReminderBody(
+    String title,
+    int days,
+    int otherCount,
+  ) => [
+    '『$title』が$days日止まっています。続きを読みませんか？',
+    if (otherCount > 0) 'ほかにも$otherCount冊あります',
   ].join(' ');
   static String timeOfDay(int hour, int minute) =>
       '$hour:${minute.toString().padLeft(2, '0')}';

@@ -3,6 +3,7 @@ import 'package:book_manager/models/reading_log.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/clock_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
+import 'package:book_manager/providers/stalled_book_reminder_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/services/local_notification_service.dart';
 import 'package:book_manager/utils/reading_reminder.dart';
@@ -90,7 +91,7 @@ final readingReminderSettingsProvider =
       ReadingReminderSettingsNotifier.new,
     );
 
-/// 予約する読書通知（設定・本・読書記録が変わると作り直す）
+/// 予約する読書通知（設定・本・読書記録・読みかけの本の通知の予定が変わると作り直す）
 final readingReminderPlanProvider = FutureProvider<List<ReadingReminder>>((
   ref,
 ) async {
@@ -102,11 +103,13 @@ final readingReminderPlanProvider = FutureProvider<List<ReadingReminder>>((
   // 読書記録を足したり消したりすると連続読書日数が読み直されるので、それに合わせる
   await ref.watch(readingStreakProvider.future);
   final readDates = await ref.read(readingLogRepositoryProvider).getReadDates();
+  final stalled = await ref.watch(stalledBookReminderPlanProvider.future);
   return planReadingReminders(
     settings: settings,
     books: books,
     readDates: readDates,
     now: ref.read(clockProvider)(),
+    skipDates: [for (final reminder in stalled) reminder.at],
   );
 });
 
@@ -116,14 +119,7 @@ List<ScheduledNotification> toScheduledNotifications(
 ) => [
   for (final reminder in reminders)
     ScheduledNotification(
-      // 日付ごとに決まった番号にして、予約し直したときに同じ日の通知を置き換える
-      number:
-          DateTime.utc(
-            reminder.at.year,
-            reminder.at.month,
-            reminder.at.day,
-          ).millisecondsSinceEpoch ~/
-          Duration.millisecondsPerDay,
+      number: ScheduledNotification.numberOfDay(reminder.at),
       at: reminder.at,
       title: AppStrings.readingReminderTitle,
       body: AppStrings.readingReminderBody(reminder.title, reminder.streakDays),

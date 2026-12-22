@@ -72,7 +72,7 @@ class SettingsScreen extends ConsumerWidget {
             // 通知セクション（通知を使えない環境では出さない）
             if (ref.watch(localNotificationServiceProvider).isSupported) ...[
               const _SectionHeader(title: AppStrings.notificationSection),
-              const ReadingReminderTiles(),
+              const NotificationSettingsTiles(),
             ],
 
             // データセクション（端末移行用のバックアップ）

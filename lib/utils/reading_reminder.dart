@@ -84,11 +84,13 @@ Book? currentReadingBook(Iterable<Book> books) {
 /// 記録した日・通知しない曜日・過ぎた時刻は除く。予約は、最後に記録した日
 /// （設定を変えた日のほうが新しければその日）の [readingReminderMaxDays] 日後まで
 /// なので、記録が無いまま過ぎると予約が尽きて、通知は自然に止まる。
+/// 読みかけの本の通知と同じ日に重ねないよう、[skipDates] の日も除く。
 List<ReadingReminder> planReadingReminders({
   required ReadingReminderSettings settings,
   required Iterable<Book> books,
   required Iterable<DateTime> readDates,
   required DateTime now,
+  Iterable<DateTime> skipDates = const [],
 }) {
   final book = currentReadingBook(books);
   if (!settings.enabled || book == null) {
@@ -96,6 +98,7 @@ List<ReadingReminder> planReadingReminders({
   }
   final today = ReadingLog.normalizeDate(now);
   final days = readDates.map(ReadingLog.normalizeDate).toSet();
+  final skipDays = skipDates.map(ReadingLog.normalizeDate).toSet();
   final since = ReadingLog.normalizeDate(settings.since ?? today);
   final lastRead = lastReadDateOf(days, today: today);
   final base = lastRead != null && lastRead.isAfter(since) ? lastRead : since;
@@ -120,6 +123,7 @@ List<ReadingReminder> planReadingReminders({
       settings.minute,
     );
     if (days.contains(day) ||
+        skipDays.contains(day) ||
         !settings.weekdays.contains(day.weekday) ||
         !at.isAfter(now)) {
       continue;
