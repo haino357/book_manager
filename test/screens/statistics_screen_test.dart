@@ -4,15 +4,20 @@ import 'package:book_manager/models/reading_history.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/providers/statistics_provider.dart';
+import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/repositories/reading_history_repository.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
 import 'package:book_manager/screens/statistics_screen.dart';
 import 'package:book_manager/widgets/book_cover_image.dart';
 import 'package:book_manager/widgets/reading_books_row.dart';
+import 'package:book_manager/widgets/reading_goal_card.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+late SharedPreferences _preferences;
 
 class _FakeBooksNotifier extends BooksNotifier {
   _FakeBooksNotifier(this._books);
@@ -38,6 +43,7 @@ Widget _buildApp({
 }) {
   return ProviderScope(
     overrides: [
+      sharedPreferencesProvider.overrideWithValue(_preferences),
       booksProvider.overrideWith(() => _FakeBooksNotifier(books)),
       allPurchaseInfosProvider.overrideWith((ref) async => purchases),
       if (now != null) statisticsClockProvider.overrideWithValue(() => now),
@@ -85,7 +91,9 @@ Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
 }
 
 void main() {
-  setUp(() {
+  setUp(() async {
+    SharedPreferences.setMockInitialValues({});
+    _preferences = await SharedPreferences.getInstance();
     final binding = TestWidgetsFlutterBinding.ensureInitialized();
     binding.platformDispatcher.views.first.physicalSize = const Size(800, 2000);
     binding.platformDispatcher.views.first.devicePixelRatio = 1;
@@ -104,6 +112,117 @@ void main() {
     expect(find.text('本を登録すると統計が表示されます'), findsOneWidget);
     expect(find.byType(PieChart), findsNothing);
     expect(find.byType(BarChart), findsNothing);
+  });
+
+  group('読書目標', () {
+    final now = DateTime(2026, 7, 2);
+    final books = [
+      _book('a', ReadingStatus.completed, completedAt: DateTime(2026, 7)),
+      _book('b', ReadingStatus.completed, completedAt: DateTime(2026, 2)),
+      _book('去年', ReadingStatus.completed, completedAt: DateTime(2025, 12, 31)),
+      _book('再読中', ReadingStatus.reading),
+    ];
+    final histories = [
+      ReadingHistory(id: 1, bookId: '再読中', completedAt: DateTime(2026, 3)),
+    ];
+
+    testWidgets('目標を決めると進み具合が出て、端末に保存する', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _buildApp(books: books, histories: histories, now: now),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('年間・月間の目標冊数を決めると、ここに進み具合が出ます'), findsOneWidget);
+
+      await tester.tap(find.text('目標を決める'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, '年間の目標'), '50');
+      await tester.enterText(find.widgetWithText(TextField, '月間の目標'), '4');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('2026年'), findsOneWidget);
+      expect(find.text('3 / 50冊'), findsOneWidget);
+      expect(find.text('あと47冊'), findsOneWidget);
+      // 183日で3冊 → 365日で6冊
+      expect(find.text('このペースなら年末に6冊'), findsOneWidget);
+      // 読了冊数のグラフの「7月」とは別に、カードにも出る
+      expect(
+        find.descendant(
+          of: find.byType(ReadingGoalCard),
+          matching: find.text('7月'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('1 / 4冊'), findsOneWidget);
+      expect(_preferences.getInt('reading_goal_yearly'), 50);
+      expect(_preferences.getInt('reading_goal_monthly'), 4);
+    });
+
+    testWidgets('保存した目標で開き、空・0 にすると目標なしに戻る', (WidgetTester tester) async {
+      await _preferences.setInt('reading_goal_yearly', 3);
+      await _preferences.setInt('reading_goal_monthly', 4);
+      await tester.pumpWidget(
+        _buildApp(books: books, histories: histories, now: now),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('3 / 3冊'), findsOneWidget);
+      expect(find.text('目標を達成しました'), findsOneWidget);
+
+      await tester.tap(find.byTooltip('目標を変える'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, '年間の目標'), '');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+      // 月間だけでもよい
+      expect(find.text('2026年'), findsNothing);
+      expect(find.text('1 / 4冊'), findsOneWidget);
+      expect(_preferences.containsKey('reading_goal_yearly'), isFalse);
+
+      await tester.tap(find.byTooltip('目標を変える'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, '月間の目標'), '0');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+      expect(find.text('目標を決める'), findsOneWidget);
+    });
+
+    testWidgets('キャンセルしたら目標を変えない', (WidgetTester tester) async {
+      await tester.pumpWidget(_buildApp(books: books, now: now));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('目標を決める'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.widgetWithText(TextField, '年間の目標'), '50');
+      await tester.tap(find.text('キャンセル'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('目標を決める'), findsOneWidget);
+      expect(_preferences.containsKey('reading_goal_yearly'), isFalse);
+    });
+
+    testWidgets('狭い画面で文字を大きくしても、はみ出さない', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 2000);
+      await _preferences.setInt('reading_goal_yearly', 50);
+      await _preferences.setInt('reading_goal_monthly', 4);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(_preferences),
+            completionDatesProvider.overrideWith((ref) async => [now]),
+            statisticsClockProvider.overrideWithValue(() => now),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: ReadingGoalCard()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text('1 / 50冊'), findsOneWidget);
+    });
   });
 
   testWidgets('ステータス別の円グラフと月別・年別の読了グラフを表示する', (WidgetTester tester) async {
