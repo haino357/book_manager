@@ -93,6 +93,18 @@ final tagsProvider =
       TagsNotifier.new,
     );
 
+/// 本棚の絞り込みに使用中のタグ（絞り込んでいない・タグを読み込めていないときは null）
+final selectedTagProvider = Provider<Tag?>((ref) {
+  final selectedId = ref.watch(selectedTagFilterProvider);
+  final tags = ref.watch(tagsProvider).valueOrNull ?? const [];
+  for (final (:tag, bookCount: _) in tags) {
+    if (tag.id == selectedId) {
+      return tag;
+    }
+  }
+  return null;
+});
+
 /// 特定の本に付いているタグ（名前順）
 final bookTagsProvider = FutureProvider.family<List<Tag>, String>((
   ref,
