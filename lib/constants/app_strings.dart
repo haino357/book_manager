@@ -421,6 +421,10 @@ class AppStrings {
   static const statisticsEmpty = '本を登録すると統計が表示されます';
   static const totalBooks = '登録冊数';
   static const statusBreakdown = 'ステータス別内訳';
+  static String statusRatio(int percent) => '$percent%';
+  static String averageReadingProgress(int percent) => '平均 $percent% まで読んだ';
+  static String readingCoverSemantics(String title, int? percent) =>
+      percent == null ? '『$title』' : '『$title』 $percent%まで読んだ';
   static const bookUnit = '冊';
   static String bookCount(int count) => '$count冊';
   static const completionTrend = '読了冊数の推移';

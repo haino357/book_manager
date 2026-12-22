@@ -5,7 +5,10 @@ import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/providers/statistics_provider.dart';
 import 'package:book_manager/repositories/reading_history_repository.dart';
+import 'package:book_manager/screens/book_detail_screen.dart';
 import 'package:book_manager/screens/statistics_screen.dart';
+import 'package:book_manager/widgets/book_cover_image.dart';
+import 'package:book_manager/widgets/reading_books_row.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -53,7 +56,9 @@ Book _book(
   DateTime? completedAt,
   DateTime? startedAt,
   int? totalPages,
+  int? currentPage,
   int? price,
+  DateTime? updatedAt,
 }) {
   return Book(
     id: id,
@@ -64,7 +69,9 @@ Book _book(
     completedAt: completedAt,
     startedAt: startedAt,
     totalPages: totalPages,
+    currentPage: currentPage,
     price: price,
+    updatedAt: updatedAt,
   );
 }
 
@@ -148,6 +155,123 @@ void main() {
     await tester.tap(find.text('年別'));
     await tester.pumpAndSettle();
     expect(find.text('${now.year - 6}〜${now.year}年で3冊'), findsOneWidget);
+  });
+
+  group('ステータス別内訳', () {
+    // 割合の数字が進み具合と紛れないよう、凡例の行の中だけを見る
+    Finder legend(String label, String text) => find.descendant(
+      of: find.ancestor(of: find.text(label), matching: find.byType(Row)).first,
+      matching: find.text(text),
+    );
+
+    testWidgets('横棒の代わりに、冊数と割合の凡例を出す', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _buildApp(
+          books: [
+            for (var i = 0; i < 2; i++) _book('w$i', ReadingStatus.wishlist),
+            _book('c', ReadingStatus.completed),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      expect(legend('未購入', '2冊'), findsOneWidget);
+      expect(legend('未購入', '67%'), findsOneWidget);
+      expect(legend('読了', '1冊'), findsOneWidget);
+      expect(legend('読了', '33%'), findsOneWidget);
+      expect(legend('読書中', '0冊'), findsOneWidget);
+      expect(legend('読書中', '0%'), findsOneWidget);
+      expect(find.byType(LinearProgressIndicator), findsNothing);
+      // 読書中が0冊なら、表紙の列は出さない
+      expect(find.byType(ReadingBooksRow), findsNothing);
+    });
+
+    testWidgets('読書中の本を、最近更新した順に進み具合と一緒に出す', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _buildApp(
+          books: [
+            _book(
+              '古い',
+              ReadingStatus.reading,
+              totalPages: 200,
+              currentPage: 60,
+              updatedAt: DateTime(2026, 2),
+            ),
+            _book(
+              '新しい',
+              ReadingStatus.reading,
+              totalPages: 100,
+              currentPage: 61,
+              updatedAt: DateTime(2026, 4),
+            ),
+            // ページ数が無い本は、進み具合を出さず、平均にも入れない
+            _book('ページなし', ReadingStatus.reading, updatedAt: DateTime(2026, 3)),
+            _book('積んだ本', ReadingStatus.tsundoku),
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final row = find.byType(ReadingBooksRow);
+      Finder inRow(Finder finder) => find.descendant(of: row, matching: finder);
+      expect(inRow(find.byType(BookCoverImage)), findsNWidgets(3));
+      expect(inRow(find.text('積んだ本')), findsNothing);
+      expect(inRow(find.text('30%')), findsOneWidget);
+      expect(inRow(find.text('61%')), findsOneWidget);
+      // (30 + 61) / 2 = 45.5 → 46
+      expect(find.text('平均 46% まで読んだ'), findsOneWidget);
+      double left(String title) => tester.getTopLeft(find.text(title)).dx;
+      expect(left('新しい'), lessThan(left('ページなし')));
+      expect(left('ページなし'), lessThan(left('古い')));
+    });
+
+    testWidgets('ページ数の無い本だけなら、平均を出さない', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _buildApp(books: [_book('本', ReadingStatus.reading)]),
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byType(ReadingBooksRow), findsOneWidget);
+      expect(find.textContaining('まで読んだ'), findsNothing);
+    });
+
+    testWidgets('表紙を押すと、その本の詳細を開く', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _buildApp(books: [_book('こころ', ReadingStatus.reading)]),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byType(BookCoverImage));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+
+      expect(
+        tester.widget<BookDetailScreen>(find.byType(BookDetailScreen)).bookId,
+        'こころ',
+      );
+    });
+
+    testWidgets('狭い画面で文字を大きくしても、本が多くてもはみ出さない', (WidgetTester tester) async {
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      final books = [
+        for (var i = 0; i < 12; i++)
+          _book(
+            'とても長い題名の本$i',
+            ReadingStatus.reading,
+            totalPages: 100,
+            currentPage: 100,
+          ),
+      ];
+      // はみ出すと、描くときの例外でテストが失敗する
+      for (final (width, textScale) in [(320.0, 1.5), (375.0, 2.0)]) {
+        tester.view.physicalSize = Size(width, 2000);
+        tester.platformDispatcher.textScaleFactorTestValue = textScale;
+        await tester.pumpWidget(_buildApp(books: books));
+        await tester.pumpAndSettle();
+        final row = find.byType(ReadingBooksRow);
+        expect(row, findsOneWidget);
+        expect(tester.getSize(row).width, lessThan(width));
+      }
+    });
   });
 
   group('積読のまとめ', () {

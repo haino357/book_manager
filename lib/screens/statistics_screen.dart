@@ -9,6 +9,7 @@ import 'package:book_manager/utils/reading_status_color.dart';
 import 'package:book_manager/utils/stacked_height.dart';
 import 'package:book_manager/utils/tsundoku_stats.dart';
 import 'package:book_manager/widgets/readable_width.dart';
+import 'package:book_manager/widgets/reading_books_row.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -130,12 +131,22 @@ class StatisticsScreen extends ConsumerWidget {
               _StatusPieChart(counts: statusCounts, total: total),
               const SizedBox(height: 16),
               for (final status in ReadingStatus.values) ...[
-                _StatusRow(
-                  label: status.displayName,
+                _StatusLegendRow(
+                  status: status,
                   count: statusCounts[status]!,
                   total: total,
-                  color: status.color,
                 ),
+                if (status == ReadingStatus.reading &&
+                    statusCounts[status]! > 0) ...[
+                  const SizedBox(height: 8),
+                  Padding(
+                    // 凡例のステータス名と左をそろえる
+                    padding: const EdgeInsets.only(
+                      left: _StatusLegendRow.labelIndent,
+                    ),
+                    child: ReadingBooksRow(books: books),
+                  ),
+                ],
                 if (status != ReadingStatus.values.last)
                   const SizedBox(height: 12),
               ],
@@ -317,7 +328,7 @@ class _TsundokuCard extends ConsumerWidget {
       Text(AppStrings.tsundokuPeriods, style: theme.textTheme.bodyLarge),
       const SizedBox(height: 8),
       for (final period in TsundokuPeriod.values) ...[
-        _StatusRow(
+        _TsundokuPeriodRow(
           label: periodLabel(period),
           count: stats.periodCounts[period]!,
           total: stats.count,
@@ -595,8 +606,82 @@ class _BookStack extends StatelessWidget {
   }
 }
 
-class _StatusRow extends StatelessWidget {
-  const _StatusRow({
+/// 円グラフの凡例の1行（色の丸・ステータス名・冊数・割合）
+class _StatusLegendRow extends StatelessWidget {
+  const _StatusLegendRow({
+    required this.status,
+    required this.count,
+    required this.total,
+  });
+
+  final ReadingStatus status;
+  final int count;
+  final int total;
+
+  static const _dotSize = 12.0;
+  static const _dotGap = 12.0;
+
+  /// ステータス名の左端までの幅
+  static const labelIndent = _dotSize + _dotGap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // 四捨五入するので、合計が 100% にならないことがある
+    final percent = total > 0 ? (count / total * 100).round() : 0;
+
+    return MergeSemantics(
+      child: Row(
+        children: [
+          Container(
+            width: _dotSize,
+            height: _dotSize,
+            decoration: BoxDecoration(
+              color: status.color,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: _dotGap),
+          Expanded(
+            // 文字を大きくする設定で1行に入りきらないときは、数字を次の行に送る
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              children: [
+                Text(status.displayName, style: theme.textTheme.bodyLarge),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      AppStrings.bookCount(count),
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    // 割合の右端と、冊数の右端を各行でそろえる
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minWidth: 56),
+                      child: Text(
+                        AppStrings.statusRatio(percent),
+                        textAlign: TextAlign.end,
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// 積読の期間ごとの冊数（全体に対する割合の横棒付き）
+class _TsundokuPeriodRow extends StatelessWidget {
+  const _TsundokuPeriodRow({
     required this.label,
     required this.count,
     required this.total,
