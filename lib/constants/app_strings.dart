@@ -421,6 +421,27 @@ class AppStrings {
   // ---------------------------------------------------------------------------
   // 統計
   // ---------------------------------------------------------------------------
+  // 読書目標
+  static const readingGoal = '読書目標';
+  static const readingGoalEmpty = '年間・月間の目標冊数を決めると、ここに進み具合が出ます';
+  static const readingGoalSet = '目標を決める';
+  static const readingGoalEdit = '目標を変える';
+  static const readingGoalYearly = '年間の目標';
+  static const readingGoalMonthly = '月間の目標';
+  static const readingGoalYearlyHint = '例: 50';
+  static const readingGoalMonthlyHint = '例: 4';
+  static const readingGoalNote = '空か0にすると、目標なしになります';
+
+  static String readingGoalYear(int year) => '$year年';
+  static String readingGoalMonth(int month) => '$month月';
+  static String readingGoalCount(int count, int goal) => '$count / $goal冊';
+  static String readingGoalRemaining(int count) => 'あと$count冊';
+  static String readingGoalPace(int count) => 'このペースなら年末に$count冊';
+  static const readingGoalAchieved = '目標を達成しました';
+  static const readingGoalCongratulations = 'おめでとうございます！';
+  static String readingGoalReached(String period, int goal) =>
+      '$periodの目標 $goal冊を達成';
+
   static const statisticsEmpty = '本を登録すると統計が表示されます';
   static const totalBooks = '登録冊数';
   static const statusBreakdown = 'ステータス別内訳';

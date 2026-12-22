@@ -10,6 +10,7 @@ import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/utils/app_theme.dart';
 import 'package:book_manager/widgets/auto_reading_log_listener.dart';
 import 'package:book_manager/widgets/home_widget_listener.dart';
+import 'package:book_manager/widgets/reading_goal_celebration.dart';
 import 'package:book_manager/widgets/status_bar_tap_guard.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -91,12 +92,14 @@ class BookManagerApp extends ConsumerWidget {
       navigatorObservers: [ref.watch(autoReadingLogBannerObserverProvider)],
       home: const _AppHome(),
       // 本の更新から読書記録を自動で付けたことを、どの画面でも知らせる。
-      // ホーム画面のウィジェットも最新に保つ
+      // 読書の目標に届いたお祝いも出し、ホーム画面のウィジェットも最新に保つ
       builder: (context, child) => HomeWidgetListener(
         navigatorKey: _navigatorKey,
         child: AutoReadingLogListener(
-          // iPad で、戻るボタンを押すと一覧が先頭へ戻るのを防ぐ
-          child: StatusBarTapGuard(child: child ?? const SizedBox.shrink()),
+          child: ReadingGoalCelebration(
+            // iPad で、戻るボタンを押すと一覧が先頭へ戻るのを防ぐ
+            child: StatusBarTapGuard(child: child ?? const SizedBox.shrink()),
+          ),
         ),
       ),
     );
