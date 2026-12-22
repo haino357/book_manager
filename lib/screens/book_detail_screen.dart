@@ -20,6 +20,7 @@ import 'package:book_manager/widgets/memo_quote_view.dart';
 import 'package:book_manager/widgets/purchase_info_section.dart';
 import 'package:book_manager/widgets/readable_width.dart';
 import 'package:book_manager/widgets/reading_progress.dart';
+import 'package:book_manager/widgets/reading_status_selector.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:book_manager/widgets/text_edit_dialog.dart';
 import 'package:flutter/services.dart';
@@ -175,20 +176,10 @@ class BookDetailScreen extends ConsumerWidget {
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  SegmentedButton<ReadingStatus>(
-                    segments: ReadingStatus.values
-                        .map(
-                          (status) => ButtonSegment<ReadingStatus>(
-                            value: status,
-                            label: Text(status.displayName),
-                          ),
-                        )
-                        .toList(),
-                    selected: {book.status},
-                    onSelectionChanged:
-                        (Set<ReadingStatus> newSelection) async {
-                          await _updateStatus(ref, book.id, newSelection.first);
-                        },
+                  ReadingStatusSelector(
+                    selected: book.status,
+                    onChanged: (status) =>
+                        unawaited(_updateStatus(ref, book.id, status)),
                   ),
                   const SizedBox(height: 16),
 

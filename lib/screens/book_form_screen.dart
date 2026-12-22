@@ -16,6 +16,7 @@ import 'package:book_manager/widgets/purchase_info_fields.dart';
 import 'package:book_manager/widgets/purchase_info_section.dart';
 import 'package:book_manager/widgets/readable_width.dart';
 import 'package:book_manager/widgets/reading_progress.dart';
+import 'package:book_manager/widgets/reading_status_selector.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:book_manager/widgets/tag_selector.dart';
 import 'package:flutter/services.dart';
@@ -313,18 +314,9 @@ class BookFormScreen extends HookConsumerWidget {
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
-              SegmentedButton<ReadingStatus>(
-                segments: ReadingStatus.values
-                    .map(
-                      (status) => ButtonSegment<ReadingStatus>(
-                        value: status,
-                        label: Text(status.displayName),
-                      ),
-                    )
-                    .toList(),
-                selected: {selectedStatus.value},
-                onSelectionChanged: (Set<ReadingStatus> newSelection) {
-                  final newStatus = newSelection.first;
+              ReadingStatusSelector(
+                selected: selectedStatus.value,
+                onChanged: (newStatus) {
                   selectedStatus.value = newStatus;
 
                   // ステータス変更時に日付をリセット
