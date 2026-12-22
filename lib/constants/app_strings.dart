@@ -618,10 +618,12 @@ class AppStrings {
     required int tags,
     int images = 0,
     int covers = 0,
+    int schedules = 0,
   }) =>
       '本 $books冊・メモ $memos件・購入情報 $purchases件・読書記録 $readingLogs件・タグ $tags個'
       '${images > 0 ? '・メモの写真 $images枚' : ''}'
-      '${covers > 0 ? '・表紙の写真 $covers枚' : ''}';
+      '${covers > 0 ? '・表紙の写真 $covers枚' : ''}'
+      '${schedules > 0 ? '・読書スケジュール $schedules件' : ''}';
   static String restoreConfirmWarning(int currentBooks) =>
       '今のデータ（本 $currentBooks冊とそのメモ・購入情報・読書記録・タグ）はすべて消え、'
       'このファイルの内容に置き換わります。元に戻せません。';
@@ -731,7 +733,7 @@ class AppStrings {
   };
 
   // ---------------------------------------------------------------------------
-  // 通知（毎日の読書通知・読みかけの本の通知）・今日読んだ
+  // 通知（毎日の読書通知・読みかけの本の通知・読書スケジュール）・今日読んだ
   // ---------------------------------------------------------------------------
   static const notificationSection = '通知';
   static const notificationTime = '通知する時刻';
@@ -767,6 +769,58 @@ class AppStrings {
     '『$title』が$days日止まっています。続きを読みませんか？',
     if (otherCount > 0) 'ほかにも$otherCount冊あります',
   ].join(' ');
+  static const readingSchedule = '読書スケジュール';
+  static const readingScheduleDescription = '決めた日時や曜日に、読む予定を知らせます';
+  static const addReadingSchedule = 'スケジュールを追加';
+  static const editReadingSchedule = 'スケジュールを編集';
+  static const deleteReadingSchedule = 'スケジュールを削除';
+  static String deleteReadingScheduleConfirm(String title) =>
+      '「$title」を削除しますか？';
+  static const noReadingSchedules = 'スケジュールがありません';
+  static const noReadingSchedulesGuide = '「毎朝7時に30分」のように決めておくと、その時刻に知らせます';
+  static const readingScheduleName = 'スケジュール名';
+  static const readingScheduleNameHint = '例: 朝の読書タイム';
+  static const readingScheduleDefaultName = '読書の時間';
+  static const readingScheduleRepeat = 'くり返す';
+  static const readingScheduleOnce = '1回だけ';
+  static const readingScheduleDate = '日付';
+  static const readingScheduleBook = '読む本';
+  static const readingScheduleDuration = '読む時間（任意）';
+  static const readingScheduleDurationHint = '例: 30';
+  static const readingScheduleDurationInvalid = '1分以上で入力してください';
+  static const minuteUnit = '分';
+  static String minutes(int minutes) => '$minutes分';
+  static const select = '選ぶ';
+  static const readingSchedulePast = '日時が過ぎています。これからの日時を選んでください';
+  static const readingScheduleOver = '終了';
+  static const readingScheduleLimit =
+      '予約できる通知の数を超えます。曜日を減らすか、使わないスケジュールをオフにしてください';
+  static const readingScheduleSaveError = 'スケジュールを保存できませんでした';
+  static const readingScheduleDeleteError = 'スケジュールを削除できませんでした';
+  static String readingScheduleSwitch(String title) => '「$title」を知らせる';
+  static String bookTitleQuoted(String title) => '『$title』';
+  static String readingScheduleBody(String? bookTitle, int? minutes) =>
+      switch ((bookTitle, minutes)) {
+        (final title?, final minutes?) => '『$title』を$minutes分読みましょう',
+        (final title?, null) => '『$title』を読みましょう',
+        (null, final minutes?) => '$minutes分、本を読みましょう',
+        (null, null) => '本を読みましょう',
+      };
+
+  /// くり返す曜日（1 = 月曜）。毎日・平日・週末はまとめて書く
+  static String weekdaysLabel(Set<int> weekdays) =>
+      switch ((weekdays.toList()..sort()).join()) {
+        '1234567' => '毎日',
+        '12345' => '平日',
+        '67' => '週末',
+        _ => [
+          for (final (index, label) in weekdayLabels.indexed)
+            if (weekdays.contains(index + 1)) label,
+        ].join('・'),
+      };
+  static String dateWithWeekday(DateTime date) =>
+      '${date.year}/${date.month}/${date.day}'
+      '（${weekdayLabels[date.weekday - 1]}）';
   static String timeOfDay(int hour, int minute) =>
       '$hour:${minute.toString().padLeft(2, '0')}';
   static String streakDays(int days) => '連続$days日';

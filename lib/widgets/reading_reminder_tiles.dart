@@ -77,19 +77,10 @@ class ReadingReminderTiles extends ConsumerWidget {
                     style: Theme.of(context).textTheme.bodyLarge,
                   ),
                   const SizedBox(height: 4),
-                  Wrap(
-                    spacing: 6,
-                    children: [
-                      for (final (index, label)
-                          in AppStrings.weekdayLabels.indexed)
-                        FilterChip(
-                          label: Text(label),
-                          showCheckmark: false,
-                          selected: settings.weekdays.contains(index + 1),
-                          onSelected: (_) =>
-                              unawaited(notifier.toggleWeekday(index + 1)),
-                        ),
-                    ],
+                  WeekdayChips(
+                    weekdays: settings.weekdays,
+                    onToggle: (weekday) =>
+                        unawaited(notifier.toggleWeekday(weekday)),
                   ),
                   const SizedBox(height: 8),
                   const _NextReminderText(),

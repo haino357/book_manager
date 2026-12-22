@@ -138,3 +138,37 @@ class NotificationNote extends StatelessWidget {
     );
   }
 }
+
+/// 曜日を選ぶボタン（1 = 月曜 〜 7 = 日曜）
+class WeekdayChips extends StatelessWidget {
+  const WeekdayChips({
+    super.key,
+    required this.weekdays,
+    required this.onToggle,
+  });
+
+  /// 選んでいる曜日
+  final Set<int> weekdays;
+
+  /// 押した曜日を渡す
+  final ValueChanged<int> onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      spacing: 4,
+      children: [
+        for (final (index, label) in AppStrings.weekdayLabels.indexed)
+          FilterChip(
+            label: Text(label),
+            showCheckmark: false,
+            // スマートフォンの幅で、7つが1行に収まるように詰める
+            labelPadding: const EdgeInsets.symmetric(horizontal: 4),
+            visualDensity: const VisualDensity(horizontal: -2),
+            selected: weekdays.contains(index + 1),
+            onSelected: (_) => onToggle(index + 1),
+          ),
+      ],
+    );
+  }
+}

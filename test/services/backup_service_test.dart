@@ -86,6 +86,14 @@ Future<void> _insertSampleData(
   final reread = await helper.insertTag({'name': '再読したい', 'created_at': 71});
   await helper.replaceBookTags('b1', [novel, reread]);
   await helper.replaceBookTags('b2', [novel]);
+  await helper.insertReadingSchedule({
+    'book_id': 'b1',
+    'title': '朝の読書',
+    'notify_hour': 7,
+    'notify_minute': 0,
+    'weekdays': '1,3,5',
+    'created_at': 1,
+  });
 }
 
 void main() {

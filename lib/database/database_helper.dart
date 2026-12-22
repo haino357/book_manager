@@ -14,7 +14,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 20;
+  static const _databaseVersion = 21;
 
   /// 現在のスキーマバージョン（バックアップに記録し、読み込めるかの判定にも使う）
   static const databaseVersion = _databaseVersion;
@@ -27,6 +27,7 @@ class DatabaseHelper {
   static const tagsTable = 'tags';
   static const bookTagsTable = 'book_tags';
   static const memoImagesTable = 'memo_images';
+  static const readingSchedulesTable = 'reading_schedules';
 
   // シングルトンインスタンス
   static DatabaseHelper? _instance;
@@ -108,6 +109,7 @@ class DatabaseHelper {
     await _createReadingLogsTable(db);
     await _createPurchaseInfoTable(db);
     await _createTagTables(db);
+    await _createReadingSchedulesTable(db);
   }
 
   /// タグテーブルと、本とタグを結ぶ中間テーブルを作成（v10で追加）
@@ -317,6 +319,10 @@ class DatabaseHelper {
       // 出版社（今ある本は空のまま。詳細・編集画面で入れられる）
       await _addColumnIfMissing(db, tableName, 'publisher', 'TEXT');
     }
+    if (oldVersion < 21) {
+      // 読書の予定（決めた日時・曜日に知らせる）
+      await _createReadingSchedulesTable(db);
+    }
   }
 
   /// 更新日時が無い本に、その本でいちばん新しい日時を入れる
@@ -400,6 +406,28 @@ class DatabaseHelper {
       'CREATE INDEX IF NOT EXISTS idx_memo_images_memo_id '
       'ON $memoImagesTable (memo_id)',
     );
+  }
+
+  /// 読書の予定のテーブル（v21で追加）
+  ///
+  /// くり返す予定は weekdays（例: '1,3,5'。1 = 月曜）、1回だけの予定は
+  /// scheduled_date に値が入る。本を削除しても、予定は本の指定なしで残す。
+  static Future<void> _createReadingSchedulesTable(Database db) async {
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS $readingSchedulesTable (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        book_id TEXT,
+        title TEXT NOT NULL,
+        notify_hour INTEGER NOT NULL,
+        notify_minute INTEGER NOT NULL,
+        weekdays TEXT,
+        scheduled_date INTEGER,
+        duration_minutes INTEGER,
+        is_enabled INTEGER NOT NULL DEFAULT 1,
+        created_at INTEGER NOT NULL,
+        FOREIGN KEY (book_id) REFERENCES $tableName (id) ON DELETE SET NULL
+      )
+    ''');
   }
 
   /// 列が無いときだけ追加する（途中まで更新された DB でも失敗しないように）
@@ -774,6 +802,42 @@ class DatabaseHelper {
     return await db.delete(readingLogsTable, where: 'id = ?', whereArgs: [id]);
   }
 
+  /// 全ての読書の予定を、時刻の早い順に取得
+  Future<List<Map<String, dynamic>>> queryAllReadingSchedules() async {
+    final db = await database;
+    return await db.query(
+      readingSchedulesTable,
+      orderBy: 'notify_hour ASC, notify_minute ASC, id ASC',
+    );
+  }
+
+  /// 読書の予定を挿入
+  Future<int> insertReadingSchedule(Map<String, dynamic> row) async {
+    final db = await database;
+    return await db.insert(readingSchedulesTable, row);
+  }
+
+  /// 読書の予定を更新（[row] にある列だけ）
+  Future<int> updateReadingSchedule(int id, Map<String, dynamic> row) async {
+    final db = await database;
+    return await db.update(
+      readingSchedulesTable,
+      row,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
+  /// 読書の予定を削除
+  Future<int> deleteReadingSchedule(int id) async {
+    final db = await database;
+    return await db.delete(
+      readingSchedulesTable,
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   /// 購入情報を挿入
   Future<int> insertPurchaseInfo(Map<String, dynamic> row) async {
     final db = await database;
@@ -955,6 +1019,7 @@ class DatabaseHelper {
     readingLogsTable,
     purchaseInfoTable,
     bookTagsTable,
+    readingSchedulesTable,
   ];
 
   /// バックアップ用に、全てのテーブルの全ての行を取得する
