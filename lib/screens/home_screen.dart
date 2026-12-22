@@ -19,6 +19,7 @@ import 'package:book_manager/utils/shelf_layout_display.dart';
 import 'package:book_manager/utils/tsundoku_stats.dart';
 import 'package:book_manager/widgets/book_card.dart';
 import 'package:book_manager/widgets/next_to_read.dart';
+import 'package:book_manager/widgets/shelf_grid_delegate.dart';
 import 'package:book_manager/widgets/shelf_items.dart';
 import 'package:book_manager/widgets/sort_button.dart';
 import 'package:book_manager/widgets/status_filter.dart';
@@ -377,11 +378,12 @@ class HomeScreen extends HookConsumerWidget {
         final isLarge = layout == ShelfLayout.largeGrid;
         final gridDelegate = isLarge
             // 大きく: スマホで2列。広いときは、カードが大きくなりすぎないよう列を増やす
-            ? const SliverGridDelegateWithMaxCrossAxisExtent(
+            ? const ShelfCardGridDelegate(
                 maxCrossAxisExtent: 220,
                 childAspectRatio: 0.65,
                 crossAxisSpacing: 12,
                 mainAxisSpacing: 12,
+                minMainAxisExtent: 244,
               )
             // 小さく: 幅に合わせて3列以上（スマホで3〜4列）
             : const SliverGridDelegateWithMaxCrossAxisExtent(
