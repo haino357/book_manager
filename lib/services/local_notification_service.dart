@@ -24,6 +24,14 @@ enum NotificationKind {
     maxCount: 24,
     channelId: 'stalled_book_reminder',
     channelName: AppStrings.stalledBookReminder,
+  ),
+
+  /// 読書スケジュール
+  readingSchedule(
+    idBase: 3000000,
+    maxCount: 32,
+    channelId: 'reading_schedule',
+    channelName: AppStrings.readingSchedule,
   );
 
   const NotificationKind({
@@ -48,6 +56,18 @@ enum NotificationKind {
   bool owns(int id) => id >= idBase && id < idBase + _idRange;
 }
 
+/// 通知のくり返し
+enum NotificationRepeat {
+  none,
+  daily(DateTimeComponents.time),
+  weekly(DateTimeComponents.dayOfWeekAndTime);
+
+  const NotificationRepeat([this.components]);
+
+  /// くり返しで合わせる日時の部分（くり返さなければ null）
+  final DateTimeComponents? components;
+}
+
 /// 予約する通知
 class ScheduledNotification {
   const ScheduledNotification({
@@ -55,7 +75,8 @@ class ScheduledNotification {
     required this.at,
     required this.title,
     required this.body,
-    required this.bookId,
+    this.bookId,
+    this.repeat = NotificationRepeat.none,
   });
 
   /// 1日に1件までの種類で使う [number]（予約し直したときに、同じ日の通知を置き換える）
@@ -69,8 +90,11 @@ class ScheduledNotification {
   final String title;
   final String body;
 
-  /// タップで開く本
-  final String bookId;
+  /// タップで開く本（null ならアプリを開くだけ）
+  final String? bookId;
+
+  /// くり返し（[at] は最初に知らせる日時）
+  final NotificationRepeat repeat;
 }
 
 /// 端末の通知とのやり取り（Android・iOS）。予約は全てここを通す
@@ -187,7 +211,8 @@ class LocalNotificationService {
     }
     for (final MapEntry(key: id, value: notification) in targets.entries) {
       // 順番を待つあいだに時刻を過ぎたもの（過ぎた時刻の予約は例外になる）
-      if (!notification.at.isAfter(DateTime.now())) {
+      if (notification.repeat == NotificationRepeat.none &&
+          !notification.at.isAfter(DateTime.now())) {
         continue;
       }
       await _plugin.zonedSchedule(
@@ -195,7 +220,9 @@ class LocalNotificationService {
         title: notification.title,
         body: notification.body,
         payload: notification.bookId,
-        // 端末の時刻から求めた瞬間を渡すので、タイムゾーンのデータは要らない
+        // 端末の時刻から求めた瞬間を渡すので、タイムゾーンのデータは要らない。
+        // くり返しは UTC の時刻でくり返すため、夏時間や別の国への移動でずれるが、
+        // アプリを開くと予約し直して端末の時刻に合う
         scheduledDate: tz.TZDateTime.from(notification.at, tz.UTC),
         notificationDetails: NotificationDetails(
           android: AndroidNotificationDetails(
@@ -208,6 +235,7 @@ class LocalNotificationService {
         ),
         // ぴったりの時刻でなくてよいので、特別な許可（正確なアラーム）の要らない方法にする
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: notification.repeat.components,
       );
     }
   }

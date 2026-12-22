@@ -7,6 +7,7 @@ import 'package:book_manager/providers/reading_reminder_provider.dart';
 import 'package:book_manager/providers/shelf_settings_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/providers/url_launcher_provider.dart';
+import 'package:book_manager/screens/reading_schedule_screen.dart';
 import 'package:book_manager/screens/tag_management_screen.dart';
 import 'package:book_manager/screens/tutorial_screen.dart';
 import 'package:book_manager/utils/app_environment.dart';
@@ -73,6 +74,19 @@ class SettingsScreen extends ConsumerWidget {
             if (ref.watch(localNotificationServiceProvider).isSupported) ...[
               const _SectionHeader(title: AppStrings.notificationSection),
               const NotificationSettingsTiles(),
+              ListTile(
+                leading: const Icon(Icons.event_note_outlined),
+                title: const Text(AppStrings.readingSchedule),
+                subtitle: const Text(AppStrings.readingScheduleDescription),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => unawaited(
+                  Navigator.of(context).push(
+                    MaterialPageRoute<void>(
+                      builder: (context) => const ReadingScheduleScreen(),
+                    ),
+                  ),
+                ),
+              ),
             ],
 
             // データセクション（端末移行用のバックアップ）

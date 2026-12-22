@@ -2,14 +2,17 @@ import 'dart:async';
 
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/reading_log.dart';
+import 'package:book_manager/models/reading_schedule.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/clock_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
 import 'package:book_manager/providers/reading_reminder_provider.dart';
+import 'package:book_manager/providers/reading_schedule_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/repositories/reading_log_repository.dart';
+import 'package:book_manager/repositories/reading_schedule_repository.dart';
 import 'package:book_manager/services/local_notification_service.dart';
 import 'package:book_manager/utils/reading_streak.dart';
 import 'package:book_manager/widgets/read_today.dart';
@@ -34,6 +37,9 @@ class _FakeNotificationService extends LocalNotificationService {
 
   /// 読みかけの本の通知の予約（呼ばれた順）
   final replacedStalled = <List<ScheduledNotification>>[];
+
+  /// 読書スケジュールの予約（呼ばれた順）
+  final replacedSchedules = <List<ScheduledNotification>>[];
   final taps = StreamController<String>.broadcast();
 
   @override
@@ -64,6 +70,7 @@ class _FakeNotificationService extends LocalNotificationService {
   ) async => switch (kind) {
     NotificationKind.readingReminder => replaced,
     NotificationKind.stalledBook => replacedStalled,
+    NotificationKind.readingSchedule => replacedSchedules,
   }.add(notifications);
 }
 
@@ -132,6 +139,12 @@ class _FakeReadingLogRepository extends ReadingLogRepository {
       calculateStreak(await getReadDates(), today: today!);
 }
 
+/// 予定が1つも無いリポジトリ
+class _FakeReadingScheduleRepository extends ReadingScheduleRepository {
+  @override
+  Future<List<ReadingSchedule>> getAll() async => const [];
+}
+
 void main() {
   late SharedPreferences preferences;
   late _FakeNotificationService service;
@@ -161,6 +174,9 @@ void main() {
             () => _FakeBooksNotifier(books ?? _reading),
           ),
           readingLogRepositoryProvider.overrideWithValue(logs),
+          readingScheduleRepositoryProvider.overrideWithValue(
+            _FakeReadingScheduleRepository(),
+          ),
           clockProvider.overrideWithValue(() => DateTime(2026, 12, 22, 12)),
           bookMemosProvider('new').overrideWith((ref) async => []),
           readingHistoriesProvider('new').overrideWith((ref) async => []),

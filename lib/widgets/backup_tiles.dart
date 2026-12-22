@@ -255,6 +255,7 @@ class _RestoreConfirmDialog extends StatelessWidget {
                 tags: backup.countOf(DatabaseHelper.tagsTable),
                 images: backup.countOf(DatabaseHelper.memoImagesTable),
                 covers: backup.coverImageCount,
+                schedules: backup.countOf(DatabaseHelper.readingSchedulesTable),
               ),
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),

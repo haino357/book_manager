@@ -5,6 +5,7 @@ import 'package:book_manager/providers/cover_image_provider.dart';
 import 'package:book_manager/providers/package_info_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
+import 'package:book_manager/providers/reading_schedule_provider.dart';
 import 'package:book_manager/providers/statistics_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/services/backup_service.dart';
@@ -78,6 +79,7 @@ class BackupController {
       ..invalidate(bookTagsProvider)
       ..invalidate(tagIdsByBookProvider)
       ..invalidate(monthlyReadingLogsProvider)
-      ..invalidate(readingStreakProvider);
+      ..invalidate(readingStreakProvider)
+      ..invalidate(readingSchedulesProvider);
   }
 }

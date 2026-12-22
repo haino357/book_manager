@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:book_manager/providers/clock_provider.dart';
 import 'package:book_manager/providers/reading_reminder_provider.dart';
+import 'package:book_manager/providers/reading_schedule_provider.dart';
 import 'package:book_manager/providers/stalled_book_reminder_provider.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
 import 'package:book_manager/services/local_notification_service.dart';
@@ -12,9 +13,10 @@ import 'package:material_ui/material_ui.dart';
 
 const _log = AppLogger('ReadingReminder');
 
-/// 毎日の読書通知と読みかけの本の通知の予約を最新に保ち、通知のタップで本の詳細画面を開く
+/// 通知（毎日の読書通知・読みかけの本の通知・読書スケジュール）の予約を最新に保ち、
+/// 通知のタップで本の詳細画面を開く
 ///
-/// 設定・本・読書記録が変わったとき、アプリを開いた・戻ってきたときに予約し直す。
+/// 設定・予定・本・読書記録が変わったとき、アプリを開いた・戻ってきたときに予約し直す。
 /// MaterialApp の builder で全体を包む（[navigatorKey] は MaterialApp に渡したもの）。
 class ReadingReminderListener extends HookConsumerWidget {
   const ReadingReminderListener({
@@ -53,6 +55,11 @@ class ReadingReminderListener extends HookConsumerWidget {
               ),
             ),
           ),
+        )
+        ..listen(
+          readingSchedulePlanProvider,
+          (previous, next) =>
+              _schedule(service, NotificationKind.readingSchedule, next),
         );
     }
 
@@ -62,6 +69,7 @@ class ReadingReminderListener extends HookConsumerWidget {
         ref
           ..invalidate(stalledBookReminderPlanProvider)
           ..invalidate(readingReminderPlanProvider)
+          ..invalidate(readingSchedulesProvider)
           ..invalidate(notificationPermissionProvider);
       }
     });

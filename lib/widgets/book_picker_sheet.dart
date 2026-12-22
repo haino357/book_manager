@@ -21,6 +21,7 @@ Future<BookPickResult?> showBookPickerSheet(
   required String actionLabel,
   required List<Book> books,
   Set<String?> disabledBookIds = const {},
+  String? initialBookId,
 }) {
   return showModalBottomSheet<BookPickResult>(
     context: context,
@@ -37,6 +38,7 @@ Future<BookPickResult?> showBookPickerSheet(
         actionLabel: actionLabel,
         books: books,
         disabledBookIds: disabledBookIds,
+        initialBookId: initialBookId,
         scrollController: scrollController,
       ),
     ),
@@ -51,6 +53,7 @@ class BookPickerSheet extends HookWidget {
     required this.actionLabel,
     required this.books,
     this.disabledBookIds = const {},
+    this.initialBookId,
     this.scrollController,
   });
 
@@ -60,6 +63,9 @@ class BookPickerSheet extends HookWidget {
 
   /// 選べない本の ID（null は「本を指定しない」。同じ日にすでに記録した本など）
   final Set<String?> disabledBookIds;
+
+  /// 初めに選んでおく本（null は「本を指定しない」）
+  final String? initialBookId;
   final ScrollController? scrollController;
 
   /// 並べるステータスと順番
@@ -73,7 +79,7 @@ class BookPickerSheet extends HookWidget {
   Widget build(BuildContext context) {
     // 選んだもの（null は何も選んでいない。中の bookId が null なら「本を指定しない」）
     final selection = useState<({String? bookId})?>(
-      disabledBookIds.contains(null) ? null : (bookId: null),
+      disabledBookIds.contains(initialBookId) ? null : (bookId: initialBookId),
     );
     bool isSelected(String? bookId) =>
         selection.value != null && selection.value!.bookId == bookId;
