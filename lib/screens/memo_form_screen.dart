@@ -6,6 +6,7 @@ import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/widgets/memo_image_editor.dart';
+import 'package:book_manager/widgets/readable_width.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -63,146 +64,148 @@ class MemoFormScreen extends HookConsumerWidget {
       ),
       body: Form(
         key: formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // メモタイプ選択
-            Text(
-              AppStrings.memoTypeLabel,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: MemoType.values.map((type) {
-                final isSelected = selectedType.value == type;
-                return ChoiceChip(
-                  label: Text('${type.icon} ${type.displayName}'),
-                  selected: isSelected,
-                  onSelected: (selected) {
-                    if (selected) {
-                      selectedType.value = type;
-                    }
-                  },
-                );
-              }).toList(),
-            ),
-            const SizedBox(height: 16),
-
-            // ページ番号（任意）
-            if (selectedType.value != MemoType.review)
-              TextFormField(
-                controller: pageController,
-                decoration: const InputDecoration(
-                  labelText: AppStrings.pageLabel,
-                  hintText: AppStrings.pageHint,
-                  border: OutlineInputBorder(),
-                ),
-                keyboardType: TextInputType.number,
-                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-                textInputAction: TextInputAction.next,
+        child: ReadableWidth(
+          builder: (context, margin) => ListView(
+            padding: margin + const EdgeInsets.all(16),
+            children: [
+              // メモタイプ選択
+              Text(
+                AppStrings.memoTypeLabel,
+                style: Theme.of(context).textTheme.titleMedium,
               ),
-            if (selectedType.value != MemoType.review)
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: MemoType.values.map((type) {
+                  final isSelected = selectedType.value == type;
+                  return ChoiceChip(
+                    label: Text('${type.icon} ${type.displayName}'),
+                    selected: isSelected,
+                    onSelected: (selected) {
+                      if (selected) {
+                        selectedType.value = type;
+                      }
+                    },
+                  );
+                }).toList(),
+              ),
               const SizedBox(height: 16),
 
-            // 章・セクション名（要約・引用の場合）
-            if (usesSection)
-              TextFormField(
-                controller: sectionController,
-                decoration: const InputDecoration(
-                  labelText: AppStrings.sectionLabel,
-                  hintText: AppStrings.sectionHint,
-                  border: OutlineInputBorder(),
+              // ページ番号（任意）
+              if (selectedType.value != MemoType.review)
+                TextFormField(
+                  controller: pageController,
+                  decoration: const InputDecoration(
+                    labelText: AppStrings.pageLabel,
+                    hintText: AppStrings.pageHint,
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  textInputAction: TextInputAction.next,
                 ),
-                textInputAction: TextInputAction.next,
-              ),
-            if (usesSection) const SizedBox(height: 16),
+              if (selectedType.value != MemoType.review)
+                const SizedBox(height: 16),
 
-            // メモ本文（必須）
-            TextFormField(
-              controller: contentController,
-              decoration: InputDecoration(
-                labelText: _contentLabel(selectedType.value),
-                hintText: _contentHint(selectedType.value),
-                border: const OutlineInputBorder(),
-              ),
-              maxLines: 5,
-              textInputAction: TextInputAction.newline,
-              validator: (value) {
-                // 写真を付けていれば、本文は空でもよい
-                if ((value == null || value.trim().isEmpty) &&
-                    images.value.isEmpty) {
-                  return AppStrings.contentOrImageRequired;
-                }
-                return null;
-              },
-            ),
-
-            // 自分のコメント（引用の場合のみ。引用文と分けて書く）
-            if (selectedType.value == MemoType.quote) ...[
-              const SizedBox(height: 16),
-              TextFormField(
-                controller: commentController,
-                decoration: const InputDecoration(
-                  labelText: AppStrings.memoCommentLabel,
-                  hintText: AppStrings.memoCommentHint,
-                  border: OutlineInputBorder(),
+              // 章・セクション名（要約・引用の場合）
+              if (usesSection)
+                TextFormField(
+                  controller: sectionController,
+                  decoration: const InputDecoration(
+                    labelText: AppStrings.sectionLabel,
+                    hintText: AppStrings.sectionHint,
+                    border: OutlineInputBorder(),
+                  ),
+                  textInputAction: TextInputAction.next,
                 ),
-                maxLines: 3,
+              if (usesSection) const SizedBox(height: 16),
+
+              // メモ本文（必須）
+              TextFormField(
+                controller: contentController,
+                decoration: InputDecoration(
+                  labelText: _contentLabel(selectedType.value),
+                  hintText: _contentHint(selectedType.value),
+                  border: const OutlineInputBorder(),
+                ),
+                maxLines: 5,
                 textInputAction: TextInputAction.newline,
-              ),
-            ],
-
-            // 完了チェック（action タイプの場合のみ）
-            if (selectedType.value == MemoType.action) ...[
-              const SizedBox(height: 16),
-              CheckboxListTile(
-                title: const Text(AppStrings.memoCompleted),
-                value: isCompleted.value,
-                onChanged: (value) {
-                  isCompleted.value = value ?? false;
+                validator: (value) {
+                  // 写真を付けていれば、本文は空でもよい
+                  if ((value == null || value.trim().isEmpty) &&
+                      images.value.isEmpty) {
+                    return AppStrings.contentOrImageRequired;
+                  }
+                  return null;
                 },
-                controlAffinity: ListTileControlAffinity.leading,
-                contentPadding: EdgeInsets.zero,
+              ),
+
+              // 自分のコメント（引用の場合のみ。引用文と分けて書く）
+              if (selectedType.value == MemoType.quote) ...[
+                const SizedBox(height: 16),
+                TextFormField(
+                  controller: commentController,
+                  decoration: const InputDecoration(
+                    labelText: AppStrings.memoCommentLabel,
+                    hintText: AppStrings.memoCommentHint,
+                    border: OutlineInputBorder(),
+                  ),
+                  maxLines: 3,
+                  textInputAction: TextInputAction.newline,
+                ),
+              ],
+
+              // 完了チェック（action タイプの場合のみ）
+              if (selectedType.value == MemoType.action) ...[
+                const SizedBox(height: 16),
+                CheckboxListTile(
+                  title: const Text(AppStrings.memoCompleted),
+                  value: isCompleted.value,
+                  onChanged: (value) {
+                    isCompleted.value = value ?? false;
+                  },
+                  controlAffinity: ListTileControlAffinity.leading,
+                  contentPadding: EdgeInsets.zero,
+                ),
+              ],
+              const SizedBox(height: 24),
+
+              // 写真（撮る・選ぶ・外す・並べ替える）
+              MemoImageEditor(
+                images: images.value,
+                onChanged: (value) => images.value = value,
+              ),
+              const SizedBox(height: 24),
+
+              // 保存ボタン
+              FilledButton.icon(
+                onPressed: isLoading.value
+                    ? null
+                    : () => _saveMemo(
+                        context,
+                        ref,
+                        formKey,
+                        selectedType.value,
+                        contentController.text,
+                        pageController.text,
+                        sectionController.text,
+                        commentController.text,
+                        isCompleted.value,
+                        images.value,
+                        isLoading,
+                      ),
+                icon: isLoading.value
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save),
+                label: Text(isEditing ? AppStrings.update : AppStrings.save),
               ),
             ],
-            const SizedBox(height: 24),
-
-            // 写真（撮る・選ぶ・外す・並べ替える）
-            MemoImageEditor(
-              images: images.value,
-              onChanged: (value) => images.value = value,
-            ),
-            const SizedBox(height: 24),
-
-            // 保存ボタン
-            FilledButton.icon(
-              onPressed: isLoading.value
-                  ? null
-                  : () => _saveMemo(
-                      context,
-                      ref,
-                      formKey,
-                      selectedType.value,
-                      contentController.text,
-                      pageController.text,
-                      sectionController.text,
-                      commentController.text,
-                      isCompleted.value,
-                      images.value,
-                      isLoading,
-                    ),
-              icon: isLoading.value
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save),
-              label: Text(isEditing ? AppStrings.update : AppStrings.save),
-            ),
-          ],
+          ),
         ),
       ),
     );

@@ -137,6 +137,7 @@ class AppStrings {
   static const todayPickAnother = '別の本';
   static const todayPickNoTsundoku = '積読の本がありません';
   static String startedReading(String title) => '「$title」を読み始めました';
+  static const selectBookToShowDetail = '本を選ぶと、ここに詳細が出ます';
   static const movedToTsundoku = '積読に移しました';
   static const reRead = 'もう一度読む';
   static const detailInfo = '詳細情報';

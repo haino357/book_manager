@@ -55,7 +55,7 @@ class _FakeBooksNotifier extends BooksNotifier {
 
 /// 設定画面の全項目が収まるよう、テスト画面を縦長にする
 void useTallSurface(WidgetTester tester) {
-  tester.view.physicalSize = const Size(800, 1800);
+  tester.view.physicalSize = const Size(500, 1800);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 }
@@ -66,10 +66,21 @@ MaterialApp _materialApp(WidgetTester tester) {
 }
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   setUp(() async {
     // 使い方は見終えた状態から始める（使い方のテストは別に用意する）
     SharedPreferences.setMockInitialValues({'tutorial_seen': true});
     _preferences = await SharedPreferences.getInstance();
+    // スマホの広さで動かす（広い画面は test/screens/adaptive_layout_test.dart で確かめる）
+    TestWidgetsFlutterBinding.instance.platformDispatcher.views.first
+      ..physicalSize = const Size(500, 800)
+      ..devicePixelRatio = 1;
+  });
+  tearDown(() {
+    TestWidgetsFlutterBinding.instance.platformDispatcher.views.first
+      ..resetPhysicalSize()
+      ..resetDevicePixelRatio();
   });
 
   group('使い方（チュートリアル）', () {

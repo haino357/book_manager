@@ -6,6 +6,7 @@ import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/tag_provider.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
 import 'package:book_manager/utils/app_logger.dart';
+import 'package:book_manager/widgets/readable_width.dart';
 import 'package:book_manager/widgets/series_tags_sheet.dart';
 import 'package:book_manager/widgets/shelf_items.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -57,28 +58,31 @@ class SeriesScreen extends ConsumerWidget {
               ),
             );
           }
-          return ListView(
-            padding: const EdgeInsets.only(bottom: 24),
-            children: [
-              _SeriesHeader(series: series),
-              const Divider(height: 1),
-              for (final book in series.books)
-                BookListTile(
-                  key: ValueKey(book.id),
-                  book: book,
-                  showVolume: true,
-                  onTap: () => unawaited(
-                    Navigator.of(context).push(
-                      MaterialPageRoute<void>(
-                        builder: (context) => BookDetailScreen(bookId: book.id),
+          return ReadableWidth(
+            builder: (context, margin) => ListView(
+              padding: margin + const EdgeInsets.only(bottom: 24),
+              children: [
+                _SeriesHeader(series: series),
+                const Divider(height: 1),
+                for (final book in series.books)
+                  BookListTile(
+                    key: ValueKey(book.id),
+                    book: book,
+                    showVolume: true,
+                    onTap: () => unawaited(
+                      Navigator.of(context).push(
+                        MaterialPageRoute<void>(
+                          builder: (context) =>
+                              BookDetailScreen(bookId: book.id),
+                        ),
                       ),
                     ),
+                    onFavoriteToggle: () => unawaited(
+                      ref.read(booksProvider.notifier).toggleFavorite(book),
+                    ),
                   ),
-                  onFavoriteToggle: () => unawaited(
-                    ref.read(booksProvider.notifier).toggleFavorite(book),
-                  ),
-                ),
-            ],
+              ],
+            ),
           );
         },
       ),

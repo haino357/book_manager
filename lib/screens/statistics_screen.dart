@@ -2,11 +2,13 @@ import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/statistics_provider.dart';
+import 'package:book_manager/utils/breakpoints.dart';
 import 'package:book_manager/utils/currency_formatter.dart';
 import 'package:book_manager/utils/reading_statistics.dart';
 import 'package:book_manager/utils/reading_status_color.dart';
 import 'package:book_manager/utils/stacked_height.dart';
 import 'package:book_manager/utils/tsundoku_stats.dart';
+import 'package:book_manager/widgets/readable_width.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -89,72 +91,110 @@ class StatisticsScreen extends ConsumerWidget {
         status: books.where((b) => b.status == status).length,
     };
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        // サマリーカード
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              children: [
-                Text(
-                  AppStrings.totalBooks,
-                  style: Theme.of(context).textTheme.titleMedium,
+    final cards = <Widget>[
+      // サマリーカード
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              Text(
+                AppStrings.totalBooks,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                AppStrings.bookCount(total),
+                style: Theme.of(context).textTheme.headlineLarge?.copyWith(
+                  fontWeight: FontWeight.bold,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  AppStrings.bookCount(total),
-                  style: Theme.of(context).textTheme.headlineLarge?.copyWith(
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).colorScheme.primary,
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 16),
-        // ステータス別内訳カード
-        Card(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
+      ),
+
+      // ステータス別内訳カード
+      Card(
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                AppStrings.statusBreakdown,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 16),
+              _StatusPieChart(counts: statusCounts, total: total),
+              const SizedBox(height: 16),
+              for (final status in ReadingStatus.values) ...[
+                _StatusRow(
+                  label: status.displayName,
+                  count: statusCounts[status]!,
+                  total: total,
+                  color: status.color,
+                ),
+                if (status != ReadingStatus.values.last)
+                  const SizedBox(height: 12),
+              ],
+            ],
+          ),
+        ),
+      ),
+
+      // 積読のまとめカード
+      const _TsundokuCard(),
+
+      // 読了冊数の推移カード
+      const _CompletionChartCard(),
+
+      // 積み上げた高さカード
+      _StackedHeightCard(
+        summary: StackedHeightSummary.of(books, now: DateTime.now()),
+      ),
+    ];
+
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // 広いときは左右2列に分ける（左: 冊数・内訳・高さ / 右: 積読・読了の推移）
+        if (constraints.maxWidth >= Breakpoints.twoPane) {
+          return SingleChildScrollView(
+            padding: const EdgeInsets.all(16),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  AppStrings.statusBreakdown,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 16),
-                _StatusPieChart(counts: statusCounts, total: total),
-                const SizedBox(height: 16),
-                for (final status in ReadingStatus.values) ...[
-                  _StatusRow(
-                    label: status.displayName,
-                    count: statusCounts[status]!,
-                    total: total,
-                    color: status.color,
-                  ),
-                  if (status != ReadingStatus.values.last)
-                    const SizedBox(height: 12),
-                ],
+                Expanded(child: _CardColumn([cards[0], cards[1], cards[4]])),
+                const SizedBox(width: 16),
+                Expanded(child: _CardColumn([cards[2], cards[3]])),
               ],
             ),
+          );
+        }
+        return ReadableWidth(
+          builder: (context, margin) => SingleChildScrollView(
+            padding: margin + const EdgeInsets.all(16),
+            child: _CardColumn(cards),
           ),
-        ),
-        const SizedBox(height: 16),
-        // 積読のまとめカード
-        const _TsundokuCard(),
-        const SizedBox(height: 16),
-        // 読了冊数の推移カード
-        const _CompletionChartCard(),
-        const SizedBox(height: 16),
-        // 積み上げた高さカード
-        _StackedHeightCard(
-          summary: StackedHeightSummary.of(books, now: DateTime.now()),
-        ),
-      ],
+        );
+      },
+    );
+  }
+}
+
+/// カードを間を空けて縦に並べる
+class _CardColumn extends StatelessWidget {
+  const _CardColumn(this.cards);
+
+  final List<Widget> cards;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 16,
+      children: cards,
     );
   }
 }

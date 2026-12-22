@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/providers/url_launcher_provider.dart';
 import 'package:book_manager/utils/app_logger.dart';
+import 'package:book_manager/utils/breakpoints.dart';
 import 'package:book_manager/utils/isbn_barcode.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -105,11 +106,18 @@ class BarcodeScannerScreen extends HookConsumerWidget {
             left: 24,
             right: 24,
             bottom: 48,
-            child: _ScanHint(
-              text: showNotIsbnHint.value
-                  ? AppStrings.scanNotIsbnHint
-                  : AppStrings.scanBarcodeHint,
-              emphasized: showNotIsbnHint.value,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: Breakpoints.readableWidth,
+                ),
+                child: _ScanHint(
+                  text: showNotIsbnHint.value
+                      ? AppStrings.scanNotIsbnHint
+                      : AppStrings.scanBarcodeHint,
+                  emphasized: showNotIsbnHint.value,
+                ),
+              ),
             ),
           ),
         ],

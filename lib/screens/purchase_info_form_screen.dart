@@ -4,6 +4,7 @@ import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/utils/app_logger.dart';
 import 'package:book_manager/widgets/purchase_info_fields.dart';
+import 'package:book_manager/widgets/readable_width.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
@@ -42,28 +43,31 @@ class PurchaseInfoFormScreen extends HookConsumerWidget {
       ),
       body: Form(
         key: formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            PurchaseInfoFields(
-              value: draft.value,
-              onChanged: (value) => draft.value = value,
-            ),
-            const SizedBox(height: 24),
-            FilledButton.icon(
-              onPressed: isLoading.value
-                  ? null
-                  : () => _save(context, ref, formKey, draft.value, isLoading),
-              icon: isLoading.value
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save),
-              label: Text(isEditing ? AppStrings.update : AppStrings.save),
-            ),
-          ],
+        child: ReadableWidth(
+          builder: (context, margin) => ListView(
+            padding: margin + const EdgeInsets.all(16),
+            children: [
+              PurchaseInfoFields(
+                value: draft.value,
+                onChanged: (value) => draft.value = value,
+              ),
+              const SizedBox(height: 24),
+              FilledButton.icon(
+                onPressed: isLoading.value
+                    ? null
+                    : () =>
+                          _save(context, ref, formKey, draft.value, isLoading),
+                icon: isLoading.value
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save),
+                label: Text(isEditing ? AppStrings.update : AppStrings.save),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -18,6 +18,7 @@ import 'package:book_manager/widgets/book_tags_section.dart';
 import 'package:book_manager/widgets/memo_image_thumbnail.dart';
 import 'package:book_manager/widgets/memo_quote_view.dart';
 import 'package:book_manager/widgets/purchase_info_section.dart';
+import 'package:book_manager/widgets/readable_width.dart';
 import 'package:book_manager/widgets/reading_progress.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:book_manager/widgets/text_edit_dialog.dart';
@@ -29,8 +30,15 @@ const _log = AppLogger('BookDetail');
 
 /// 本の詳細画面
 class BookDetailScreen extends ConsumerWidget {
-  const BookDetailScreen({super.key, required this.bookId});
+  const BookDetailScreen({
+    super.key,
+    required this.bookId,
+    this.isPane = false,
+  });
   final String bookId;
+
+  /// 本棚の横に並べて出しているか（本を削除しても画面を閉じない）
+  final bool isPane;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -113,153 +121,160 @@ class BookDetailScreen extends ConsumerWidget {
   }
 
   Widget _buildContent(BuildContext context, WidgetRef ref, Book book) {
-    return SingleChildScrollView(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // 表紙画像
-          _buildCoverImage(context, book),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // タイトル
-                Text(
-                  book.title,
-                  style: Theme.of(context).textTheme.headlineSmall
-                      ?.copyWith(fontWeight: FontWeight.bold),
-                ),
-                const SizedBox(height: 8),
-
-                // 著者
-                if (book.author.isNotEmpty)
+    return ReadableWidth(
+      builder: (context, margin) => SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            // 表紙画像
+            _buildCoverImage(context, book),
+            Padding(
+              padding: margin + const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // タイトル
                   Text(
-                    book.author,
-                    style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                      color: Theme.of(context).colorScheme.onSurfaceVariant,
-                    ),
+                    book.title,
+                    style: Theme.of(context).textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.bold),
                   ),
-                const SizedBox(height: 8),
+                  const SizedBox(height: 8),
 
-                // タグ
-                BookTagsSection(bookId: book.id),
-                const SizedBox(height: 8),
+                  // 著者
+                  if (book.author.isNotEmpty)
+                    Text(
+                      book.author,
+                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  const SizedBox(height: 8),
 
-                // 星評価（読了時のみ）
-                if (book.status == ReadingStatus.completed) ...[
+                  // タグ
+                  BookTagsSection(bookId: book.id),
+                  const SizedBox(height: 8),
+
+                  // 星評価（読了時のみ）
+                  if (book.status == ReadingStatus.completed) ...[
+                    Text(
+                      AppStrings.rating,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 8),
+                    StarRating(
+                      rating: book.rating,
+                      onChanged: (value) => _updateRating(ref, book, value),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
+
+                  // ステータス変更
                   Text(
-                    AppStrings.rating,
+                    AppStrings.readingStatus,
                     style: Theme.of(context).textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
-                  StarRating(
-                    rating: book.rating,
-                    onChanged: (value) => _updateRating(ref, book, value),
+                  SegmentedButton<ReadingStatus>(
+                    segments: ReadingStatus.values
+                        .map(
+                          (status) => ButtonSegment<ReadingStatus>(
+                            value: status,
+                            label: Text(status.displayName),
+                          ),
+                        )
+                        .toList(),
+                    selected: {book.status},
+                    onSelectionChanged:
+                        (Set<ReadingStatus> newSelection) async {
+                          await _updateStatus(ref, book.id, newSelection.first);
+                        },
                   ),
                   const SizedBox(height: 16),
-                ],
 
-                // ステータス変更
-                Text(
-                  AppStrings.readingStatus,
-                  style: Theme.of(context).textTheme.titleMedium,
-                ),
-                const SizedBox(height: 8),
-                SegmentedButton<ReadingStatus>(
-                  segments: ReadingStatus.values
-                      .map(
-                        (status) => ButtonSegment<ReadingStatus>(
-                          value: status,
-                          label: Text(status.displayName),
-                        ),
-                      )
-                      .toList(),
-                  selected: {book.status},
-                  onSelectionChanged: (Set<ReadingStatus> newSelection) async {
-                    await _updateStatus(ref, book.id, newSelection.first);
-                  },
-                ),
-                const SizedBox(height: 16),
-
-                // 読書の進み具合（読書中のみ）
-                if (book.status == ReadingStatus.reading) ...[
-                  ReadingProgressSection(
-                    book: book,
-                    onUpdatePage: () =>
-                        unawaited(_editCurrentPage(context, ref, book)),
-                  ),
-                  const SizedBox(height: 16),
-                ],
-
-                // 購入したボタン（未購入のときのみ。積読に移す）
-                if (book.status == ReadingStatus.wishlist)
-                  SizedBox(
-                    width: double.infinity,
-                    child: FilledButton.icon(
-                      onPressed: () => _markAsPurchased(context, ref, book),
-                      icon: const Icon(Icons.shopping_bag_outlined),
-                      label: const Text(AppStrings.markAsPurchased),
+                  // 読書の進み具合（読書中のみ）
+                  if (book.status == ReadingStatus.reading) ...[
+                    ReadingProgressSection(
+                      book: book,
+                      onUpdatePage: () =>
+                          unawaited(_editCurrentPage(context, ref, book)),
                     ),
-                  ),
+                    const SizedBox(height: 16),
+                  ],
 
-                // 次に読むボタン（未購入・積読のときのみ）
-                if (book.status.isNotStarted) ...[
+                  // 購入したボタン（未購入のときのみ。積読に移す）
                   if (book.status == ReadingStatus.wishlist)
-                    const SizedBox(height: 8),
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => unawaited(
-                        ref.read(booksProvider.notifier).toggleNextToRead(book),
-                      ),
-                      icon: Icon(
-                        book.isInNextToRead
-                            ? Icons.bookmark_remove_outlined
-                            : Icons.bookmark_add_outlined,
-                      ),
-                      label: Text(
-                        book.nextOrder == null
-                            ? AppStrings.addToNextToRead
-                            : AppStrings.removeFromNextToRead(book.nextOrder!),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () => _markAsPurchased(context, ref, book),
+                        icon: const Icon(Icons.shopping_bag_outlined),
+                        label: const Text(AppStrings.markAsPurchased),
                       ),
                     ),
-                  ),
+
+                  // 次に読むボタン（未購入・積読のときのみ）
+                  if (book.status.isNotStarted) ...[
+                    if (book.status == ReadingStatus.wishlist)
+                      const SizedBox(height: 8),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => unawaited(
+                          ref
+                              .read(booksProvider.notifier)
+                              .toggleNextToRead(book),
+                        ),
+                        icon: Icon(
+                          book.isInNextToRead
+                              ? Icons.bookmark_remove_outlined
+                              : Icons.bookmark_add_outlined,
+                        ),
+                        label: Text(
+                          book.nextOrder == null
+                              ? AppStrings.addToNextToRead
+                              : AppStrings.removeFromNextToRead(
+                                  book.nextOrder!,
+                                ),
+                        ),
+                      ),
+                    ),
+                  ],
+
+                  // もう一度読むボタン（completedステータス時のみ）
+                  if (book.status == ReadingStatus.completed)
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton.icon(
+                        onPressed: () => _showReReadDialog(context, ref, book),
+                        icon: const Icon(Icons.replay),
+                        label: const Text(AppStrings.reRead),
+                      ),
+                    ),
+                  const SizedBox(height: 24),
+
+                  // 詳細情報
+                  _buildInfoSection(context, ref, book),
+
+                  const SizedBox(height: 16),
+
+                  // 購入情報
+                  PurchaseInfoSection(bookId: book.id),
+
+                  const SizedBox(height: 16),
+
+                  // メモセクション
+                  _buildMemosSection(context, ref),
+
+                  const SizedBox(height: 16),
+
+                  // 読書履歴セクション
+                  _buildHistorySection(context, ref, book),
                 ],
-
-                // もう一度読むボタン（completedステータス時のみ）
-                if (book.status == ReadingStatus.completed)
-                  SizedBox(
-                    width: double.infinity,
-                    child: OutlinedButton.icon(
-                      onPressed: () => _showReReadDialog(context, ref, book),
-                      icon: const Icon(Icons.replay),
-                      label: const Text(AppStrings.reRead),
-                    ),
-                  ),
-                const SizedBox(height: 24),
-
-                // 詳細情報
-                _buildInfoSection(context, ref, book),
-
-                const SizedBox(height: 16),
-
-                // 購入情報
-                PurchaseInfoSection(bookId: book.id),
-
-                const SizedBox(height: 16),
-
-                // メモセクション
-                _buildMemosSection(context, ref),
-
-                const SizedBox(height: 16),
-
-                // 読書履歴セクション
-                _buildHistorySection(context, ref, book),
-              ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1112,10 +1127,13 @@ class BookDetailScreen extends ConsumerWidget {
     if (confirmed == true && context.mounted) {
       await ref.read(booksProvider.notifier).deleteBook(book.id);
       if (context.mounted) {
-        Navigator.of(context).pop();
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(const SnackBar(content: Text(AppStrings.bookDeleted)));
+        final messenger = ScaffoldMessenger.of(context);
+        if (!isPane) {
+          Navigator.of(context).pop();
+        }
+        messenger.showSnackBar(
+          const SnackBar(content: Text(AppStrings.bookDeleted)),
+        );
       }
     }
   }

@@ -5,8 +5,10 @@ import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
 import 'package:book_manager/repositories/reading_log_repository.dart';
 import 'package:book_manager/utils/app_logger.dart';
+import 'package:book_manager/utils/breakpoints.dart';
 import 'package:book_manager/widgets/book_cover_image.dart';
 import 'package:book_manager/widgets/book_picker_sheet.dart';
+import 'package:book_manager/widgets/readable_width.dart';
 import 'package:book_manager/widgets/reading_calendar.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
@@ -50,6 +52,28 @@ class ReadingCalendarScreen extends HookConsumerWidget {
       logsByDay.putIfAbsent(log.date, () => []).add(log);
     }
 
+    final calendar = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: ReadingCalendar(
+        month: focusedMonth.value,
+        today: todayDate,
+        selectedDay: selectedDay.value,
+        logCounts: {
+          for (final entry in logsByDay.entries) entry.key: entry.value.length,
+        },
+        onDaySelected: (day) => selectedDay.value = day,
+        onMonthChanged: (month) => focusedMonth.value = month,
+      ),
+    );
+    final records = [
+      _ReadingStatsSection(
+        month: focusedMonth.value,
+        readingDays: logsByDay.length,
+      ),
+      const SizedBox(height: 8),
+      _DayLogsSection(day: selectedDay.value),
+    ];
+
     return Scaffold(
       appBar: AppBar(
         title: const Text(AppStrings.readingCalendar),
@@ -62,32 +86,35 @@ class ReadingCalendarScreen extends HookConsumerWidget {
         icon: const Icon(Icons.edit_calendar),
         label: const Text(AppStrings.recordReading),
       ),
-      body: ListView(
-        // FABと最後の記録が重ならないよう下に余白を取る
-        padding: const EdgeInsets.only(bottom: 88),
-        children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: ReadingCalendar(
-              month: focusedMonth.value,
-              today: todayDate,
-              selectedDay: selectedDay.value,
-              logCounts: {
-                for (final entry in logsByDay.entries)
-                  entry.key: entry.value.length,
-              },
-              onDaySelected: (day) => selectedDay.value = day,
-              onMonthChanged: (month) => focusedMonth.value = month,
+      body: LayoutBuilder(
+        builder: (context, constraints) {
+          // FABと最後の記録が重ならないよう下に余白を取る
+          const padding = EdgeInsets.only(bottom: 88);
+          // 広いときは、左にカレンダー、右に日数と選んだ日の記録を並べる
+          if (constraints.maxWidth >= Breakpoints.twoPane) {
+            return SingleChildScrollView(
+              padding: padding,
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(child: calendar),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: records,
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }
+          return ReadableWidth(
+            builder: (context, margin) => ListView(
+              padding: margin + padding,
+              children: [calendar, const SizedBox(height: 8), ...records],
             ),
-          ),
-          const SizedBox(height: 8),
-          _ReadingStatsSection(
-            month: focusedMonth.value,
-            readingDays: logsByDay.length,
-          ),
-          const SizedBox(height: 8),
-          _DayLogsSection(day: selectedDay.value),
-        ],
+          );
+        },
       ),
     );
   }

@@ -2,7 +2,9 @@ import 'dart:async';
 
 import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
+import 'package:book_manager/utils/breakpoints.dart';
 import 'package:book_manager/utils/reading_status_color.dart';
+import 'package:book_manager/widgets/readable_width.dart';
 import 'package:flutter_hooks/flutter_hooks.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -108,22 +110,29 @@ class TutorialScreen extends HookWidget {
             _PageDots(count: tutorialPages.length, current: page.value),
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 24, 24, 16),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  style: FilledButton.styleFrom(
-                    minimumSize: const Size.fromHeight(52),
-                  ),
-                  onPressed: isLast
-                      ? onFinished
-                      : () => unawaited(
-                          controller.nextPage(
-                            duration: const Duration(milliseconds: 300),
-                            curve: Curves.easeOut,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(
+                  maxWidth: Breakpoints.readableWidth,
+                ),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size.fromHeight(52),
+                    ),
+                    onPressed: isLast
+                        ? onFinished
+                        : () => unawaited(
+                            controller.nextPage(
+                              duration: const Duration(milliseconds: 300),
+                              curve: Curves.easeOut,
+                            ),
                           ),
-                        ),
-                  child: Text(
-                    isLast ? AppStrings.tutorialStart : AppStrings.tutorialNext,
+                    child: Text(
+                      isLast
+                          ? AppStrings.tutorialStart
+                          : AppStrings.tutorialNext,
+                    ),
                   ),
                 ),
               ),
@@ -146,46 +155,49 @@ class _TutorialPageView extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colorScheme = theme.colorScheme;
-    return SingleChildScrollView(
-      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
-      child: Column(
-        children: [
-          const SizedBox(height: 24),
-          Container(
-            width: 140,
-            height: 140,
-            decoration: BoxDecoration(
-              color: colorScheme.primaryContainer,
-              shape: BoxShape.circle,
-            ),
-            child: Icon(
-              page.icon,
-              size: 72,
-              color: colorScheme.onPrimaryContainer,
-            ),
-          ),
-          const SizedBox(height: 40),
-          Text(
-            page.title,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            page.body,
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodyLarge?.copyWith(
-              color: colorScheme.onSurfaceVariant,
-              height: 1.6,
-            ),
-          ),
-          if (page.showStatuses) ...[
+    return ReadableWidth(
+      builder: (context, margin) => SingleChildScrollView(
+        padding:
+            margin + const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+        child: Column(
+          children: [
             const SizedBox(height: 24),
-            const _StatusFlow(),
+            Container(
+              width: 140,
+              height: 140,
+              decoration: BoxDecoration(
+                color: colorScheme.primaryContainer,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                page.icon,
+                size: 72,
+                color: colorScheme.onPrimaryContainer,
+              ),
+            ),
+            const SizedBox(height: 40),
+            Text(
+              page.title,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.headlineSmall?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              page.body,
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                color: colorScheme.onSurfaceVariant,
+                height: 1.6,
+              ),
+            ),
+            if (page.showStatuses) ...[
+              const SizedBox(height: 24),
+              const _StatusFlow(),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

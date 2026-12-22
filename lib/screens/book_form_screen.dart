@@ -14,6 +14,7 @@ import 'package:book_manager/widgets/cover_photo_field.dart';
 import 'package:book_manager/widgets/date_picker_field.dart';
 import 'package:book_manager/widgets/purchase_info_fields.dart';
 import 'package:book_manager/widgets/purchase_info_section.dart';
+import 'package:book_manager/widgets/readable_width.dart';
 import 'package:book_manager/widgets/reading_progress.dart';
 import 'package:book_manager/widgets/star_rating.dart';
 import 'package:book_manager/widgets/tag_selector.dart';
@@ -149,345 +150,347 @@ class BookFormScreen extends HookConsumerWidget {
       ),
       body: Form(
         key: formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // タイトル（必須）
-            TextFormField(
-              controller: titleController,
-              decoration: const InputDecoration(
-                labelText: AppStrings.titleLabel,
-                hintText: AppStrings.titleHint,
-                border: OutlineInputBorder(),
-              ),
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return AppStrings.titleRequired;
-                }
-                return null;
-              },
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: 16),
-
-            // 著者
-            TextFormField(
-              controller: authorController,
-              decoration: const InputDecoration(
-                labelText: AppStrings.authorLabel,
-                hintText: AppStrings.authorHint,
-                border: OutlineInputBorder(),
-              ),
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: 16),
-
-            // シリーズ名・巻数
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  flex: 3,
-                  child: TextFormField(
-                    controller: seriesTitleController,
-                    decoration: const InputDecoration(
-                      labelText: AppStrings.seriesTitleLabel,
-                      hintText: AppStrings.seriesTitleHint,
-                      hintMaxLines: 2,
-                      border: OutlineInputBorder(),
-                    ),
-                    textInputAction: TextInputAction.next,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: TextFormField(
-                    controller: volumeController,
-                    decoration: const InputDecoration(
-                      labelText: AppStrings.volumeNumberLabel,
-                      hintText: AppStrings.volumeNumberHint,
-                      suffixText: AppStrings.volumeSuffix,
-                      border: OutlineInputBorder(),
-                    ),
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    validator: _validateVolume,
-                    textInputAction: TextInputAction.next,
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 16),
-
-            // ISBN
-            TextFormField(
-              controller: isbnController,
-              decoration: const InputDecoration(
-                labelText: AppStrings.isbn,
-                hintText: AppStrings.isbnHint,
-                border: OutlineInputBorder(),
-              ),
-              keyboardType: TextInputType.text,
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: 16),
-
-            // 表紙画像URL
-            TextFormField(
-              controller: coverUrlController,
-              decoration: const InputDecoration(
-                labelText: AppStrings.coverUrlLabel,
-                hintText: AppStrings.coverUrlHint,
-                border: OutlineInputBorder(),
-              ),
-              keyboardType: TextInputType.url,
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: 16),
-
-            // 表紙の写真
-            CoverPhotoField(
-              photo: coverPhoto.value,
-              onChanged: (value) => coverPhoto.value = value,
-            ),
-            const SizedBox(height: 16),
-
-            // 価格
-            TextFormField(
-              controller: priceController,
-              decoration: const InputDecoration(
-                labelText: AppStrings.price,
-                hintText: AppStrings.priceHint,
-                prefixText: AppStrings.pricePrefix,
-                border: OutlineInputBorder(),
-              ),
-              keyboardType: TextInputType.number,
-              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
-              validator: (value) {
-                if (value == null || value.isEmpty) {
-                  return null;
-                }
-                if (int.tryParse(value) == null) {
-                  return AppStrings.priceTooLarge;
-                }
-                return null;
-              },
-              textInputAction: TextInputAction.next,
-            ),
-            const SizedBox(height: 16),
-
-            // 総ページ数
-            TextFormField(
-              controller: totalPagesController,
-              decoration: const InputDecoration(
-                labelText: AppStrings.totalPages,
-                hintText: AppStrings.totalPagesHint,
-                suffixText: AppStrings.pageSuffix,
-                border: OutlineInputBorder(),
-              ),
-              keyboardType: TextInputType.number,
-              inputFormatters: pageInputFormatters,
-              validator: validatePageInput,
-              textInputAction: TextInputAction.done,
-            ),
-            const SizedBox(height: 24),
-
-            // タグ
-            Text(
-              AppStrings.tags,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            TagSelector(
-              selectedTagIds: selectedTagIds,
-              onChanged: (value) => editedTagIds.value = value,
-            ),
-            const SizedBox(height: 24),
-
-            // ステータス選択
-            Text(
-              AppStrings.readingStatus,
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            SegmentedButton<ReadingStatus>(
-              segments: ReadingStatus.values
-                  .map(
-                    (status) => ButtonSegment<ReadingStatus>(
-                      value: status,
-                      label: Text(status.displayName),
-                    ),
-                  )
-                  .toList(),
-              selected: {selectedStatus.value},
-              onSelectionChanged: (Set<ReadingStatus> newSelection) {
-                final newStatus = newSelection.first;
-                selectedStatus.value = newStatus;
-
-                // ステータス変更時に日付をリセット
-                if (newStatus.isNotStarted) {
-                  startedAt.value = null;
-                  completedAt.value = null;
-                } else if (newStatus == ReadingStatus.reading) {
-                  completedAt.value = null;
-                  if (startedAt.value == null) {
-                    startedAt.value = DateTime.now();
-                  }
-                } else if (newStatus == ReadingStatus.completed) {
-                  if (startedAt.value == null) {
-                    startedAt.value = DateTime.now();
-                  }
-                  if (completedAt.value == null) {
-                    completedAt.value = DateTime.now();
-                  }
-                }
-              },
-            ),
-            const SizedBox(height: 16),
-
-            // 日付ピッカーフィールド
-            if (selectedStatus.value == ReadingStatus.reading ||
-                selectedStatus.value == ReadingStatus.completed)
-              DatePickerField(
-                label: AppStrings.startedDate,
-                date: startedAt.value,
-                onDateChanged: (date) => startedAt.value = date,
-              ),
-            if (selectedStatus.value == ReadingStatus.completed)
-              DatePickerField(
-                label: AppStrings.completedDate,
-                date: completedAt.value,
-                onDateChanged: (date) => completedAt.value = date,
-              ),
-
-            // 読んだページ（読書中のみ。読了なら総ページ数まで読んだことにする）
-            if (selectedStatus.value == ReadingStatus.reading) ...[
+        child: ReadableWidth(
+          builder: (context, margin) => ListView(
+            padding: margin + const EdgeInsets.all(16),
+            children: [
+              // タイトル（必須）
               TextFormField(
-                controller: currentPageController,
+                controller: titleController,
                 decoration: const InputDecoration(
-                  labelText: AppStrings.currentPage,
-                  hintText: AppStrings.currentPageHint,
+                  labelText: AppStrings.titleLabel,
+                  hintText: AppStrings.titleHint,
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return AppStrings.titleRequired;
+                  }
+                  return null;
+                },
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 16),
+
+              // 著者
+              TextFormField(
+                controller: authorController,
+                decoration: const InputDecoration(
+                  labelText: AppStrings.authorLabel,
+                  hintText: AppStrings.authorHint,
+                  border: OutlineInputBorder(),
+                ),
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 16),
+
+              // シリーズ名・巻数
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: TextFormField(
+                      controller: seriesTitleController,
+                      decoration: const InputDecoration(
+                        labelText: AppStrings.seriesTitleLabel,
+                        hintText: AppStrings.seriesTitleHint,
+                        hintMaxLines: 2,
+                        border: OutlineInputBorder(),
+                      ),
+                      textInputAction: TextInputAction.next,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: TextFormField(
+                      controller: volumeController,
+                      decoration: const InputDecoration(
+                        labelText: AppStrings.volumeNumberLabel,
+                        hintText: AppStrings.volumeNumberHint,
+                        suffixText: AppStrings.volumeSuffix,
+                        border: OutlineInputBorder(),
+                      ),
+                      keyboardType: const TextInputType.numberWithOptions(
+                        decimal: true,
+                      ),
+                      validator: _validateVolume,
+                      textInputAction: TextInputAction.next,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              // ISBN
+              TextFormField(
+                controller: isbnController,
+                decoration: const InputDecoration(
+                  labelText: AppStrings.isbn,
+                  hintText: AppStrings.isbnHint,
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.text,
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 16),
+
+              // 表紙画像URL
+              TextFormField(
+                controller: coverUrlController,
+                decoration: const InputDecoration(
+                  labelText: AppStrings.coverUrlLabel,
+                  hintText: AppStrings.coverUrlHint,
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.url,
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 16),
+
+              // 表紙の写真
+              CoverPhotoField(
+                photo: coverPhoto.value,
+                onChanged: (value) => coverPhoto.value = value,
+              ),
+              const SizedBox(height: 16),
+
+              // 価格
+              TextFormField(
+                controller: priceController,
+                decoration: const InputDecoration(
+                  labelText: AppStrings.price,
+                  hintText: AppStrings.priceHint,
+                  prefixText: AppStrings.pricePrefix,
+                  border: OutlineInputBorder(),
+                ),
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                validator: (value) {
+                  if (value == null || value.isEmpty) {
+                    return null;
+                  }
+                  if (int.tryParse(value) == null) {
+                    return AppStrings.priceTooLarge;
+                  }
+                  return null;
+                },
+                textInputAction: TextInputAction.next,
+              ),
+              const SizedBox(height: 16),
+
+              // 総ページ数
+              TextFormField(
+                controller: totalPagesController,
+                decoration: const InputDecoration(
+                  labelText: AppStrings.totalPages,
+                  hintText: AppStrings.totalPagesHint,
                   suffixText: AppStrings.pageSuffix,
                   border: OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.number,
                 inputFormatters: pageInputFormatters,
-                validator: (value) => validatePageInput(
-                  value,
-                  allowZero: true,
-                  max: parsePageInput(totalPagesController.text),
-                ),
+                validator: validatePageInput,
+                textInputAction: TextInputAction.done,
               ),
-              const SizedBox(height: 16),
-            ],
+              const SizedBox(height: 24),
 
-            // 星評価（読了時のみ）
-            if (selectedStatus.value == ReadingStatus.completed) ...[
+              // タグ
               Text(
-                AppStrings.rating,
+                AppStrings.tags,
                 style: Theme.of(context).textTheme.titleMedium,
               ),
               const SizedBox(height: 8),
-              StarRating(
-                rating: rating.value,
-                onChanged: (value) => rating.value = value,
+              TagSelector(
+                selectedTagIds: selectedTagIds,
+                onChanged: (value) => editedTagIds.value = value,
               ),
-            ],
-
-            const SizedBox(height: 16),
-
-            // 購入情報（編集時）。1冊に複数あるため、詳細画面と同じ一覧から
-            // 追加・修正・削除する（この画面の保存ボタンとは別にすぐ保存される）
-            if (isEditing) ...[
-              PurchaseInfoSection(bookId: book!.id),
               const SizedBox(height: 24),
-            ],
 
-            // 購入情報（登録時のみ。未購入の本には付けない）
-            if (!isEditing &&
-                selectedStatus.value != ReadingStatus.wishlist) ...[
-              SwitchListTile(
-                title: const Text(AppStrings.recordPurchaseInfoOnAdd),
-                value: recordPurchase.value,
-                contentPadding: EdgeInsets.zero,
-                onChanged: (value) {
-                  if (value) {
-                    // 支払額は本の価格、購入日は今日を初期値にする
-                    final now = DateTime.now();
-                    purchaseDraft.value = purchaseDraft.value.copyWith(
-                      price:
-                          purchaseDraft.value.price ??
-                          int.tryParse(priceController.text),
-                      purchasedAt:
-                          purchaseDraft.value.purchasedAt ??
-                          DateTime(now.year, now.month, now.day),
-                    );
+              // ステータス選択
+              Text(
+                AppStrings.readingStatus,
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              SegmentedButton<ReadingStatus>(
+                segments: ReadingStatus.values
+                    .map(
+                      (status) => ButtonSegment<ReadingStatus>(
+                        value: status,
+                        label: Text(status.displayName),
+                      ),
+                    )
+                    .toList(),
+                selected: {selectedStatus.value},
+                onSelectionChanged: (Set<ReadingStatus> newSelection) {
+                  final newStatus = newSelection.first;
+                  selectedStatus.value = newStatus;
+
+                  // ステータス変更時に日付をリセット
+                  if (newStatus.isNotStarted) {
+                    startedAt.value = null;
+                    completedAt.value = null;
+                  } else if (newStatus == ReadingStatus.reading) {
+                    completedAt.value = null;
+                    if (startedAt.value == null) {
+                      startedAt.value = DateTime.now();
+                    }
+                  } else if (newStatus == ReadingStatus.completed) {
+                    if (startedAt.value == null) {
+                      startedAt.value = DateTime.now();
+                    }
+                    if (completedAt.value == null) {
+                      completedAt.value = DateTime.now();
+                    }
                   }
-                  recordPurchase.value = value;
                 },
               ),
-              if (recordPurchase.value) ...[
+              const SizedBox(height: 16),
+
+              // 日付ピッカーフィールド
+              if (selectedStatus.value == ReadingStatus.reading ||
+                  selectedStatus.value == ReadingStatus.completed)
+                DatePickerField(
+                  label: AppStrings.startedDate,
+                  date: startedAt.value,
+                  onDateChanged: (date) => startedAt.value = date,
+                ),
+              if (selectedStatus.value == ReadingStatus.completed)
+                DatePickerField(
+                  label: AppStrings.completedDate,
+                  date: completedAt.value,
+                  onDateChanged: (date) => completedAt.value = date,
+                ),
+
+              // 読んだページ（読書中のみ。読了なら総ページ数まで読んだことにする）
+              if (selectedStatus.value == ReadingStatus.reading) ...[
+                TextFormField(
+                  controller: currentPageController,
+                  decoration: const InputDecoration(
+                    labelText: AppStrings.currentPage,
+                    hintText: AppStrings.currentPageHint,
+                    suffixText: AppStrings.pageSuffix,
+                    border: OutlineInputBorder(),
+                  ),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: pageInputFormatters,
+                  validator: (value) => validatePageInput(
+                    value,
+                    allowZero: true,
+                    max: parsePageInput(totalPagesController.text),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+
+              // 星評価（読了時のみ）
+              if (selectedStatus.value == ReadingStatus.completed) ...[
+                Text(
+                  AppStrings.rating,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
                 const SizedBox(height: 8),
-                PurchaseInfoFields(
-                  value: purchaseDraft.value,
-                  onChanged: (value) => purchaseDraft.value = value,
+                StarRating(
+                  rating: rating.value,
+                  onChanged: (value) => rating.value = value,
                 ),
               ],
-              const SizedBox(height: 24),
-            ],
 
-            // 表紙プレビュー（表紙の写真があれば、写真の見本を上の欄に出す）
-            if (coverPhoto.value == null &&
-                coverUrlController.text.isNotEmpty) ...[
-              Text(
-                AppStrings.coverPreview,
-                style: Theme.of(context).textTheme.titleMedium,
+              const SizedBox(height: 16),
+
+              // 購入情報（編集時）。1冊に複数あるため、詳細画面と同じ一覧から
+              // 追加・修正・削除する（この画面の保存ボタンとは別にすぐ保存される）
+              if (isEditing) ...[
+                PurchaseInfoSection(bookId: book!.id),
+                const SizedBox(height: 24),
+              ],
+
+              // 購入情報（登録時のみ。未購入の本には付けない）
+              if (!isEditing &&
+                  selectedStatus.value != ReadingStatus.wishlist) ...[
+                SwitchListTile(
+                  title: const Text(AppStrings.recordPurchaseInfoOnAdd),
+                  value: recordPurchase.value,
+                  contentPadding: EdgeInsets.zero,
+                  onChanged: (value) {
+                    if (value) {
+                      // 支払額は本の価格、購入日は今日を初期値にする
+                      final now = DateTime.now();
+                      purchaseDraft.value = purchaseDraft.value.copyWith(
+                        price:
+                            purchaseDraft.value.price ??
+                            int.tryParse(priceController.text),
+                        purchasedAt:
+                            purchaseDraft.value.purchasedAt ??
+                            DateTime(now.year, now.month, now.day),
+                      );
+                    }
+                    recordPurchase.value = value;
+                  },
+                ),
+                if (recordPurchase.value) ...[
+                  const SizedBox(height: 8),
+                  PurchaseInfoFields(
+                    value: purchaseDraft.value,
+                    onChanged: (value) => purchaseDraft.value = value,
+                  ),
+                ],
+                const SizedBox(height: 24),
+              ],
+
+              // 表紙プレビュー（表紙の写真があれば、写真の見本を上の欄に出す）
+              if (coverPhoto.value == null &&
+                  coverUrlController.text.isNotEmpty) ...[
+                Text(
+                  AppStrings.coverPreview,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+                const SizedBox(height: 8),
+                _CoverPreview(url: coverUrlController.text),
+                const SizedBox(height: 24),
+              ],
+
+              // 保存ボタン
+              FilledButton.icon(
+                onPressed: isLoading.value
+                    ? null
+                    : () => _saveBook(
+                        context,
+                        ref,
+                        formKey,
+                        titleController.text,
+                        authorController.text,
+                        isbnController.text,
+                        coverUrlController.text,
+                        coverPhoto.value,
+                        priceController.text,
+                        totalPagesController.text,
+                        currentPageController.text,
+                        seriesTitleController.text,
+                        volumeController.text,
+                        selectedStatus.value,
+                        startedAt.value,
+                        completedAt.value,
+                        rating.value,
+                        recordPurchase.value &&
+                                selectedStatus.value != ReadingStatus.wishlist
+                            ? purchaseDraft.value
+                            : null,
+                        editedTagIds.value,
+                        isLoading,
+                      ),
+                icon: isLoading.value
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.save),
+                label: Text(isEditing ? AppStrings.update : AppStrings.save),
               ),
-              const SizedBox(height: 8),
-              _CoverPreview(url: coverUrlController.text),
-              const SizedBox(height: 24),
             ],
-
-            // 保存ボタン
-            FilledButton.icon(
-              onPressed: isLoading.value
-                  ? null
-                  : () => _saveBook(
-                      context,
-                      ref,
-                      formKey,
-                      titleController.text,
-                      authorController.text,
-                      isbnController.text,
-                      coverUrlController.text,
-                      coverPhoto.value,
-                      priceController.text,
-                      totalPagesController.text,
-                      currentPageController.text,
-                      seriesTitleController.text,
-                      volumeController.text,
-                      selectedStatus.value,
-                      startedAt.value,
-                      completedAt.value,
-                      rating.value,
-                      recordPurchase.value &&
-                              selectedStatus.value != ReadingStatus.wishlist
-                          ? purchaseDraft.value
-                          : null,
-                      editedTagIds.value,
-                      isLoading,
-                    ),
-              icon: isLoading.value
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.save),
-              label: Text(isEditing ? AppStrings.update : AppStrings.save),
-            ),
-          ],
+          ),
         ),
       ),
     );

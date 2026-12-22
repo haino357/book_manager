@@ -6,6 +6,7 @@ import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/utils/today_pick.dart';
 import 'package:book_manager/widgets/book_cover_image.dart';
 import 'package:book_manager/widgets/next_to_read.dart';
+import 'package:book_manager/widgets/readable_width.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -64,40 +65,45 @@ class NextToReadScreen extends ConsumerWidget {
                 ),
               ),
             )
-          : Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Text(
-                    AppStrings.nextToReadReorderHint,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
+          : ReadableWidth(
+              builder: (context, margin) => Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: margin + const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Text(
+                      AppStrings.nextToReadReorderHint,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
-                ),
-                Expanded(
-                  child: ReorderableListView.builder(
-                    padding: const EdgeInsets.only(bottom: 24),
-                    itemCount: books.length,
-                    // newIndex は、動かした本を取り除いたあとの位置
-                    onReorderItem: (oldIndex, newIndex) {
-                      final reordered = [...books];
-                      reordered.insert(newIndex, reordered.removeAt(oldIndex));
-                      unawaited(
-                        ref
-                            .read(booksProvider.notifier)
-                            .reorderNextToRead(reordered),
-                      );
-                    },
-                    itemBuilder: (context, index) => _NextToReadTile(
-                      key: ValueKey(books[index].id),
-                      book: books[index],
-                      order: index + 1,
+                  Expanded(
+                    child: ReorderableListView.builder(
+                      padding: margin + const EdgeInsets.only(bottom: 24),
+                      itemCount: books.length,
+                      // newIndex は、動かした本を取り除いたあとの位置
+                      onReorderItem: (oldIndex, newIndex) {
+                        final reordered = [...books];
+                        reordered.insert(
+                          newIndex,
+                          reordered.removeAt(oldIndex),
+                        );
+                        unawaited(
+                          ref
+                              .read(booksProvider.notifier)
+                              .reorderNextToRead(reordered),
+                        );
+                      },
+                      itemBuilder: (context, index) => _NextToReadTile(
+                        key: ValueKey(books[index].id),
+                        book: books[index],
+                        order: index + 1,
+                      ),
                     ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
     );
   }
