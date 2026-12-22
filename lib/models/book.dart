@@ -70,6 +70,7 @@ class Book {
     required this.id,
     required this.title,
     required this.author,
+    this.publisher,
     this.isbn,
     this.coverUrl,
     this.coverImage,
@@ -113,6 +114,7 @@ class Book {
       id: map['id'] as String,
       title: map['title'] as String,
       author: map['author'] as String? ?? '',
+      publisher: map['publisher'] as String?,
       isbn: map['isbn'] as String?,
       coverUrl: map['cover_url'] as String?,
       coverImage: map['cover_image'] as String?,
@@ -148,6 +150,9 @@ class Book {
   final String id;
   final String title;
   final String author;
+
+  /// 出版社（未入力はnull）
+  final String? publisher;
   final String? isbn;
   final String? coverUrl;
 
@@ -231,6 +236,7 @@ class Book {
       'id': id,
       'title': title,
       'author': author,
+      'publisher': publisher,
       'isbn': isbn,
       'cover_url': coverUrl,
       'cover_image': coverImage,
@@ -253,13 +259,14 @@ class Book {
 
   /// コピーを作成（一部のフィールドを変更）
   ///
-  /// nullableフィールド（isbn, coverUrl, coverImage, memo, startedAt, completedAt, rating, price,
-  /// totalPages, currentPage, seriesTitle, volumeNumber, nextOrder）は明示的にnullを渡すことで
-  /// 値をクリアできます。引数を省略した場合は既存の値が維持されます。
+  /// nullableフィールド（publisher, isbn, coverUrl, coverImage, memo, startedAt, completedAt, rating,
+  /// price, totalPages, currentPage, seriesTitle, volumeNumber, nextOrder）は明示的にnullを
+  /// 渡すことで値をクリアできます。引数を省略した場合は既存の値が維持されます。
   Book copyWith({
     String? id,
     String? title,
     String? author,
+    Object? publisher = _sentinel,
     Object? isbn = _sentinel,
     Object? coverUrl = _sentinel,
     Object? coverImage = _sentinel,
@@ -282,6 +289,7 @@ class Book {
       id: id ?? this.id,
       title: title ?? this.title,
       author: author ?? this.author,
+      publisher: publisher == _sentinel ? this.publisher : publisher as String?,
       isbn: isbn == _sentinel ? this.isbn : isbn as String?,
       coverUrl: coverUrl == _sentinel ? this.coverUrl : coverUrl as String?,
       coverImage: coverImage == _sentinel
@@ -327,6 +335,7 @@ class Book {
         other.id == id &&
         other.title == title &&
         other.author == author &&
+        other.publisher == publisher &&
         other.isbn == isbn &&
         other.coverUrl == coverUrl &&
         other.coverImage == coverImage &&
@@ -347,10 +356,11 @@ class Book {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     title,
     author,
+    publisher,
     isbn,
     coverUrl,
     coverImage,
@@ -368,5 +378,5 @@ class Book {
     volumeNumber,
     nextOrder,
     updatedAt,
-  );
+  ]);
 }

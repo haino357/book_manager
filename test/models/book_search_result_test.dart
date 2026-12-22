@@ -9,6 +9,22 @@ Map<String, dynamic> _json({Map<String, dynamic>? saleInfo}) {
 }
 
 void main() {
+  group('BookSearchResult.publisher', () {
+    BookSearchResult parse(String? publisher) =>
+        BookSearchResult.fromGoogleBooksJson({
+          'volumeInfo': {'title': 'こころ', 'publisher': ?publisher},
+        });
+
+    test('出版社があれば取り込む', () {
+      expect(parse(' 岩波書店 ').publisher, '岩波書店');
+    });
+
+    test('無い・空白だけのときは未入力', () {
+      expect(parse(null).publisher, isNull);
+      expect(parse(' ').publisher, isNull);
+    });
+  });
+
   group('BookSearchResult.price', () {
     test('円の定価があれば価格として取り込む', () {
       final result = BookSearchResult.fromGoogleBooksJson(

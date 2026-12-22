@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 Book _book(
   String title, {
   String author = '',
+  String? publisher,
   int day = 1,
   int? rating,
   DateTime? completedAt,
@@ -13,6 +14,7 @@ Book _book(
     id: title,
     title: title,
     author: author,
+    publisher: publisher,
     status: ReadingStatus.tsundoku,
     createdAt: DateTime(2026, 1, day),
     rating: rating,
@@ -85,6 +87,59 @@ void main() {
     );
   });
 
+  test('著者順: 共著の本は筆頭著者で並べ、同じ筆頭著者なら登録日の新しい順', () {
+    final coauthored = [
+      _book('B単独', author: 'B', day: 9),
+      _book('A単独', author: 'A'),
+      _book('A共著', author: 'A, B', day: 3),
+      _book('A共著・読点', author: 'A、C', day: 2),
+      _book('A共著・スラッシュ', author: 'A/D', day: 4),
+      _book('著者なし', day: 10),
+    ];
+    expect(_titles(BookSort.of(BookSortField.author), coauthored), [
+      'A共著・スラッシュ',
+      'A共著',
+      'A共著・読点',
+      'A単独',
+      'B単独',
+      '著者なし',
+    ]);
+  });
+
+  group('出版社順', () {
+    final published = [
+      _book('空白だけ', publisher: ' ', day: 8),
+      _book('未入力', day: 9),
+      _book('い', author: 'さとう', publisher: 'しんちょう'),
+      _book('著者なし', publisher: 'しんちょう', day: 7),
+      _book('う', author: 'あおき, わだ', publisher: 'シンチョウ', day: 2),
+      _book('あ', author: 'あおき', publisher: 'しんちょう'),
+      _book('岩波の本', author: 'わだ', publisher: 'いわなみ'),
+    ];
+
+    test('昇順。同じ出版社の中は筆頭著者 → タイトル、出版社が空の本は最後', () {
+      expect(_titles(BookSort.of(BookSortField.publisher), published), [
+        '岩波の本',
+        'あ',
+        'う',
+        'い',
+        '著者なし',
+        '未入力',
+        '空白だけ',
+      ]);
+    });
+
+    test('降順でも、同じ出版社の中の順と、出版社が空の本が最後なのは同じ', () {
+      expect(
+        _titles(
+          const BookSort(field: BookSortField.publisher, ascending: false),
+          published,
+        ),
+        ['あ', 'う', 'い', '著者なし', '岩波の本', '未入力', '空白だけ'],
+      );
+    });
+  });
+
   test('評価順: 高い順が最初。同じ評価は登録日の新しい順、評価なしは最後', () {
     expect(_titles(BookSort.of(BookSortField.rating), books), [
       'a',
@@ -119,6 +174,7 @@ void main() {
   test('基準ごとの最初の向き', () {
     expect(BookSortField.title.defaultAscending, isTrue);
     expect(BookSortField.author.defaultAscending, isTrue);
+    expect(BookSortField.publisher.defaultAscending, isTrue);
     expect(BookSortField.createdAt.defaultAscending, isFalse);
     expect(BookSortField.rating.defaultAscending, isFalse);
     expect(BookSortField.completedAt.defaultAscending, isFalse);

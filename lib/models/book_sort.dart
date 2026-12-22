@@ -1,4 +1,5 @@
 import 'package:book_manager/models/book.dart';
+import 'package:book_manager/utils/first_author.dart';
 
 /// 本棚の並び替えの基準
 enum BookSortField {
@@ -8,8 +9,11 @@ enum BookSortField {
   /// タイトル
   title,
 
-  /// 著者
+  /// 著者（共著の本は筆頭著者だけを見る）
   author,
+
+  /// 出版社
+  publisher,
 
   /// 評価
   rating,
@@ -22,7 +26,9 @@ enum BookSortField {
 
   /// この基準を選んだときの、最初の向き（日付・評価は新しい・高い順、文字は昇順）
   bool get defaultAscending => switch (this) {
-    BookSortField.title || BookSortField.author => true,
+    BookSortField.title ||
+    BookSortField.author ||
+    BookSortField.publisher => true,
     BookSortField.createdAt ||
     BookSortField.rating ||
     BookSortField.completedAt ||
@@ -50,8 +56,9 @@ class BookSort {
 
   /// 並び替えた新しいリストを返す
   ///
-  /// 値が無い本（著者が空・評価なし・読了日なし）は、向きに関係なく最後に置く。
-  /// 同じ値の本は、登録日の新しい順に並べる。
+  /// 値が無い本（著者・出版社が空、評価なし・読了日なし）は、向きに関係なく最後に置く。
+  /// 同じ値の本は、登録日の新しい順に並べる。出版社が同じ本は、その前に
+  /// 筆頭著者 → タイトルの昇順で並べる（向きに関係なく、同じ著者の本がまとまるように）。
   List<Book> apply(List<Book> books) {
     final sorted = [...books];
     sorted.sort((a, b) {
@@ -68,17 +75,48 @@ class BookSort {
         final compared = aKey.compareTo(bKey);
         result = ascending ? compared : -compared;
       }
-      return result != 0 ? result : b.createdAt.compareTo(a.createdAt);
+      if (result != 0) {
+        return result;
+      }
+      if (field == BookSortField.publisher) {
+        final compared = _compareAuthorAndTitle(a, b);
+        if (compared != 0) {
+          return compared;
+        }
+      }
+      return b.createdAt.compareTo(a.createdAt);
     });
     return sorted;
+  }
+
+  /// 筆頭著者 → タイトルの昇順でくらべる（著者が空の本は後ろ）
+  static int _compareAuthorAndTitle(Book a, Book b) {
+    final aAuthor = _textKey(firstAuthor(a.author));
+    final bAuthor = _textKey(firstAuthor(b.author));
+    if (aAuthor != bAuthor) {
+      if (aAuthor == null) {
+        return 1;
+      }
+      if (bAuthor == null) {
+        return -1;
+      }
+      return aAuthor.compareTo(bAuthor);
+    }
+    return sortKey(a.title).compareTo(sortKey(b.title));
+  }
+
+  /// 文字の項目のキー（空なら null）
+  static String? _textKey(String value) {
+    final key = sortKey(value);
+    return key.isEmpty ? null : key;
   }
 
   Comparable<Object>? _key(Book book) {
     return switch (field) {
       BookSortField.createdAt => book.createdAt,
       BookSortField.title => sortKey(book.title),
-      BookSortField.author =>
-        book.author.trim().isEmpty ? null : sortKey(book.author),
+      BookSortField.author => _textKey(firstAuthor(book.author)),
+      BookSortField.publisher => _textKey(book.publisher ?? ''),
       BookSortField.rating => book.rating,
       BookSortField.completedAt => book.completedAt,
       BookSortField.updatedAt => book.updatedAt,

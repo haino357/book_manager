@@ -24,6 +24,7 @@ class _FakeBooksNotifier extends BooksNotifier {
       <
         ({
           String title,
+          String? publisher,
           ReadingStatus status,
           int? price,
           int? totalPages,
@@ -50,6 +51,7 @@ class _FakeBooksNotifier extends BooksNotifier {
   Future<Book> addBook({
     required String title,
     required String author,
+    String? publisher,
     String? isbn,
     String? coverUrl,
     String? coverImage,
@@ -66,6 +68,7 @@ class _FakeBooksNotifier extends BooksNotifier {
     coverImages.add(coverImage);
     added.add((
       title: title,
+      publisher: publisher,
       status: status,
       price: price,
       totalPages: totalPages,
@@ -136,6 +139,7 @@ class FakePurchaseInfoRepository extends PurchaseInfoRepository {
 const _kokoro = BookSearchResult(
   title: 'こころ',
   authors: '夏目漱石',
+  publisher: '岩波書店',
   price: 1980,
   pageCount: 326,
 );
@@ -467,6 +471,66 @@ void main() {
       expect(find.text('購入情報'), findsOneWidget);
       expect(find.text('電子書籍（Kindle）'), findsOneWidget);
       expect(find.byTooltip('購入情報を追加'), findsOneWidget);
+    });
+  });
+
+  group('出版社', () {
+    Finder publisherField() => find.widgetWithText(TextFormField, '出版社');
+
+    testWidgets('入力した出版社で登録する（前後の空白は除く）', (WidgetTester tester) async {
+      await pumpForm(tester);
+      await tester.enterText(find.widgetWithText(TextFormField, 'タイトル *'), '本');
+      await tester.enterText(publisherField(), ' 新潮社 ');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      expect(booksNotifier.added.single.publisher, '新潮社');
+    });
+
+    testWidgets('空のままでも登録できる', (WidgetTester tester) async {
+      await pumpForm(tester);
+      await tester.enterText(find.widgetWithText(TextFormField, 'タイトル *'), '本');
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      expect(booksNotifier.added.single.publisher, isNull);
+    });
+
+    testWidgets('書籍検索で選んだ本の出版社が入る', (WidgetTester tester) async {
+      await pumpForm(tester);
+      await tester.tap(find.byTooltip('書籍を検索'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('こころ'));
+      await tester.pumpAndSettle();
+
+      expect(
+        find.descendant(of: publisherField(), matching: find.text('岩波書店')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('編集では今の出版社が入っていて、空にすると消える', (WidgetTester tester) async {
+      await pumpForm(
+        tester,
+        book: Book(
+          id: 'x',
+          title: 'こころ',
+          author: '',
+          publisher: '岩波書店',
+          status: ReadingStatus.tsundoku,
+          createdAt: DateTime(2026),
+        ),
+      );
+      expect(
+        find.descendant(of: publisherField(), matching: find.text('岩波書店')),
+        findsOneWidget,
+      );
+
+      await tester.enterText(publisherField(), '');
+      await tester.tap(find.text('更新'));
+      await tester.pumpAndSettle();
+
+      expect(booksNotifier.updated.single.publisher, isNull);
     });
   });
 

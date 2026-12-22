@@ -41,6 +41,7 @@ class BookRepository {
   Future<Book> addBook({
     required String title,
     required String author,
+    String? publisher,
     String? isbn,
     String? coverUrl,
     String? coverImage,
@@ -70,6 +71,7 @@ class BookRepository {
       id: _uuid.v4(),
       title: title,
       author: author,
+      publisher: publisher,
       isbn: isbn,
       coverUrl: coverUrl,
       coverImage: coverImage,

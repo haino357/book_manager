@@ -14,7 +14,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 19;
+  static const _databaseVersion = 20;
 
   /// 現在のスキーマバージョン（バックアップに記録し、読み込めるかの判定にも使う）
   static const databaseVersion = _databaseVersion;
@@ -60,6 +60,7 @@ class DatabaseHelper {
         id TEXT PRIMARY KEY,
         title TEXT NOT NULL,
         author TEXT,
+        publisher TEXT,
         isbn TEXT,
         cover_url TEXT,
         cover_image TEXT,
@@ -311,6 +312,10 @@ class DatabaseHelper {
     if (oldVersion < 19) {
       // 「次に読む」の順番（1 から。リストに入っていなければ NULL）
       await _addColumnIfMissing(db, tableName, 'next_order', 'INTEGER');
+    }
+    if (oldVersion < 20) {
+      // 出版社（今ある本は空のまま。詳細・編集画面で入れられる）
+      await _addColumnIfMissing(db, tableName, 'publisher', 'TEXT');
     }
   }
 

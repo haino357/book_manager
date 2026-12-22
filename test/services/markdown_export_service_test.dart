@@ -21,6 +21,7 @@ Map<String, List<Map<String, Object?>>> _tables() {
         'id': 'a',
         'title': 'こころ',
         'author': '夏目漱石',
+        'publisher': '岩波書店',
         'isbn': '9784003101018',
         'status': ReadingStatus.reading.value,
         'created_at': _ms(2026, 1, 15),
@@ -369,6 +370,7 @@ void main() {
 
       final sanshiro = MarkdownExportService.templateContext(entries.first);
       expect(sanshiro['author'], isNull);
+      expect(sanshiro['publisher'], isNull);
       expect(sanshiro['reading_days'], isNull);
       expect(sanshiro['progress'], isNull);
       expect(sanshiro['next_order'], 2);
@@ -376,6 +378,17 @@ void main() {
         MarkdownExportService.templateContext(entries.last)['next_order'],
         isNull,
       );
+    });
+
+    test('テンプレートの {{publisher}} に出版社を入れる（未入力なら書かない）', () {
+      final template = MarkdownTemplate.parse(
+        '{{title}}{{#publisher}}（{{publisher}}）{{/publisher}}',
+      );
+      expect(
+        MarkdownExportService.renderBook(template, entries.last),
+        'こころ（岩波書店）',
+      );
+      expect(MarkdownExportService.renderBook(template, entries.first), '三四郎');
     });
 
     test('標準のテンプレートで1冊分を書く', () {

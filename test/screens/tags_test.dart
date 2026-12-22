@@ -119,6 +119,7 @@ class _FakeBooksNotifier extends BooksNotifier {
   Future<Book> addBook({
     required String title,
     required String author,
+    String? publisher,
     String? isbn,
     String? coverUrl,
     String? coverImage,

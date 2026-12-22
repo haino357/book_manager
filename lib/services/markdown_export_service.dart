@@ -555,6 +555,7 @@ class MarkdownExportService {
     return {
       'title': _singleLine(book.title),
       'author': _nonEmpty(book.author),
+      'publisher': _nonEmpty(book.publisher),
       'isbn': _nonEmpty(book.isbn),
       'status': book.status.displayName,
       'rating': book.rating,
@@ -868,6 +869,7 @@ abstract final class MarkdownTemplateFields {
   static const all = [
     MarkdownTemplateField('title'),
     MarkdownTemplateField('author'),
+    MarkdownTemplateField('publisher'),
     MarkdownTemplateField('isbn'),
     MarkdownTemplateField('status'),
     MarkdownTemplateField('rating'),

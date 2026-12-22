@@ -290,6 +290,7 @@ class MarkdownTemplateScreen extends HookConsumerWidget {
         id: 'sample',
         title: 'こころ',
         author: '夏目漱石',
+        publisher: '岩波書店',
         status: ReadingStatus.reading,
         createdAt: now,
         startedAt: now,

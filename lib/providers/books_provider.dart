@@ -53,6 +53,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
   Future<Book> addBook({
     required String title,
     required String author,
+    String? publisher,
     String? isbn,
     String? coverUrl,
     String? coverImage,
@@ -70,6 +71,7 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
     final book = await repository.addBook(
       title: title,
       author: author,
+      publisher: publisher,
       isbn: isbn,
       coverUrl: coverUrl,
       coverImage: coverImage,

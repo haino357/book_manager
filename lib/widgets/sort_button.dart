@@ -53,6 +53,7 @@ class SortButton extends ConsumerWidget {
     BookSortField.createdAt => AppStrings.sortByCreatedAt,
     BookSortField.title => AppStrings.sortByTitle,
     BookSortField.author => AppStrings.sortByAuthor,
+    BookSortField.publisher => AppStrings.sortByPublisher,
     BookSortField.rating => AppStrings.sortByRating,
     BookSortField.completedAt => AppStrings.sortByCompletedAt,
     BookSortField.updatedAt => AppStrings.sortByUpdatedAt,
@@ -67,7 +68,9 @@ class SortButton extends ConsumerWidget {
           AppStrings.sortOldestFirst,
           AppStrings.sortNewestFirst,
         ),
-        BookSortField.title || BookSortField.author => (
+        BookSortField.title ||
+        BookSortField.author ||
+        BookSortField.publisher => (
           AppStrings.sortTextAscending,
           AppStrings.sortTextDescending,
         ),

@@ -65,6 +65,7 @@ class AppStrings {
   static const sortByCreatedAt = '登録日';
   static const sortByTitle = 'タイトル';
   static const sortByAuthor = '著者';
+  static const sortByPublisher = '出版社';
   static const sortByRating = '評価';
   static const sortByCompletedAt = '読了日';
   static const sortByUpdatedAt = '更新日';
@@ -168,6 +169,8 @@ class AppStrings {
   static const titleRequired = 'タイトルを入力してください';
   static const authorLabel = '著者';
   static const authorHint = '著者名を入力';
+  static const publisherLabel = '出版社';
+  static const publisherHint = '例: 岩波書店';
   static const isbnHint = 'ISBN番号を入力';
   static const coverUrlLabel = '表紙画像URL';
   static const coverUrlHint = '画像のURLを入力';
@@ -663,6 +666,7 @@ class AppStrings {
   static const templateFieldDescriptions = {
     'title': 'タイトル',
     'author': '著者',
+    'publisher': '出版社',
     'isbn': 'ISBN',
     'status': 'ステータス（未購入・積読・読書中・読了）',
     'rating': '評価（1〜5の数）',
