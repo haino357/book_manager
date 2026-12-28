@@ -2,6 +2,7 @@ import 'package:book_manager/models/reading_log.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/clock_provider.dart';
 import 'package:book_manager/repositories/reading_log_repository.dart';
+import 'package:book_manager/utils/reading_activity.dart';
 import 'package:hooks_riverpod/hooks_riverpod.dart';
 
 /// 読書記録リポジトリのプロバイダー
@@ -48,7 +49,9 @@ class ReadingLogNotifier
     } else {
       ref.invalidate(monthlyReadingLogsProvider(targetMonth));
     }
-    ref.invalidate(readingStreakProvider);
+    ref
+      ..invalidate(readingStreakProvider)
+      ..invalidate(readingActivityProvider);
   }
 }
 
@@ -64,6 +67,17 @@ final monthlyReadingLogsProvider =
 final readingStreakProvider = FutureProvider<int>((ref) async {
   final repository = ref.read(readingLogRepositoryProvider);
   return await repository.getStreakDays(today: ref.watch(todayProvider));
+});
+
+/// 直近1年の日ごとの読んだページ数（統計の「読書アクティビティ」）
+final readingActivityProvider = FutureProvider<ReadingActivity>((ref) async {
+  final repository = ref.read(readingLogRepositoryProvider);
+  final today = ref.watch(todayProvider);
+  final logs = await repository.getLogsByDateRange(
+    ReadingActivity.firstDayOf(today),
+    DateTime(today.year, today.month, today.day + 1),
+  );
+  return ReadingActivity.of(logs, today: today);
 });
 
 /// 今日の読書記録

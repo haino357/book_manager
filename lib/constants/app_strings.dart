@@ -458,6 +458,20 @@ class AppStrings {
   static const yearly = '年別';
   static const completionLoadError = '読了データを読み込めませんでした';
 
+  // 読書アクティビティ（1年分の緑のタイル）
+  static const readingActivity = '読書アクティビティ';
+  static String readingActivitySummary(int days, String? pages) =>
+      pages == null ? 'この1年で$days日' : 'この1年で$days日・$pagesページ';
+  static const readingActivityHint = 'タイルを押すと、その日に読んだページ数が出ます';
+  static const readingActivityNone = '記録なし';
+  static const readingActivityNoPages = '記録あり（ページ数なし）';
+  static String readingActivityPages(String pages) => '$pagesページ';
+  static String readingActivityUnder(int pages) => '$pagesページ未満';
+  static String readingActivityFrom(int pages) => '$pagesページ〜';
+  static String readingActivityDay(DateTime day) =>
+      '${day.year}年${day.month}月${day.day}日（${weekdayLabels[day.weekday - 1]}）';
+  static const readingActivityOpenCalendar = 'カレンダーで見る';
+
   // 積み上げた高さ
   static const stackedHeightTitle = '積み上げた高さ';
   static const stackedHeightCompleted = '読んだ本を積み上げると';

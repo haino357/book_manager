@@ -5,6 +5,7 @@ import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/reading_log.dart';
 import 'package:book_manager/providers/auto_reading_log_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/reading_log_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/repositories/reading_log_repository.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   late Directory tempDir;
   late String dbPath;
   late ProviderContainer container;
@@ -162,6 +165,29 @@ void main() {
 
       await update((b) => b.copyWith(currentPage: 10));
       expect(await pagesByDate(), {today(): 0});
+    });
+
+    test('更新・取り消しのたびに、統計の1年分のまとめも読み直す', () async {
+      await addReadingBook(startedAt: DateTime.now());
+      final subscription = container.listen(
+        readingActivityProvider,
+        (previous, next) {},
+      );
+      addTearDown(subscription.close);
+      Future<(int, int)> summary() async {
+        final activity = await container.read(readingActivityProvider.future);
+        return (activity.readingDays, activity.totalPages);
+      }
+
+      expect(await summary(), (0, 0));
+      await update((b) => b.copyWith(currentPage: 40));
+      expect(await summary(), (1, 40));
+      await update((b) => b.copyWith(currentPage: 65));
+      expect(await summary(), (1, 65));
+
+      final event = container.read(autoReadingLogEventProvider)!;
+      await container.read(autoReadingLoggerProvider).undo(event);
+      expect(await summary(), (0, 0));
     });
 
     test('本の一覧を読み直す前に続けて更新しても、二重に数えない', () async {

@@ -1,14 +1,18 @@
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/models/reading_history.dart';
+import 'package:book_manager/models/reading_log.dart';
 import 'package:book_manager/providers/books_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
+import 'package:book_manager/providers/reading_log_provider.dart';
 import 'package:book_manager/providers/statistics_provider.dart';
 import 'package:book_manager/providers/theme_mode_provider.dart';
 import 'package:book_manager/repositories/reading_history_repository.dart';
 import 'package:book_manager/screens/book_detail_screen.dart';
 import 'package:book_manager/screens/statistics_screen.dart';
+import 'package:book_manager/utils/reading_activity.dart';
 import 'package:book_manager/widgets/book_cover_image.dart';
+import 'package:book_manager/widgets/reading_activity_card.dart';
 import 'package:book_manager/widgets/reading_books_row.dart';
 import 'package:book_manager/widgets/reading_goal_card.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -39,6 +43,7 @@ Widget _buildApp({
   required List<Book> books,
   List<ReadingHistory> histories = const [],
   Map<String, List<PurchaseInfo>> purchases = const {},
+  List<ReadingLog> logs = const [],
   DateTime? now,
 }) {
   return ProviderScope(
@@ -46,6 +51,10 @@ Widget _buildApp({
       sharedPreferencesProvider.overrideWithValue(_preferences),
       booksProvider.overrideWith(() => _FakeBooksNotifier(books)),
       allPurchaseInfosProvider.overrideWith((ref) async => purchases),
+      readingActivityProvider.overrideWith(
+        (ref) async =>
+            ReadingActivity.of(logs, today: now ?? DateTime(2026, 12, 28)),
+      ),
       if (now != null) statisticsClockProvider.overrideWithValue(() => now),
       readingHistoryRepositoryProvider.overrideWithValue(
         _FakeReadingHistoryRepository(histories),
@@ -112,6 +121,104 @@ void main() {
     expect(find.text('本を登録すると統計が表示されます'), findsOneWidget);
     expect(find.byType(PieChart), findsNothing);
     expect(find.byType(BarChart), findsNothing);
+  });
+
+  group('読書アクティビティ', () {
+    final today = DateTime(2026, 12, 28); // 月曜
+    final books = [_book('a', ReadingStatus.reading)];
+    ReadingLog log(int id, DateTime date, {int? pages}) =>
+        ReadingLog(id: id, date: date, createdAt: date, pages: pages);
+    final logs = [log(1, today, pages: 1230), log(2, DateTime(2026, 12, 21))];
+    final tiles = find.byKey(const ValueKey('reading_activity_tiles'));
+
+    /// 今週から [weeksAgo] 週前の、月曜のタイルを押す
+    Future<void> tapMonday(WidgetTester tester, int weeksAgo) async {
+      final rect = tester.getRect(tiles);
+      final pitch = rect.height / 7;
+      await tester.tapAt(
+        Offset(rect.right - pitch * (weeksAgo + 0.5), rect.top + pitch / 2),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('1年の日数とページ数をまとめ、押したタイルの日の中身を出す', (WidgetTester tester) async {
+      await tester.pumpWidget(_buildApp(books: books, logs: logs, now: today));
+      await tester.pumpAndSettle();
+
+      expect(find.text('この1年で2日・1,230ページ'), findsOneWidget);
+      expect(find.text('タイルを押すと、その日に読んだページ数が出ます'), findsOneWidget);
+      expect(find.text('カレンダーで見る'), findsNothing);
+
+      await tapMonday(tester, 0);
+      expect(find.text('2026年12月28日（月）'), findsOneWidget);
+      expect(find.text('1,230ページ'), findsOneWidget);
+      expect(find.text('カレンダーで見る'), findsOneWidget);
+
+      await tapMonday(tester, 1);
+      expect(find.text('2026年12月21日（月）'), findsOneWidget);
+      expect(find.text('記録あり（ページ数なし）'), findsOneWidget);
+
+      await tapMonday(tester, 2);
+      expect(find.text('2026年12月14日（月）'), findsOneWidget);
+      // 凡例と、押した日の中身
+      expect(find.text('記録なし'), findsNWidgets(2));
+    });
+
+    testWidgets('ページ数がまだ無ければ、日数だけを出す', (WidgetTester tester) async {
+      await tester.pumpWidget(
+        _buildApp(books: books, logs: [logs.last], now: today),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('この1年で1日'), findsOneWidget);
+    });
+
+    testWidgets('スマホでは横にスクロールして今週から見せ、広いと1年分を収める', (WidgetTester tester) async {
+      final view = tester.view..physicalSize = const Size(390, 2000);
+      await tester.pumpWidget(_buildApp(books: books, logs: logs, now: today));
+      await tester.pumpAndSettle();
+      expect(tester.getRect(tiles).left, lessThan(0));
+      expect(tester.getRect(tiles).right, lessThanOrEqualTo(390));
+
+      for (final width in [840.0, 957.0, 1376.0]) {
+        view.physicalSize = Size(width, 2000);
+        await tester.pumpAndSettle();
+        expect(tester.getRect(tiles).left, greaterThan(0), reason: '幅 $width');
+        expect(tester.getRect(tiles).right, lessThan(width));
+      }
+    });
+
+    testWidgets('文字を大きくしても、はみ出さない', (WidgetTester tester) async {
+      tester.view.physicalSize = const Size(320, 2000);
+      tester.platformDispatcher.textScaleFactorTestValue = 2;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            readingActivityProvider.overrideWith(
+              (ref) async => ReadingActivity.of(logs, today: today),
+            ),
+          ],
+          child: const MaterialApp(
+            home: Scaffold(
+              body: SingleChildScrollView(child: ReadingActivityCard()),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapMonday(tester, 1);
+      expect(find.text('記録あり（ページ数なし）'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+
+    testWidgets('読み上げでは、タイルを1つずつ読まず、まとめを読む', (WidgetTester tester) async {
+      final handle = tester.ensureSemantics();
+      await tester.pumpWidget(_buildApp(books: books, logs: logs, now: today));
+      await tester.pumpAndSettle();
+      expect(find.bySemanticsLabel(RegExp('この1年で2日・1,230ページ')), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('20ページ未満')), findsNothing);
+      handle.dispose();
+    });
   });
 
   group('読書目標', () {
@@ -271,6 +378,8 @@ void main() {
     expect(find.text('直近12か月で2冊'), findsOneWidget);
 
     // 年別に切り替え
+    await tester.ensureVisible(find.text('年別'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('年別'));
     await tester.pumpAndSettle();
     expect(find.text('${now.year - 6}〜${now.year}年で3冊'), findsOneWidget);

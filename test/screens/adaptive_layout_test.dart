@@ -3,6 +3,7 @@ import 'package:book_manager/models/purchase_info.dart';
 import 'package:book_manager/models/reading_log.dart';
 import 'package:book_manager/providers/book_memo_provider.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/clock_provider.dart';
 import 'package:book_manager/providers/package_info_provider.dart';
 import 'package:book_manager/providers/purchase_info_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
@@ -11,6 +12,7 @@ import 'package:book_manager/screens/book_detail_screen.dart';
 import 'package:book_manager/screens/main_screen.dart';
 import 'package:book_manager/screens/settings_screen.dart';
 import 'package:book_manager/screens/statistics_screen.dart';
+import 'package:book_manager/utils/reading_activity.dart';
 import 'package:book_manager/widgets/book_card.dart';
 import 'package:book_manager/widgets/reading_calendar.dart';
 import 'package:book_manager/widgets/shelf_items.dart';
@@ -85,6 +87,12 @@ Future<void> _pump(
         ),
         monthlyReadingLogsProvider.overrideWith(_FakeMonthlyLogs.new),
         readingStreakProvider.overrideWith((ref) async => 0),
+        readingActivityProvider.overrideWith((ref) async {
+          final today = ref.watch(todayProvider);
+          return ReadingActivity.of([
+            ReadingLog(id: 1, date: today, createdAt: today, pages: 30),
+          ], today: today);
+        }),
         packageInfoProvider.overrideWith(
           (ref) async => PackageInfo(
             appName: 'Tsundoku',
@@ -150,6 +158,43 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.widgetWithText(AppBar, '統計'), findsOneWidget);
     });
+  });
+
+  testWidgets('統計のタイルから、カレンダーのその日へ移れる', (WidgetTester tester) async {
+    await _pump(tester, _tabletLandscape);
+    final now = DateTime.now();
+    final day = DateTime(now.year, now.month, now.day - 70);
+
+    Future<void> openFromTile() async {
+      await tester.tap(find.text('統計'));
+      await tester.pumpAndSettle();
+      // 10週前の同じ曜日のタイル
+      final rect = tester.getRect(
+        find.byKey(const ValueKey('reading_activity_tiles')),
+      );
+      final pitch = rect.height / 7;
+      await tester.tapAt(
+        Offset(
+          rect.right - pitch * 10.5,
+          rect.top + pitch * (day.weekday - 0.5),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('カレンダーで見る'));
+      await tester.pumpAndSettle();
+    }
+
+    await openFromTile();
+    expect(find.widgetWithText(AppBar, '読書カレンダー'), findsOneWidget);
+    expect(find.text('${day.month}/${day.day}の記録'), findsOneWidget);
+    expect(find.text('${day.year}年${day.month}月'), findsOneWidget);
+
+    // カレンダーで月を変えたあと、同じ日をもう一度押しても移れる
+    await tester.tap(find.byTooltip('前の月'));
+    await tester.pumpAndSettle();
+    expect(find.text('${day.year}年${day.month}月'), findsNothing);
+    await openFromTile();
+    expect(find.text('${day.year}年${day.month}月'), findsOneWidget);
   });
 
   group('本棚の列の数', () {
@@ -273,9 +318,14 @@ void main() {
       of: find.byType(StatisticsScreen),
       matching: find.byType(Card),
     );
-    expect({
-      for (var i = 0; i < 5; i++) tester.getTopLeft(cards.at(i)).dx,
-    }, hasLength(2));
+    // 1年分のタイルは横いっぱいに出し、その下を左右に分ける
+    final activity = tester.getRect(cards.at(0));
+    final others = [for (var i = 1; i < 7; i++) tester.getRect(cards.at(i))];
+    expect({for (final card in others) card.left}, hasLength(2));
+    for (final card in others) {
+      expect(card.top, greaterThan(activity.bottom));
+      expect(card.width, lessThan(activity.width / 2));
+    }
 
     await tester.tap(find.text('カレンダー'));
     await tester.pumpAndSettle();

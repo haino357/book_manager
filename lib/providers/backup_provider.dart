@@ -80,6 +80,7 @@ class BackupController {
       ..invalidate(tagIdsByBookProvider)
       ..invalidate(monthlyReadingLogsProvider)
       ..invalidate(readingStreakProvider)
+      ..invalidate(readingActivityProvider)
       ..invalidate(readingSchedulesProvider);
   }
 }
