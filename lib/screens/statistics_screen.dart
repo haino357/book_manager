@@ -9,6 +9,7 @@ import 'package:book_manager/utils/reading_status_color.dart';
 import 'package:book_manager/utils/stacked_height.dart';
 import 'package:book_manager/utils/tsundoku_stats.dart';
 import 'package:book_manager/widgets/readable_width.dart';
+import 'package:book_manager/widgets/reading_activity_card.dart';
 import 'package:book_manager/widgets/reading_books_row.dart';
 import 'package:book_manager/widgets/reading_goal_card.dart';
 import 'package:fl_chart/fl_chart.dart';
@@ -173,26 +174,39 @@ class StatisticsScreen extends ConsumerWidget {
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        // 広いときは左右2列に分ける（左: 目標・冊数・内訳・高さ / 右: 積読・読了の推移）
+        // 広いときは、1年分のタイルを横いっぱいに出し、その下を左右2列に分ける
+        // （左: 目標・冊数・内訳・高さ / 右: 積読・読了の推移）
         if (constraints.maxWidth >= Breakpoints.twoPane) {
           return SingleChildScrollView(
             padding: const EdgeInsets.all(16),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: _CardColumn([cards[0], cards[1], cards[2], cards[5]]),
-                ),
-                const SizedBox(width: 16),
-                Expanded(child: _CardColumn([cards[3], cards[4]])),
-              ],
-            ),
+            child: _CardColumn([
+              const ReadingActivityCard(),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _CardColumn([
+                      cards[0],
+                      cards[1],
+                      cards[2],
+                      cards[5],
+                    ]),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(child: _CardColumn([cards[3], cards[4]])),
+                ],
+              ),
+            ]),
           );
         }
         return ReadableWidth(
           builder: (context, margin) => SingleChildScrollView(
             padding: margin + const EdgeInsets.all(16),
-            child: _CardColumn(cards),
+            child: _CardColumn([
+              cards.first,
+              const ReadingActivityCard(),
+              ...cards.skip(1),
+            ]),
           ),
         );
       },

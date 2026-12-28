@@ -139,7 +139,9 @@ class AutoReadingLogger {
     for (final month in {for (final date in dates) monthKey(date)}) {
       _ref.invalidate(monthlyReadingLogsProvider(month));
     }
-    _ref.invalidate(readingStreakProvider);
+    _ref
+      ..invalidate(readingStreakProvider)
+      ..invalidate(readingActivityProvider);
   }
 }
 

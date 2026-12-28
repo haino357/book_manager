@@ -2,6 +2,7 @@ import 'package:book_manager/constants/app_strings.dart';
 import 'package:book_manager/models/book.dart';
 import 'package:book_manager/models/reading_log.dart';
 import 'package:book_manager/providers/books_provider.dart';
+import 'package:book_manager/providers/main_navigation_provider.dart';
 import 'package:book_manager/providers/reading_log_provider.dart';
 import 'package:book_manager/repositories/reading_log_repository.dart';
 import 'package:book_manager/utils/app_logger.dart';
@@ -44,6 +45,14 @@ class ReadingCalendarScreen extends HookConsumerWidget {
       focusedMonth.value = monthKey(newToday);
       selectedDay.value = newToday;
       ref.invalidate(readingStreakProvider);
+    });
+
+    // ほかの画面（統計のタイル）から頼まれた日を選ぶ
+    ref.listen(calendarDayRequestProvider, (previous, request) {
+      if (request != null) {
+        focusedMonth.value = monthKey(request.day);
+        selectedDay.value = request.day;
+      }
     });
 
     final monthLogs = ref.watch(monthlyReadingLogsProvider(focusedMonth.value));
