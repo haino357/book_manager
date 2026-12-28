@@ -354,6 +354,7 @@ class AppStrings {
   static const platformGooglePlay = 'Google Play ブックス';
   static const platformDmmBooks = 'DMMブックス';
   static const platformComicSeemore = 'コミックシーモア';
+  static const platformBookWalker = 'BOOK☆WALKER';
   static const platformAudible = 'Audible';
   static const platformAudiobookJp = 'audiobook.jp';
   static const platformOther = 'その他';
@@ -365,6 +366,7 @@ class AppStrings {
   static const subscriptionKoboUnlimited = '楽天マガジン / Kobo読み放題';
   static const subscriptionBookLiveUnlimited = 'BookLive!読み放題';
   static const subscriptionDmmUnlimited = 'DMMブックス読み放題';
+  static const subscriptionBookWalkerUnlimited = 'BOOK☆WALKER 読み放題';
   static const subscriptionLibrary = '電子図書館';
   static const subscriptionOther = 'その他の読み放題';
 
