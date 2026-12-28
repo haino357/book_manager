@@ -69,20 +69,52 @@ class AutoReadingLogger {
         return;
       }
       final repository = _ref.read(readingLogRepositoryProvider);
+      // 日ごとに足すページ数（負なら引く）
+      final pages = {...changes.pages};
+      if (changes.movePages case final move?) {
+        final moved = await repository.getAutoLogPages(
+          date: move.from,
+          bookId: after.id,
+        );
+        pages[move.to] = (pages[move.to] ?? 0) + moved;
+      }
       if (changes.remove.isNotEmpty) {
         await repository.deleteAutoLogs(
           bookId: after.id,
           dates: changes.remove,
         );
       }
+      if (changes.removeIfNoPages.isNotEmpty) {
+        await repository.deleteAutoLogs(
+          bookId: after.id,
+          dates: changes.removeIfNoPages,
+          keepWithPages: true,
+        );
+      }
       final added = <ReadingLog>[];
       for (final date in changes.add) {
-        final log = await repository.addAutoLog(date: date, bookId: after.id);
+        final read = pages.remove(date) ?? 0;
+        final log = await repository.addAutoLog(
+          date: date,
+          bookId: after.id,
+          pages: read > 0 ? read : null,
+        );
         if (log != null) {
           added.add(log);
+        } else if (read < 0) {
+          await repository.addPages(date: date, bookId: after.id, pages: read);
         }
       }
-      _refresh({...changes.add, ...changes.remove});
+      // 記録を付けない日の分は、すでにある記録から引くだけ（入力の直し）
+      for (final MapEntry(key: date, value: read) in pages.entries) {
+        await repository.addPages(date: date, bookId: after.id, pages: read);
+      }
+      _refresh({
+        ...changes.add,
+        ...changes.remove,
+        ...changes.removeIfNoPages,
+        ...changes.pages.keys,
+      });
       if (added.isNotEmpty) {
         _log.info('読書記録を自動で付けた（${after.id}、${added.length}件）');
         _ref.read(autoReadingLogEventProvider.notifier).state =

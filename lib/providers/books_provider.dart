@@ -92,8 +92,9 @@ class BooksNotifier extends AsyncNotifier<List<Book>> {
 
   /// 本を更新
   Future<void> updateBook(Book book) async {
-    final before = state.valueOrNull?.where((b) => b.id == book.id).firstOrNull;
     final repository = ref.read(bookRepositoryProvider);
+    // 続けて更新しても読んだページ数を二重に数えないよう、画面の一覧ではなく保存済みの本とくらべる
+    final before = await repository.getBookById(book.id);
     // リポジトリが読書開始日・読了日などをステータスに合わせるため、保存後の本でくらべる
     final saved = await repository.updateBook(book);
     _log.info('本を更新（${book.id}）');

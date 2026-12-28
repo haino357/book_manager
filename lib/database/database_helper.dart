@@ -14,7 +14,7 @@ class DatabaseHelper {
 
   DatabaseHelper._internal();
   static const _databaseName = 'book_manager.db';
-  static const _databaseVersion = 21;
+  static const _databaseVersion = 22;
 
   /// 現在のスキーマバージョン（バックアップに記録し、読み込めるかの判定にも使う）
   static const databaseVersion = _databaseVersion;
@@ -173,6 +173,7 @@ class DatabaseHelper {
         book_id TEXT,
         created_at INTEGER NOT NULL,
         source INTEGER NOT NULL DEFAULT 0,
+        pages INTEGER,
         FOREIGN KEY (book_id) REFERENCES $tableName (id) ON DELETE SET NULL
       )
     ''');
@@ -322,6 +323,10 @@ class DatabaseHelper {
     if (oldVersion < 21) {
       // 読書の予定（決めた日時・曜日に知らせる）
       await _createReadingSchedulesTable(db);
+    }
+    if (oldVersion < 22) {
+      // その日に読んだページ数（今までの記録は分からないので NULL のまま）
+      await _addColumnIfMissing(db, readingLogsTable, 'pages', 'INTEGER');
     }
   }
 
@@ -565,7 +570,7 @@ class DatabaseHelper {
   /// 本を削除
   ///
   /// 読書記録の本は「本の指定なし」になるため、同じ日に「本の指定なし」の記録が
-  /// 重なったら1件にまとめる。
+  /// 重なったら1件にまとめる（読んだページ数は足し合わせる）。
   Future<int> delete(String id) async {
     final db = await database;
     return await db.transaction((txn) async {
@@ -574,7 +579,7 @@ class DatabaseHelper {
         where: 'id = ?',
         whereArgs: [id],
       );
-      await removeDuplicateReadingLogs(txn);
+      await mergeDuplicateReadingLogs(txn);
       await renumberNextToRead(txn);
       return count;
     });
@@ -745,7 +750,12 @@ class DatabaseHelper {
   /// 本の自動の読書記録のうち、[dates]（日付のミリ秒）の日のものを消す
   ///
   /// 手で付けた記録（source = 0）は消さない。消した件数を返す。
-  Future<int> deleteAutoReadingLogs(String bookId, List<int> dates) async {
+  /// [keepWithPages] なら、読んだページ数が入っている記録も消さない。
+  Future<int> deleteAutoReadingLogs(
+    String bookId,
+    List<int> dates, {
+    bool keepWithPages = false,
+  }) async {
     if (dates.isEmpty) {
       return 0;
     }
@@ -754,12 +764,60 @@ class DatabaseHelper {
       readingLogsTable,
       where:
           'source = 1 AND book_id = ? AND date IN '
-          '(${List.filled(dates.length, '?').join(', ')})',
+          '(${List.filled(dates.length, '?').join(', ')})'
+          '${keepWithPages ? ' AND IFNULL(pages, 0) = 0' : ''}',
       whereArgs: [bookId, ...dates],
     );
   }
 
+  /// 本の [date]（日付のミリ秒）の自動の読書記録に入っているページ数（無ければ 0）
+  Future<int> queryAutoReadingLogPages(String bookId, int date) async {
+    final db = await database;
+    final rows = await db.rawQuery(
+      'SELECT IFNULL(SUM(pages), 0) AS pages FROM $readingLogsTable '
+      'WHERE source = 1 AND book_id = ? AND date = ?',
+      [bookId, date],
+    );
+    return rows.single['pages']! as int;
+  }
+
+  /// 本の [date]（日付のミリ秒）の読書記録のページ数に [pages] を足す
+  ///
+  /// [pages] が負なら引く（0 より小さくしない。ページ数の無い記録はそのまま）。
+  /// 記録が無ければ何もしない。
+  Future<void> addReadingLogPages(String bookId, int date, int pages) async {
+    final db = await database;
+    await db.rawUpdate(
+      'UPDATE $readingLogsTable SET pages = MAX(0, IFNULL(pages, 0) + ?) '
+      'WHERE book_id = ? AND date = ?'
+      '${pages < 0 ? ' AND pages IS NOT NULL' : ''}',
+      [pages, bookId, date],
+    );
+  }
+
+  /// 同じ日・同じ本（本の指定なしを含む）の読書記録が複数あれば、1件にまとめる
+  ///
+  /// 読んだページ数は足し合わせて、残す記録（最初の1件）に入れる。
+  static Future<void> mergeDuplicateReadingLogs(DatabaseExecutor db) async {
+    await db.execute('''
+      UPDATE $readingLogsTable
+      SET pages = (
+        SELECT SUM(same.pages) FROM $readingLogsTable AS same
+        WHERE same.date = $readingLogsTable.date
+          AND same.book_id IS $readingLogsTable.book_id
+      )
+      WHERE id IN (
+        SELECT MIN(id) FROM $readingLogsTable
+        GROUP BY date, IFNULL(book_id, '')
+        HAVING COUNT(*) > 1
+      )
+    ''');
+    await removeDuplicateReadingLogs(db);
+  }
+
   /// 同じ日・同じ本（本の指定なしを含む）の読書記録が複数あれば、最初の1件だけを残す
+  ///
+  /// ページ数の列が無い v12 へのマイグレーションでも使う。
   static Future<void> removeDuplicateReadingLogs(DatabaseExecutor db) async {
     await db.execute('''
       DELETE FROM $readingLogsTable
@@ -1064,7 +1122,7 @@ class DatabaseHelper {
         await batch.commit(noResult: true);
       }
       // 古いバックアップには、同じ日・同じ本の記録が重なっていることがある
-      await removeDuplicateReadingLogs(txn);
+      await mergeDuplicateReadingLogs(txn);
       // 更新日時の無い古いバックアップは、マイグレーションと同じ方法で入れる
       await fillMissingBookUpdatedAt(txn);
     });

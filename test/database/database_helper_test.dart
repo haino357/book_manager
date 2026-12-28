@@ -328,6 +328,22 @@ void main() {
     expect(rows.single['source'], 0);
   });
 
+  test('v21 から v22 へのマイグレーションで、今までの読書記録はページ数なしになる', () async {
+    final helper = DatabaseHelper();
+    final db = await helper.database;
+    await db.execute('ALTER TABLE reading_logs DROP COLUMN pages');
+    await db.insert('reading_logs', {'date': 5, 'created_at': 6, 'source': 1});
+    await db.setVersion(21);
+    await DatabaseHelper.resetForTest();
+
+    final upgraded = await DatabaseHelper().database;
+    expect(await upgraded.getVersion(), DatabaseHelper.databaseVersion);
+    final row = (await upgraded.query('reading_logs')).single;
+    expect(row['date'], 5);
+    expect(row['source'], 1);
+    expect(row['pages'], isNull);
+  });
+
   test('v14 から v15 へのマイグレーションでメモにコメントの列が追加され、今の引用はそのまま読める', () async {
     final helper = DatabaseHelper();
     await helper.insert(_bookRow('book-1'));
@@ -636,6 +652,26 @@ void main() {
       final logs = await allLogs(helper);
       expect(logs, hasLength(1));
       expect(logs.single['book_id'], isNull);
+    });
+
+    test('同じ日に読んだ2冊を続けて削除しても、ページ数は足し合わせて残る', () async {
+      final helper = DatabaseHelper();
+      for (final (id, pages) in [('book-1', 30), ('book-2', 12)]) {
+        await helper.insert(_bookRow(id));
+        await helper.insertReadingLog({
+          'date': mar1,
+          'book_id': id,
+          'created_at': 0,
+          'pages': pages,
+        });
+      }
+
+      await helper.delete('book-1');
+      await helper.delete('book-2');
+
+      final log = (await allLogs(helper)).single;
+      expect(log['book_id'], isNull);
+      expect(log['pages'], 42);
     });
 
     test('バックアップから復元したとき、重複した記録を1件にまとめる', () async {

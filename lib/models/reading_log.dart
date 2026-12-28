@@ -27,6 +27,7 @@ class ReadingLog {
     this.bookId,
     required this.createdAt,
     this.source = ReadingLogSource.manual,
+    this.pages,
   }) : date = normalizeDate(date);
 
   /// Mapから読書記録を作成
@@ -37,6 +38,7 @@ class ReadingLog {
       bookId: map['book_id'] as String?,
       createdAt: DateTime.fromMillisecondsSinceEpoch(map['created_at'] as int),
       source: ReadingLogSource.fromValue(map['source'] as int?),
+      pages: map['pages'] as int?,
     );
   }
 
@@ -57,6 +59,9 @@ class ReadingLog {
   /// 記録の付け方（手で記録 / 自動）
   final ReadingLogSource source;
 
+  /// その日にこの本を読んだページ数（分からなければ null。手で付けただけの記録など）
+  final int? pages;
+
   /// データベース用のMapに変換
   Map<String, dynamic> toMap() {
     return {
@@ -65,6 +70,7 @@ class ReadingLog {
       'book_id': bookId,
       'created_at': createdAt.millisecondsSinceEpoch,
       'source': source.value,
+      'pages': pages,
     };
   }
 
@@ -75,6 +81,7 @@ class ReadingLog {
     Object? bookId = _sentinel,
     DateTime? createdAt,
     ReadingLogSource? source,
+    Object? pages = _sentinel,
   }) {
     return ReadingLog(
       id: id ?? this.id,
@@ -82,6 +89,7 @@ class ReadingLog {
       bookId: bookId == _sentinel ? this.bookId : bookId as String?,
       createdAt: createdAt ?? this.createdAt,
       source: source ?? this.source,
+      pages: pages == _sentinel ? this.pages : pages as int?,
     );
   }
 

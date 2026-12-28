@@ -71,6 +71,8 @@ Future<void> _insertSampleData(
     'date': 40,
     'book_id': 'b1',
     'created_at': 41,
+    'source': 1,
+    'pages': 35,
   });
   await helper.insertReadingLog({'date': 50, 'created_at': 51});
   await helper.insertPurchaseInfo({
@@ -303,7 +305,8 @@ void main() {
     final book = await helper.queryById('b1');
     expect(book?['is_favorite'], 0);
     expect(book?['publisher'], isNull);
-    expect(await helper.queryReadingLogsByDateRange(0, 10), hasLength(1));
+    final log = (await helper.queryReadingLogsByDateRange(0, 10)).single;
+    expect(log['pages'], isNull);
     expect(await helper.queryAllTagsWithBookCount(), isEmpty);
   });
 
