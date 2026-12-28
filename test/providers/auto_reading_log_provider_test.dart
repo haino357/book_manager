@@ -134,6 +134,119 @@ void main() {
     );
   });
 
+  group('読んだページ数', () {
+    /// 保存済みの本を [change] で変えて更新する
+    Future<void> update(Book Function(Book book) change) async {
+      final book = (await container.read(booksProvider.future)).single;
+      await container.read(booksProvider.notifier).updateBook(change(book));
+    }
+
+    Future<Map<DateTime, int?>> pagesByDate() async => {
+      for (final log in await allLogs()) log.date: log.pages,
+    };
+
+    final day = DateTime(2026, 12, 10);
+
+    test('同じ日に増やした分を足し、減らした分は引く（0 より小さくしない）', () async {
+      await addReadingBook();
+      await update((b) => b.copyWith(currentPage: 100));
+      // 前から読んでいた本に初めて入れたページは数えない
+      expect(await pagesByDate(), {today(): null});
+
+      await update((b) => b.copyWith(currentPage: 120));
+      await update((b) => b.copyWith(currentPage: 150));
+      expect(await pagesByDate(), {today(): 50});
+
+      await update((b) => b.copyWith(currentPage: 130));
+      expect(await pagesByDate(), {today(): 30});
+
+      await update((b) => b.copyWith(currentPage: 10));
+      expect(await pagesByDate(), {today(): 0});
+    });
+
+    test('本の一覧を読み直す前に続けて更新しても、二重に数えない', () async {
+      final book = await addReadingBook(startedAt: DateTime.now());
+      final notifier = container.read(booksProvider.notifier);
+
+      await notifier.updateBook(book.copyWith(currentPage: 50));
+      await notifier.updateBook(book.copyWith(currentPage: 80));
+
+      expect(await pagesByDate(), {today(): 80});
+    });
+
+    test('ページを減らしただけの日には、記録を付けない', () async {
+      final book = await addReadingBook();
+      await DatabaseHelper().update(book.copyWith(currentPage: 50).toMap());
+      container.invalidate(booksProvider);
+
+      await update((b) => b.copyWith(currentPage: 40));
+
+      expect(await allLogs(), isEmpty);
+    });
+
+    test('手で付けた記録がある日は、その記録に足す', () async {
+      final book = await addReadingBook(startedAt: DateTime.now());
+      await repository.addLog(date: DateTime.now(), bookId: book.id);
+
+      await update((b) => b.copyWith(currentPage: 30));
+
+      final log = (await allLogs()).single;
+      expect(log.source, ReadingLogSource.manual);
+      expect(log.pages, 30);
+    });
+
+    test('読了にすると残りのページを読了日に足し、読了日を変えると一緒に移る', () async {
+      await addReadingBook();
+      await update((b) => b.copyWith(currentPage: 100));
+      await update(
+        (b) => b.copyWith(status: ReadingStatus.completed, completedAt: day),
+      );
+      expect(await pagesByDate(), {day: 200, today(): null});
+
+      final moved = DateTime(2026, 12, 12);
+      await update((b) => b.copyWith(completedAt: moved));
+      expect(await pagesByDate(), {moved: 200, today(): null});
+    });
+
+    test('移した先の日に記録があれば、そのページ数に足す', () async {
+      final book = await addReadingBook();
+      final moved = DateTime(2026, 12, 12);
+      await repository.addAutoLog(date: moved, bookId: book.id, pages: 5);
+      await update((b) => b.copyWith(currentPage: 100));
+      await update(
+        (b) => b.copyWith(status: ReadingStatus.completed, completedAt: day),
+      );
+      await update((b) => b.copyWith(completedAt: moved));
+
+      expect(await pagesByDate(), {moved: 205, today(): null});
+    });
+
+    test('読書開始日を変えても、ページを読んだ日の記録は残す', () async {
+      await addReadingBook(startedAt: DateTime.now());
+      await update((b) => b.copyWith(currentPage: 40));
+      await update((b) => b.copyWith(startedAt: day));
+      expect(await pagesByDate(), {day: null, today(): 40});
+
+      // ページ数の無い、読書開始日だけの記録は今までどおり消える
+      final next = DateTime(2026, 12, 11);
+      await update((b) => b.copyWith(startedAt: next));
+      expect(await pagesByDate(), {next: null, today(): 40});
+    });
+
+    test('もう一度読むと前回の分は残り、読み直した分を足していく', () async {
+      final book = await addReadingBook();
+      await update((b) => b.copyWith(currentPage: 100));
+      await update(
+        (b) => b.copyWith(status: ReadingStatus.completed, completedAt: day),
+      );
+
+      await container.read(booksProvider.notifier).reReadBook(book.id);
+      await update((b) => b.copyWith(currentPage: 25));
+
+      expect(await pagesByDate(), {day: 200, today(): 25});
+    });
+  });
+
   test('ステータスを読書中にすると読書開始日に付ける（リポジトリが入れた日）', () async {
     final notifier = container.read(booksProvider.notifier);
     await container.read(booksProvider.future);
@@ -151,6 +264,7 @@ void main() {
         .read(booksProvider.notifier)
         .updateBook(book.copyWith(currentPage: 50));
     final event = container.read(autoReadingLogEventProvider)!;
+    expect(event.logs, hasLength(1));
 
     await container.read(autoReadingLoggerProvider).undo(event);
 
