@@ -30,6 +30,27 @@ class PurchaseInfoFields extends HookWidget {
     );
     final noteController = useTextEditingController(text: value.note ?? '');
     final titleStyle = Theme.of(context).textTheme.titleMedium;
+    // 読み放題を選ぶ前の支払額（「なし（購入）」に戻したときに戻す）
+    final priceBeforeSubscription = useRef<int?>(null);
+
+    // 読み放題では本ごとの支払いが無いので、選んだら支払額を 0 にする。
+    // 選んだあとに手で直した金額は変えない
+    void changeWithPrice(PurchaseInfoDraft next) {
+      final isSubscription = next.subscription.isSubscription;
+      if (isSubscription == value.subscription.isSubscription) {
+        onChanged(next);
+        return;
+      }
+      final int? price;
+      if (isSubscription) {
+        priceBeforeSubscription.value = value.price;
+        price = 0;
+      } else {
+        price = value.price == 0 ? priceBeforeSubscription.value : value.price;
+      }
+      priceController.text = price?.toString() ?? '';
+      onChanged(next.copyWith(price: price));
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -47,7 +68,7 @@ class PurchaseInfoFields extends HookWidget {
               selected: value.format == format,
               onSelected: (selected) {
                 if (selected) {
-                  onChanged(value.withFormat(format));
+                  changeWithPrice(value.withFormat(format));
                 }
               },
             );
@@ -100,7 +121,7 @@ class PurchaseInfoFields extends HookWidget {
                 selected: value.subscription == service,
                 onSelected: (selected) {
                   if (selected) {
-                    onChanged(value.copyWith(subscription: service));
+                    changeWithPrice(value.copyWith(subscription: service));
                   }
                 },
               );

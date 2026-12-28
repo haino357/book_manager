@@ -41,6 +41,7 @@ enum BookPlatform {
   googlePlay(15, AppStrings.platformGooglePlay, {BookFormat.ebook}),
   dmmBooks(16, AppStrings.platformDmmBooks, {BookFormat.ebook}),
   comicSeemore(17, AppStrings.platformComicSeemore, {BookFormat.ebook}),
+  bookWalker(18, AppStrings.platformBookWalker, {BookFormat.ebook}),
   // オーディオブック
   audible(20, AppStrings.platformAudible, {BookFormat.audiobook}),
   audiobookJp(21, AppStrings.platformAudiobookJp, {BookFormat.audiobook}),
@@ -84,6 +85,7 @@ enum SubscriptionService {
   koboUnlimited(3, AppStrings.subscriptionKoboUnlimited),
   bookLiveUnlimited(4, AppStrings.subscriptionBookLiveUnlimited),
   dmmUnlimited(5, AppStrings.subscriptionDmmUnlimited),
+  bookWalkerUnlimited(7, AppStrings.subscriptionBookWalkerUnlimited),
   library(6, AppStrings.subscriptionLibrary),
   other(99, AppStrings.subscriptionOther);
 

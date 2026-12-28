@@ -55,6 +55,16 @@ void main() {
     ]);
   });
 
+  test('BOOK☆WALKER は電子書籍だけで選べる', () {
+    for (final format in BookFormat.values) {
+      expect(
+        BookPlatform.forFormat(format).contains(BookPlatform.bookWalker),
+        format == BookFormat.ebook,
+        reason: format.displayName,
+      );
+    }
+  });
+
   group('PurchaseInfoDraft.withFormat', () {
     const ebook = PurchaseInfoDraft(
       format: BookFormat.ebook,

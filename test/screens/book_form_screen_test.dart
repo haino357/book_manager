@@ -434,6 +434,30 @@ void main() {
       expect(purchase.purchasedAt, isNotNull);
     });
 
+    testWidgets('本の価格が支払額に入っていても、読み放題を選ぶと 0 にする', (WidgetTester tester) async {
+      await pumpForm(tester);
+
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'タイトル *'),
+        'こころ',
+      );
+      await tester.enterText(priceField(), '1980');
+      await tester.tap(recordSwitch());
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, '電子書籍'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(ChoiceChip, 'Kindle+'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('保存'));
+      await tester.pumpAndSettle();
+
+      final purchase = purchaseRepository.purchases.single;
+      expect(purchase.subscription, SubscriptionService.kindlePlus);
+      expect(purchase.price, 0);
+      // 本の価格（定価）は変えない
+      expect(booksNotifier.added.single.price, 1980);
+    });
+
     testWidgets('未購入の本では購入情報の欄を出さない', (WidgetTester tester) async {
       await pumpForm(tester);
 
